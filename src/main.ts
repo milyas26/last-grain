@@ -123,11 +123,10 @@ function handleEvents(): void {
     else if (e.type === 'join') sfx.join();
     else if (e.type === 'hide' || e.type === 'toss') sfx.rustle();
     else if (e.type === 'enter') {
-      if (e.hen.rooster) sfx.crow({ gain: 0.9, pan: at(e.hen).pan });
-      else sfx.cluck({ gain: 0.6, pan: at(e.hen).pan });
-    } else if (e.type === 'suspect') sfx.wonder(at(e.hen), flock.tone(e.hen));
+      flock.say(e.hen.rooster ? 'crow' : 'cluck', e.hen, sim, view.yaw, 0.9);
+    } else if (e.type === 'suspect') flock.say('wonder', e.hen, sim, view.yaw, 0.8);
     else if (e.type === 'spot') {
-      sfx.alarm(at(e.hen), flock.tone(e.hen));
+      flock.say('petok', e.hen, sim, view.yaw, 1, 0.1);
       sfx.flap(at(e.hen));
     }
     else if (e.type === 'rustle') {

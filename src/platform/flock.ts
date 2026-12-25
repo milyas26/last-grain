@@ -1,10 +1,12 @@
 import type { Hen } from '../game/hens';
 import type { Simulation } from '../game/simulation';
 import type { Sfx, Spot } from './audio';
+import type { Call } from './voice';
 
 /** Jarak tempat suara ayam tinggal separuhnya. */
-const HALF = 4;
+const HALF = 5.5;
 const STRIDE = 1.15;
+const HUNTING = new Set<Hen['state']>(['chase', 'aim', 'strike', 'recover']);
 
 /** Suara tiap ayam terhadap pemain: kapan bersuara, dari arah mana, dan sekeras apa. */
 export class Flock {
@@ -42,15 +44,18 @@ export class Flock {
       }
       this.next[h.id] ??= now + 1 + Math.random() * 2;
       if (now < this.next[h.id]) continue;
-      const tone = this.tone(h);
-      if (h.state === 'chase') {
-        this.sfx.chase(spot, tone);
-        this.next[h.id] = now + 0.55 + Math.random() * 0.3;
-        continue;
-      }
-      if (h.state === 'graze' || h.state === 'scratch') this.sfx.croon(spot, tone);
-      else if (h.state === 'walk' || h.state === 'look' || h.state === 'seek') this.sfx.cluck(spot, tone);
-      this.next[h.id] = now + 1.8 + Math.random() * 2.8;
+      if (HUNTING.has(h.state)) {
+        // Marah: "pok pok petok!" berulang selama memburu, kadang memekik.
+        this.say(Math.random() < 0.8 ? 'angry' : 'squawk', h, sim, yaw, 0.95, 0.12 + Math.random() * 0.35);
+      } else if (h.state === 'graze' || h.state === 'scratch') this.say('croon', h, sim, yaw, 0.4, 1.6 + Math.random() * 2.6);
+      else this.say('cluck', h, sim, yaw, 0.55, 1.5 + Math.random() * 2.6);
     }
+  }
+
+  /** Ucapan baru dari ayam ini, lalu diam selama `rest` detik setelahnya. */
+  say(call: Call, h: Hen, sim: Simulation, yaw: number, volume: number, rest = 0.4): void {
+    const spot = this.spot(h, sim, yaw);
+    if (call === 'crow') spot.gain = Math.max(spot.gain, 0.8);
+    this.next[h.id] = sim.time + this.sfx.say(call, spot, call === 'crow' ? 1 : this.tone(h), volume) + rest;
   }
 }

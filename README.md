@@ -23,7 +23,7 @@ npm run build    # hasil statis di dist/
 - **Dikais:** ayam mengais tempat ngumpet sampai terlempar. Selama mengais dia tidak melihat, jadi itu saatnya pindah. Diam di satu tempat lebih dari 7 detik mengundang ayam terdekat.
 - **Dikejar:** lingkaran merah menandai titik patukan, dibidik ke depan arah larimu. Belok untuk lolos.
 - **Nyawa:** tiga. Kepatuk membuatmu terpental dan kebal 2,2 detik.
-- **Suara:** ayam terdengar dari arahnya dan makin keras saat dekat. Nada naik berarti curiga, petokan keras berarti kamu ketahuan.
+- **Suara:** ayam terdengar dari arahnya dan makin keras saat dekat. Nada naik berarti curiga, petokan keras berarti kamu ketahuan, dan "pok pok petok" berulang berarti ayamnya marah dan memburumu.
 - **Teman:** lima, ikut setelah disentuh atau dipanggil. Ayam dalam jarak 8,5 satuan ikut mendengar panggilan.
 - **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak. Mulai hari kedua ada jago yang lebih cepat.
 
@@ -39,3 +39,17 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `src/game/confi
 | `?hari=3` | Mulai dari hari tertentu |
 | `?debug` | Rekor tidak dicatat. `lastGrain.freeze(detik)` di console melompat ke detik itu lalu membekukan. `lastGrain.freeze()` melanjutkan. |
 | `?debug&kebal` | Pemain tidak bisa kepatuk |
+
+## Rekaman suara ayam
+
+`src/assets/ayam.mp3` berisi potongan dari rekaman ini. Letak potongannya ada di `src/platform/recordings.ts`. Kalau berkasnya gagal dimuat, game memakai suara sintetis dari `src/platform/voice.ts`.
+
+| Rekaman | Perekam | Lisensi |
+|---|---|---|
+| [Chicken clucking](https://freesound.org/people/Breviceps/sounds/456803/) | Breviceps | CC0 |
+| [chicken sound - clucking](https://freesound.org/people/chanyatenn/sounds/424076/) | chanyatenn | CC0 |
+| [Chicken Single Alarm Call](https://freesound.org/people/Rudmer_Rotteveel/sounds/316920/) | Rudmer_Rotteveel | CC0 |
+| [Chicken Alarm Call full](https://freesound.org/people/Rudmer_Rotteveel/sounds/316921/) | Rudmer_Rotteveel | CC0 |
+| [Chicken Growl - Guttural](https://freesound.org/people/Henlord/sounds/413825/) | Henlord | CC0 |
+| [Chicken Scream - Harsh](https://freesound.org/people/Henlord/sounds/413824/), [Soft](https://freesound.org/people/Henlord/sounds/413823/), [Roar](https://freesound.org/people/Henlord/sounds/413826/) | Henlord | CC0 |
+| [Medium rooster crowing](https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg) | alys | Domain publik |

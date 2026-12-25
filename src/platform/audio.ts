@@ -1,3 +1,6 @@
+import { CUTS, RECORDINGS } from './recordings';
+import { CALLS, voice, type Call } from './voice';
+
 /** Letak sumber suara terhadap pemain: 1 dekat, dan -1 kiri sampai 1 kanan. */
 export interface Spot {
   gain: number;
@@ -5,22 +8,20 @@ export interface Spot {
 }
 const HERE: Spot = { gain: 1, pan: 0 };
 
-/** Satu suku kata ayam. Nada dalam Hz: awal, puncak, akhir. `rasp` membuatnya serak. */
-interface Syllable {
-  at: number;
-  length: number;
-  pitch: [number, number, number];
-  volume: number;
-  rasp?: number;
-}
-const vary = (v: number, by: number) => v * (1 + (Math.random() * 2 - 1) * by);
+/** Banyak rekaan per ucapan kalau suara cadangan yang dipakai. */
+const TAKES = 4;
 
-/** Semua efek disintesis, jadi tidak ada berkas audio yang bisa gagal dimuat. */
+/** Suara ayam memakai rekaman asli, dengan suara sintetis sebagai cadangan. Efek lain disintesis. */
 export class Sfx {
   enabled = true;
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  private readonly takes: Partial<Record<Call, AudioBuffer[]>> = {};
+  /** Rekaman ayam, diambil sejak halaman dibuka supaya siap saat ayam pertama keluar. */
+  private readonly file: Promise<ArrayBuffer | null> = fetch(RECORDINGS)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .catch(() => null);
 
   /** Panggil dari dalam gestur pengguna. */
   unlock(): void {
@@ -37,11 +38,52 @@ export class Sfx {
         this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
         const d = this.noise.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        void this.load();
       }
       void this.ctx.resume().catch(() => {});
     } catch {
       this.ctx = null;
     }
+  }
+
+  private async load(): Promise<void> {
+    const ctx = this.ctx!;
+    try {
+      const file = await this.file;
+      if (!file) throw new Error('Rekaman ayam tidak bisa diambil');
+      const all = await ctx.decodeAudioData(file);
+      const rate = all.sampleRate;
+      for (const call of CALLS) {
+        this.takes[call] = CUTS[call].map(([start, length]) => {
+          // Sedikit ekor: sebagian browser menggeser isi MP3 beberapa milidetik.
+          const samples = all.getChannelData(0).slice(Math.floor(start * rate), Math.floor((start + length + 0.06) * rate));
+          const take = ctx.createBuffer(1, samples.length, rate);
+          take.copyToChannel(samples, 0);
+          return take;
+        });
+      }
+    } catch {
+      this.warm();
+    }
+  }
+
+  /** Buat semua ucapan cadangan sedikit demi sedikit di awal, supaya tidak menyendat saat dikejar. */
+  private warm(n = 0): void {
+    if (n >= CALLS.length * TAKES) return;
+    try {
+      this.record(CALLS[n % CALLS.length]);
+    } catch {
+      return;
+    }
+    setTimeout(() => this.warm(n + 1), 30);
+  }
+
+  private record(call: Call): void {
+    const ctx = this.ctx!;
+    const samples = voice(call, ctx.sampleRate);
+    const take = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    take.copyToChannel(samples, 0);
+    (this.takes[call] ??= []).push(take);
   }
 
   suspend(): void {
@@ -62,47 +104,34 @@ export class Sfx {
     this.tone('triangle', 990, 1010, 0.14, 0.2, 0.08);
   }
 
-  /** "Bok, bok... bok" ayam santai sambil jalan. */
-  cluck(spot: Spot, tone = 1): void {
-    const n = 1 + Math.floor(Math.random() * 3);
-    const notes: Syllable[] = [];
-    for (let i = 0; i < n; i++) notes.push({ at: i * vary(0.24, 0.2), length: 0.085, pitch: [410 * tone, 470 * tone, 270 * tone], volume: vary(0.5, 0.2) });
-    this.hen(notes, spot);
-  }
-
-  /** "Krrruuuk" pelan waktu mencari makan. */
-  croon(spot: Spot, tone = 1): void {
-    this.hen([{ at: 0, length: vary(0.55, 0.25), pitch: [290 * tone, 340 * tone, 250 * tone], volume: 0.3, rasp: 24 }], spot);
-  }
-
-  /** "Kok-kooook?" waktu curiga: nadanya naik. */
-  wonder(spot: Spot, tone = 1): void {
-    this.hen([
-      { at: 0, length: 0.08, pitch: [400 * tone, 450 * tone, 330 * tone], volume: 0.6 },
-      { at: 0.17, length: 0.32, pitch: [380 * tone, 480 * tone, 640 * tone], volume: 0.6, rasp: 30 },
-    ], spot);
-  }
-
-  /** "Bok bok bok-PETOOK!" waktu melihat mangsa. */
-  alarm(spot: Spot, tone = 1): void {
-    const notes: Syllable[] = [0, 1, 2].map((i) => ({ at: i * 0.11, length: 0.075, pitch: [430 * tone, 500 * tone, 320 * tone], volume: 0.6 }));
-    notes.push({ at: 0.36, length: 0.1, pitch: [520 * tone, 640 * tone, 560 * tone], volume: 0.75 }, { at: 0.47, length: 0.42, pitch: [640 * tone, 980 * tone, 560 * tone], volume: 0.95, rasp: 42 });
-    this.hen(notes, spot);
-  }
-
-  /** "Bokbokbok" cepat selama mengejar. */
-  chase(spot: Spot, tone = 1): void {
-    this.hen([0, 1, 2].map((i) => ({ at: i * 0.1, length: 0.07, pitch: [vary(500, 0.08) * tone, 600 * tone, 380 * tone], volume: 0.6 })), spot);
-  }
-
-  /** "Kukuruyuuuk!" */
-  crow(spot: Spot): void {
-    this.hen([
-      { at: 0, length: 0.17, pitch: [480, 620, 560], volume: 0.8, rasp: 30 },
-      { at: 0.21, length: 0.14, pitch: [620, 700, 660], volume: 0.8, rasp: 30 },
-      { at: 0.38, length: 0.24, pitch: [680, 860, 800], volume: 0.9, rasp: 36 },
-      { at: 0.65, length: 0.85, pitch: [820, 940, 460], volume: 1, rasp: 44 },
-    ], spot);
+  /**
+   * Satu ucapan ayam. `tone` di bawah 1 berarti ayam besar bersuara berat.
+   * Mengembalikan lamanya dalam detik supaya satu ayam tidak bersuara ganda.
+   */
+  say(call: Call, spot: Spot, tone = 1, volume = 1): number {
+    if (!this.enabled || !this.ctx || !this.out || spot.gain < 0.02) return 0;
+    try {
+      const { ctx } = this;
+      const takes = this.takes[call];
+      if (!takes?.length) return 0;
+      const take = takes[Math.floor(Math.random() * takes.length)];
+      const source = ctx.createBufferSource();
+      source.buffer = take;
+      source.playbackRate.value = tone * (0.97 + Math.random() * 0.06);
+      // Ayam jauh kehilangan nada tingginya, bukan cuma lebih pelan.
+      const air = ctx.createBiquadFilter();
+      air.type = 'lowpass';
+      air.frequency.value = 1400 + 9000 * Math.min(1, spot.gain * 1.4);
+      const g = ctx.createGain();
+      g.gain.value = volume * spot.gain;
+      source.connect(air).connect(g).connect(this.panned(spot, source));
+      source.addEventListener('ended', () => g.disconnect());
+      source.start();
+      return take.duration / source.playbackRate.value;
+    } catch {
+      // Efek suara tidak boleh menghentikan permainan.
+      return 0;
+    }
   }
 
   flap(spot: Spot): void {
@@ -181,61 +210,6 @@ export class Sfx {
     p.connect(this.out!);
     source.addEventListener('ended', () => p.disconnect());
     return p;
-  }
-
-  /**
-   * Tenggorokan ayam: gelombang gergaji lewat tiga resonansi paruh. Tanpa resonansi ini
-   * bunyinya seperti bel elektronik.
-   */
-  private hen(notes: Syllable[], spot: Spot): void {
-    if (!this.enabled || !this.ctx || !this.out || spot.gain < 0.02) return;
-    try {
-      const { ctx } = this;
-      for (const n of notes) {
-        const at = ctx.currentTime + 0.005 + n.at;
-        const end = at + n.length;
-        const o = ctx.createOscillator();
-        o.type = 'sawtooth';
-        const [a, b, c] = n.pitch.map((v) => vary(v, 0.04));
-        o.frequency.setValueAtTime(a, at);
-        o.frequency.exponentialRampToValueAtTime(b, at + n.length * 0.3);
-        o.frequency.exponentialRampToValueAtTime(c, end);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.exponentialRampToValueAtTime(n.volume * spot.gain, at + Math.min(0.014, n.length * 0.2));
-        g.gain.setTargetAtTime(n.volume * spot.gain * 0.6, at + 0.02, n.length * 0.4);
-        g.gain.setTargetAtTime(0.0001, at + n.length * 0.75, n.length * 0.09);
-        for (const [freq, q, level] of [[850, 3, 1], [1750, 5, 0.75], [3100, 6, 0.3]]) {
-          const f = ctx.createBiquadFilter();
-          f.type = 'bandpass';
-          f.frequency.value = freq;
-          f.Q.value = q;
-          const l = ctx.createGain();
-          l.gain.value = level * 1.6;
-          o.connect(f).connect(l).connect(g);
-        }
-        if (n.rasp) {
-          // Serak: volume bergetar cepat.
-          const lfo = ctx.createOscillator();
-          lfo.type = 'triangle';
-          lfo.frequency.value = n.rasp;
-          const depth = ctx.createGain();
-          depth.gain.value = 0.4;
-          const shaken = ctx.createGain();
-          shaken.gain.value = 0.6;
-          lfo.connect(depth).connect(shaken.gain);
-          g.connect(shaken).connect(this.panned(spot, o));
-          lfo.start(at);
-          lfo.stop(end + 0.1);
-          o.addEventListener('ended', () => shaken.disconnect());
-        } else g.connect(this.panned(spot, o));
-        o.start(at);
-        o.stop(end + 0.1);
-        o.addEventListener('ended', () => g.disconnect());
-      }
-    } catch {
-      // Efek suara tidak boleh menghentikan permainan.
-    }
   }
 
   private play(seconds: number, volume: number, delay: number, spot: Spot, make: (ctx: AudioContext, at: number) => [AudioScheduledSourceNode, AudioNode]): void {
