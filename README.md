@@ -28,6 +28,14 @@ npm run deploy   # tes, build, lalu tayang di https://ayam.hubbit.city
 - **Teman:** lima, ikut setelah disentuh atau dipanggil. Ayam dalam jarak 8,5 satuan ikut mendengar panggilan.
 - **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak. Mulai hari kedua ada jago yang lebih cepat.
 
+## Tantangan dan bagikan
+
+- **Harian:** semua orang dapat halaman dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.
+- **Tautan teman:** `?lawan=h12-523-2` berarti tantangan nomor 12, bertahan 52,3 detik, 2 teman selamat. Ronde biasa memakai bentuk `s<seed>.<hari>-…`. Skor di tautan bisa dikarang, jadi jangan dipakai untuk papan peringkat.
+- **Penghitung anonim:** lihat [docs/ANGKA.md](docs/ANGKA.md).
+
+Aturan ronde dan tautan ada di `src/game/challenge.ts`, jejak kotak di `src/game/trail.ts`, teks bagikan di `src/platform/share.ts`. Gambar pratinjau tautan ada di `public/pratinjau.jpg`.
+
 Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `src/game/config.ts`, perilaku ayam di `src/game/hens.ts`, model ayam di `src/view/chicken.ts`, model lainnya di `src/view/models.ts`. Adegan akhir ronde: kamera dan waktunya di `src/view/cinema.ts`, suara dan teksnya di `src/platform/score.ts`.
 
 [Rice-Simulator.md](Rice-Simulator.md) adalah rancangan awal dan tidak lagi menggambarkan game ini. Versi piring nasi sebelumnya disimpan di `arsip/pura-pura-nasi.tar.gz`.

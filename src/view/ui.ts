@@ -1,7 +1,10 @@
+import { compare, dailyNumber, FULL, toScore, type Challenge, type Round } from '../game/challenge';
 import { PLAYER } from '../game/config';
 import { FRIENDS, type Food } from '../game/friends';
 import { jumpReady } from '../game/player';
 import type { Danger, Result, SimEvent, Simulation } from '../game/simulation';
+import type { Mark } from '../game/trail';
+import type { Shared } from '../platform/share';
 import type { ScreenPoint } from './view';
 import type { Best, Store, Toggle } from '../platform/storage';
 
@@ -9,8 +12,10 @@ export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'result';
 
 export interface UiActions {
   start(): void;
+  daily(): void;
   resumeDay(): void;
   again(): void;
+  share(): void;
   menu(): void;
   pause(): void;
   resume(): void;
@@ -38,6 +43,20 @@ const DANGER: Record<Danger, string> = {
 };
 
 const seconds = (t: number) => `${Math.floor(t)} dtk`;
+/** Untuk skor dalam persepuluh detik. */
+const lasted = (time: number) => (time >= FULL ? 'selamat sampai magrib' : `bertahan ${Math.floor(time / 10)} detik`);
+
+const MARK: Record<Mark, string> = { safe: 'ngumpet', open: 'di tempat terbuka', chase: 'dikejar', hurt: 'kepatuk', eaten: 'ditelan', none: 'tidak sampai' };
+
+function versusText(r: Result, foe: Challenge['score']): string {
+  const mine = toScore(r);
+  const d = compare(mine, foe);
+  if (d === 0) return 'Seri sama temanmu.';
+  if (mine.time === foe.time) return d > 0 ? `Kamu menang! Temanmu cuma menyelamatkan ${foe.friends}.` : `Kalah tipis. Temanmu menyelamatkan ${foe.friends}.`;
+  const gap = Math.abs(mine.time - foe.time) / 10;
+  const by = gap < 1 ? 'kurang dari 1 detik' : `${Math.floor(gap)} detik`;
+  return d > 0 ? `Kamu menang ${by} dari temanmu!` : `Kalah ${by} dari temanmu.`;
+}
 
 function titleText(r: Result): string {
   if (r.won) return r.friends === FRIENDS.length ? 'Selamat semua!' : r.spotted ? 'Selamat sampai magrib.' : 'Ayam nggak pernah tahu.';
@@ -60,6 +79,7 @@ export class Ui {
     result: this.el('result'),
   };
   private readonly shown = { left: -1, ready: -1, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
+  private dared = false;
   private messageUntil = 0;
   private bubbleLeft = 0;
   constructor(
@@ -69,6 +89,9 @@ export class Ui {
   ) {
     const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
     click('play', actions.start);
+    click('daily', actions.daily);
+    click('plain', actions.menu);
+    click('share', actions.share);
     click('continue', actions.resumeDay);
     click('again', actions.again);
     click('restart', actions.again);
@@ -116,6 +139,27 @@ export class Ui {
     this.el('sound').setAttribute('aria-pressed', String(s.sound));
     this.stage.classList.toggle('lefty', s.lefty);
     this.syncRecord();
+  }
+
+  /** Menu untuk yang datang dari tautan teman. Null mengembalikan menu biasa. */
+  challenge(c: Challenge | null): void {
+    const line = this.el('dare');
+    line.hidden = !c;
+    if (c) {
+      const friends = c.score.friends ? `, ${c.score.friends} teman selamat` : '';
+      line.textContent = `Temanmu ${lasted(c.score.time)}${friends}. Kalahin di halaman yang sama!`;
+    }
+    this.el('play').textContent = c ? 'Terima tantangan' : 'Main';
+    this.el('plain').hidden = !c;
+    this.dared = !!c;
+    this.syncRecord();
+  }
+
+  shared(outcome: Shared, text: string): void {
+    if (outcome === 'failed') prompt('Salin teks ini:', text);
+    if (outcome !== 'copied') return;
+    this.el('share').textContent = 'Tersalin, tinggal tempel';
+    this.el('share-status').textContent = 'Hasil tersalin ke papan klip.';
   }
 
   startRound(): void {
@@ -177,14 +221,31 @@ export class Ui {
     else if (e.type === 'call') this.speak(e.heard ? 'Woi! Eh, ayamnya dengar.' : 'Woi!');
   }
 
-  result(r: Result, relaxed: boolean, fresh: boolean): void {
+  result(r: Result, round: Round, challenge: Challenge | null, fresh: boolean): void {
+    const { relaxed, daily } = round;
     this.el('result-title').textContent = titleText(r);
     this.el('result-cause').textContent = causeText(r);
-    this.el('again').textContent = r.won ? `Lanjut hari ${r.day + 1}` : 'Coba lagi';
+    const versus = this.el('versus');
+    versus.hidden = !challenge;
+    if (challenge) versus.textContent = versusText(r, challenge.score);
+    this.el('again').textContent = challenge || daily ? 'Coba lagi' : r.won ? `Lanjut hari ${r.day + 1}` : 'Coba lagi';
+    this.el('share').textContent = daily || challenge ? 'Bagikan hasil' : 'Tantang teman';
+    this.el('share-status').textContent = '';
+    const trail = this.el('trail');
+    trail.setAttribute('aria-label', `Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}`);
+    trail.replaceChildren(
+      ...r.trail.map((mark) => {
+        const box = document.createElement('i');
+        box.dataset.mark = mark;
+        return box;
+      }),
+    );
     const best = this.store.best(relaxed ? 'relaxed' : 'normal');
+    const today = daily ? this.store.daily(daily) : null;
     const rows: [string, string][] = [
-      ['Hari', String(r.day)],
-      [fresh ? 'Rekor baru' : relaxed ? 'Rekor santai' : 'Rekor', best.wins ? `Lolos hari ${best.day}` : seconds(best.time)],
+      daily ? ['Tantangan', `#${daily}`] : ['Hari', String(r.day)],
+      ...(today ? ([['Terbaik', today.time >= FULL ? 'Selamat' : seconds(today.time / 10)], ['Percobaan', String(today.tries)]] as [string, string][]) : []),
+      ...(daily || challenge ? [] : [[fresh ? 'Rekor baru' : relaxed ? 'Rekor santai' : 'Rekor', best.wins ? `Lolos hari ${best.day}` : seconds(best.time)] as [string, string]]),
       ['Bertahan', seconds(r.time)],
       ['Teman ikut', `${r.friends}/${FRIENDS.length}`],
       ['Ketahuan', `${r.spotted} kali`],
@@ -243,8 +304,13 @@ export class Ui {
     const b: Best = this.store.best(mode);
     const name = mode === 'relaxed' ? 'Rekor santai' : 'Rekor';
     this.el('menu-record').textContent = b.wins ? `${name}: lolos hari ${b.day}` : b.time ? `${name}: bertahan ${seconds(b.time)}` : 'Bertahan sampai ayam masuk kandang.';
+    this.el('menu-record').hidden = this.dared;
+    const n = dailyNumber(Date.now());
+    const d = this.store.daily(n);
+    this.el('daily').hidden = this.dared;
+    this.el('daily').textContent = d ? `Harian #${n}: ${d.time >= FULL ? 'selamat' : seconds(d.time / 10)}` : `Tantangan harian #${n}`;
     const next = this.el('continue');
-    next.hidden = !b.day;
+    next.hidden = this.dared || !b.day;
     next.textContent = `Lanjut hari ${b.day + 1}`;
     for (const input of this.el('foods').querySelectorAll('input')) input.checked = input.value === this.store.food;
   }

@@ -1,3 +1,4 @@
+import { compare, type Score } from '../game/challenge';
 import type { Food } from '../game/friends';
 
 export interface Settings {
@@ -17,6 +18,12 @@ export interface Best {
   day: number;
 }
 
+/** Tantangan harian terakhir yang dimainkan. */
+export interface Daily extends Score {
+  n: number;
+  tries: number;
+}
+
 export type Mode = 'normal' | 'relaxed';
 
 interface Saved {
@@ -25,6 +32,7 @@ interface Saved {
   food: Food;
   /** Rekor versi halaman belakang, terpisah dari rekor versi lama. */
   yard: Record<Mode, Best>;
+  daily: Daily;
 }
 
 const KEY = 'last-grain';
@@ -32,7 +40,7 @@ const KEY = 'last-grain';
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() } };
+  return { v: 1, settings: { sound: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 } };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */
@@ -53,6 +61,10 @@ export class Store {
           const value = raw.yard?.[mode]?.[k];
           if (typeof value === 'number' && Number.isFinite(value) && value >= 0) this.data.yard[mode][k] = value;
         }
+      }
+      for (const k of ['n', 'tries', 'time', 'friends'] as const) {
+        const value = raw.daily?.[k];
+        if (Number.isInteger(value) && value! >= 0) this.data.daily[k] = value!;
       }
     } catch {
       // Data rusak atau akses ditolak: pakai nilai awal.
@@ -93,6 +105,21 @@ export class Store {
     }
     this.save();
     return fresh;
+  }
+
+  /** Hasil terbaik untuk tantangan nomor `n`, atau null kalau belum dimainkan. */
+  daily(n: number): Daily | null {
+    return this.data.daily.n === n ? this.data.daily : null;
+  }
+
+  recordDaily(n: number, score: Score): void {
+    const d = this.daily(n);
+    if (!d) this.data.daily = { n, tries: 1, ...score };
+    else {
+      d.tries++;
+      if (compare(score, d) > 0) Object.assign(d, score);
+    }
+    this.save();
   }
 
   private save(): void {

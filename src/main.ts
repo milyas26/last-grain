@@ -1,3 +1,4 @@
+import { dailyNumber, dailyRound, decode, toScore, type Round } from './game/challenge';
 import type { Hen } from './game/hens';
 import { Simulation } from './game/simulation';
 import { FixedStepper } from './game/stepper';
@@ -5,7 +6,9 @@ import { Sfx } from './platform/audio';
 import { Flock } from './platform/flock';
 import { Score } from './platform/score';
 import { Input } from './platform/input';
+import { share, shareText } from './platform/share';
 import { Store } from './platform/storage';
+import { Tally, type Kind } from './platform/tally';
 import { endOf } from './view/cinema';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
@@ -19,6 +22,10 @@ const fixedSeed = params.get('seed');
 
 const stage = document.getElementById('stage')!;
 const store = new Store();
+const tally = new Tally(import.meta.env.PROD && !debug);
+const today = () => dailyNumber(Date.now());
+/** Tantangan dari tautan teman. Kosong lagi setelah pemain kembali ke menu. */
+let challenge = decode(params.get('lawan'), today());
 const sfx = new Sfx();
 const flock = new Flock(sfx);
 const view = createView();
@@ -37,7 +44,7 @@ function createView(): View {
 }
 
 let state: State = 'menu';
-let day = Math.max(1, Number(params.get('hari')) || 1);
+let round = challenge?.round ?? ordinary(firstDay());
 let sim = newRound();
 let last = 0;
 let clock = 0;
@@ -47,10 +54,14 @@ let skipped = 0;
 let frozen = false;
 
 const ui = new Ui(stage, store, {
-  start: () => begin(Math.max(1, Number(params.get('hari')) || 1)),
-  resumeDay: () => begin(store.best(store.settings.relaxed ? 'relaxed' : 'normal').day + 1),
-  again: () => begin(sim.result?.won ? day + 1 : day),
+  start: () => begin(challenge?.round ?? ordinary(firstDay())),
+  daily: () => begin(dailyRound(today())),
+  resumeDay: () => begin(ordinary(store.best(store.settings.relaxed ? 'relaxed' : 'normal').day + 1)),
+  again,
+  share: () => void shareResult(),
   menu() {
+    leaveChallenge();
+    round = ordinary(firstDay());
     sim = newRound();
     setState('menu');
     ui.show('menu');
@@ -71,8 +82,42 @@ const ui = new Ui(stage, store, {
 const score = new Score(sfx, flock, ui);
 
 function newRound(): Simulation {
-  const seed = fixedSeed !== null ? Number(fixedSeed) : (Math.random() * 2 ** 32) >>> 0;
-  return new Simulation({ seed, day, relaxed: store.settings.relaxed, invincible: debug && params.has('kebal') });
+  return new Simulation({ ...round, invincible: debug && params.has('kebal') });
+}
+
+function firstDay(): number {
+  return Math.max(1, Math.floor(Number(params.get('hari'))) || 1);
+}
+
+function ordinary(day: number): Round {
+  const seed = fixedSeed !== null ? Number(fixedSeed) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
+  return { daily: null, seed, day, relaxed: store.settings.relaxed };
+}
+
+/** Tantangan diulang di halaman yang sama. Ronde biasa dapat halaman baru, dan lanjut hari kalau menang. */
+function again(): void {
+  begin(challenge || round.daily ? round : ordinary(sim.result?.won ? round.day + 1 : round.day));
+}
+
+function leaveChallenge(): void {
+  if (!challenge) return;
+  challenge = null;
+  const url = new URL(location.href);
+  url.searchParams.delete('lawan');
+  history.replaceState(null, '', url);
+  ui.challenge(null);
+}
+
+const kind = (): Kind => (challenge ? 'tantangan' : round.daily ? 'harian' : 'biasa');
+
+async function shareResult(): Promise<void> {
+  const { result } = sim;
+  if (!result) return;
+  const tries = round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1;
+  const text = shareText(result, round, tries, location.origin + location.pathname);
+  const outcome = await share(text);
+  if (outcome === 'sent' || outcome === 'copied') tally.add('bagikan', kind());
+  ui.shared(outcome, text);
 }
 
 function applySettings(): void {
@@ -90,8 +135,9 @@ function setState(next: State): void {
   quality.restart();
 }
 
-function begin(next: number): void {
-  day = next;
+function begin(next: Round): void {
+  round = next;
+  tally.add('mulai', kind());
   sfx.unlock();
   sim = newRound();
   since = 0;
@@ -150,8 +196,11 @@ function handleEvents(): void {
     else if (e.type === 'dusk') sfx.dusk();
     else if (e.type === 'result') {
       const { result } = e;
-      const fresh = !debug && store.record(sim.relaxed ? 'relaxed' : 'normal', result.day, result.time, result.won, result.friends);
-      ui.result(result, sim.relaxed, fresh);
+      // Ronde harian dan kiriman teman bukan bagian dari urutan hari, jadi tidak mengubah rekor biasa.
+      const fresh = !debug && !challenge && !round.daily && store.record(sim.relaxed ? 'relaxed' : 'normal', result.day, result.time, result.won, result.friends);
+      if (!debug && round.daily === today()) store.recordDaily(round.daily, toScore(result));
+      tally.add(result.won ? 'menang' : 'kalah', kind(), Math.floor(result.time));
+      ui.result(result, round, challenge, fresh);
       score.start(result, sim);
     }
   }
@@ -173,6 +222,7 @@ function frame(now: number): void {
   }
   if (state === 'playing') {
     if (quality.sample(ms)) view.setLowQuality(true);
+    tally.play(dt);
     alpha = stepper.advance(dt, stepOnce);
     ui.update(sim);
     handleEvents();
@@ -223,7 +273,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     finish();
   } else if (e.code === 'Enter' && state === 'result' && !(e.target as Element).closest?.('button')) {
-    begin(sim.result?.won ? day + 1 : day);
+    again();
   }
 });
 addEventListener('blur', pause);
@@ -235,7 +285,9 @@ new ResizeObserver(relayout).observe(stage);
 applySettings();
 view.wear(store.food);
 relayout();
+ui.challenge(challenge);
 ui.show('menu');
+tally.visit(!!challenge);
 if (debug) {
   Object.assign(window, {
     lastGrain: {

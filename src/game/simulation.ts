@@ -3,6 +3,7 @@ import { Friends, type Friend } from './friends';
 import { Hens, type Hen, type HenEvent } from './hens';
 import { createPlayer, jumpAge, stepPlayer, type Action, type Player } from './player';
 import { createRng } from './rng';
+import { Trail, type Mark } from './trail';
 import { Covers, Crumbs, type Cover } from './yard';
 
 export interface Result {
@@ -13,6 +14,7 @@ export interface Result {
   spotted: number;
   /** Ayam yang menelan pemain. */
   hen: Hen | null;
+  trail: Mark[];
 }
 
 export type SimEvent =
@@ -56,6 +58,7 @@ export class Simulation {
   spotted = 0;
   result: Result | null = null;
   events: SimEvent[] = [];
+  private readonly trail = new Trail();
   private readonly invincible: boolean;
   private hurtUntil = -9999;
   private callAt = -9999;
@@ -141,6 +144,7 @@ export class Simulation {
         this.stay = COVER.stale + 1;
       }
       this.hens.step(this);
+      if (!this.result && t % 6 === 0 && t < ticks(ROUND)) this.trail.sample(t / ticks(ROUND), this.danger);
       if (t === ticks(ROUND - DUSK)) this.events.push({ type: 'dusk' });
       if (!this.result && t >= ticks(ROUND)) this.finish(true, null);
     }
@@ -155,6 +159,7 @@ export class Simulation {
     const p = this.player;
     if (this.mercy || this.invincible || Math.hypot(p.x - h.tx, p.y - h.ty) > HEN.hit) return lost.length > 0;
     this.lives--;
+    this.trail.hit(this.tick / ticks(ROUND), this.lives > 0 ? 'hurt' : 'eaten');
     if (this.lives <= 0) {
       this.finish(false, h);
       return true;
@@ -171,7 +176,7 @@ export class Simulation {
   }
 
   private finish(won: boolean, hen: Hen | null): void {
-    this.result = { won, day: this.day, time: Math.min(ROUND, this.time), friends: this.friends.following, spotted: this.spotted, hen };
+    this.result = { won, day: this.day, time: Math.min(ROUND, this.time), friends: this.friends.following, spotted: this.spotted, hen, trail: this.trail.marks };
     this.events.push({ type: 'result', result: this.result });
   }
 }

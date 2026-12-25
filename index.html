@@ -5,7 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#DCE5E6" />
     <meta name="description" content="Jadi remah makanan di halaman belakang. Ngumpet dari ayam sampai magrib." />
-    <link rel="icon" href="data:," />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Last Grain" />
+    <meta property="og:title" content="Kamu beras. Ayamnya lapar." />
+    <meta property="og:description" content="Ngumpet di halaman belakang sampai magrib. Main langsung di browser, 75 detik satu ronde." />
+    <meta property="og:url" content="https://ayam.hubbit.city/" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:image" content="https://ayam.hubbit.city/pratinjau.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Butir beras kecil di depan ayam raksasa di halaman belakang" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/ikon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/ikon-180.png" />
     <title>The Last Grain</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -20,6 +32,7 @@
         <div class="zone-a">
           <h1 id="title">The Last Grain</h1>
           <p class="note">Kamu makanan ayam. Ngumpet, pindah, bertahan sampai magrib.</p>
+          <p id="dare" class="note" hidden></p>
         </div>
         <div class="zone-b">
           <fieldset id="foods">
@@ -29,8 +42,12 @@
             <label><input type="radio" name="food" value="corn" /><span>Jagung</span></label>
           </fieldset>
           <button id="play" class="primary">Main</button>
-          <button id="continue" hidden></button>
-          <button class="open-settings">Pengaturan</button>
+          <button id="plain" hidden>Main biasa saja</button>
+          <button id="daily"></button>
+          <div class="pair">
+            <button id="continue" hidden></button>
+            <button class="open-settings">Pengaturan</button>
+          </div>
           <p id="menu-record" class="note small"></p>
         </div>
       </section>
@@ -82,11 +99,18 @@
         <div class="zone-a">
           <h2 id="result-title"></h2>
           <p id="result-cause" class="note"></p>
+          <p id="versus" class="note" hidden></p>
         </div>
         <div class="zone-b">
           <button id="again" class="primary">Main lagi</button>
-          <dl id="stats"></dl>
-          <button id="home">Ganti makanan</button>
+          <button id="share"></button>
+          <div id="report">
+            <p id="trail" role="img"></p>
+            <p class="key">Hijau ngumpet, oranye dikejar, merah kepatuk</p>
+            <dl id="stats"></dl>
+          </div>
+          <button id="home">Ke menu</button>
+          <p id="share-status" class="unseen" role="status"></p>
         </div>
       </section>
     </main>
@@ -98,7 +122,8 @@
         <label><input type="checkbox" name="shake" /> Getaran layar</label>
         <label><input type="checkbox" name="lefty" /> Kontrol kidal, tombol lompat di kiri</label>
         <label><input type="checkbox" name="relaxed" /> Mode santai, ayam lebih lambat sadar</label>
-        <p class="small">Mode santai berlaku mulai ronde berikutnya. Rekornya dicatat terpisah.</p>
+        <p class="small">Mode santai berlaku mulai ronde berikutnya. Rekornya dicatat terpisah. Tantangan harian selalu memakai ayam biasa.</p>
+        <p class="small">Game ini menghitung jumlah kunjungan dan ronde tanpa mencatat siapa kamu.</p>
         <button class="primary">Tutup</button>
       </form>
     </dialog>

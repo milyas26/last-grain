@@ -2,8 +2,10 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "ayam",
   "compatibility_date": "2026-12-01",
-  // Hanya berkas statis hasil `npm run build`, tanpa kode server.
+  // Game-nya berkas statis hasil `npm run build`. Kode server hanya menerima penghitung anonim.
+  "main": "./server/index.ts",
   "assets": { "directory": "./dist" },
+  "analytics_engine_datasets": [{ "binding": "HITUNG", "dataset": "ayam_hitung" }],
   "routes": [{ "pattern": "ayam.hubbit.city", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false

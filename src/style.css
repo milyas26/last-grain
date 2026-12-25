@@ -44,7 +44,7 @@ button.primary:hover { background: #1f574b; }
 :focus-visible { outline: 3px solid var(--danger); outline-offset: 3px; }
 .pair { display: flex; gap: 8px; }
 .pair button { flex: 1; padding-inline: 6px; }
-.landscape .pair { flex-direction: column; }
+.landscape #paused .pair { flex-direction: column; }
 
 /* Permainan */
 #hud .zone-a { top: var(--t); left: var(--l); right: auto; bottom: auto; width: auto; flex-flow: row wrap; gap: 6px; max-width: calc(100% - 140px); align-items: stretch; text-align: left; }
@@ -114,9 +114,23 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 @media (prefers-reduced-motion: reduce) { #ending::before, #ending::after, #caption.hit { animation: none; } }
 
 /* Hasil */
-#stats { padding: 8px 12px; border-radius: 8px; background: var(--plate); display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 14px; }
-.portrait #stats { width: min(100%, 320px); }
-.landscape #stats { grid-template-columns: 1fr; order: -1; }
+#report { padding: 8px 12px; border-radius: 8px; background: var(--plate); }
+#trail { display: flex; gap: 3px; }
+#trail i { flex: 1; aspect-ratio: 1; max-height: 28px; border: 2px solid var(--ink); border-radius: 4px; background: transparent; }
+#trail [data-mark='safe'] { background: var(--green); }
+#trail [data-mark='open'] { background: #ffdf7e; }
+#trail [data-mark='chase'] { background: #e07a1f; }
+#trail [data-mark='hurt'] { background: var(--danger); }
+#trail [data-mark='eaten'] { background: var(--ink); }
+#trail [data-mark='none'] { border-style: dashed; opacity: 0.5; }
+.key { margin: 4px 0 6px; font-size: 13px; }
+#share { background: var(--yolk); }
+#share:hover { background: #ffc04d; }
+#versus { font-weight: 800; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 14px; }
+.landscape #stats { grid-template-columns: 1fr; }
+.landscape #report { order: -1; }
 #stats div { display: flex; justify-content: space-between; gap: 8px; }
 #stats dt { font-weight: 500; }
 #stats dd { white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -133,4 +147,9 @@ dialog .small { margin-bottom: 8px; }
   .landscape #gaze { width: 190px; }
   .landscape #gaze-text { font-size: 18px; }
   .landscape #message { max-width: 44vw; font-size: 15px; }
+}
+/* HP posisi rebah: hasil dilebarkan supaya semua tombol tetap di layar. */
+@media (max-height: 460px) {
+  .landscape #result .zone-b { width: 44vw; gap: 8px; }
+  .landscape #stats { grid-template-columns: 1fr 1fr; }
 }
