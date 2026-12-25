@@ -21,9 +21,14 @@ Pemeriksaan di browser desktop (Chromium dalam aplikasi, macOS):
 
 | Skenario | Hasil |
 |---|---|
-| Interval frame 12 detik, lima ayam, 1366x768 | Median 8,3 ms, p95 8,8 ms, paling lama 25 ms (layar 120 Hz) |
+| Interval frame 12 detik, lima ayam, 1366x768 | Median 8,3 ms, p95 8,8 ms, paling lama 25 ms (layar 120 Hz), diukur dengan model ayam lama |
+| Satu frame dengan model ayam berbulu, lima ayam, 1366x768 | Median 3,6 ms, p95 4,6 ms, 721 panggilan gambar. Mode kualitas rendah 2,6 ms |
 | Dikais, dikejar, kepatuk, ditelan, menang | Tampil benar, tanpa galat console |
 | Ukuran 360x640 dan 640x360 | Menu dan permainan muat |
+
+Adegan akhir (ditelan 7,4 detik, selamat 8 detik) dicek per babak di 1366x768 dan 360x640, termasuk tombol Lewati dan mulai ulang. Suaranya belum didengarkan orang.
+
+Tayang di https://ayam.hubbit.city sejak 26 Desember 2026. Berkasnya sudah dibandingkan dan sama persis dengan build.
 
 ## Masih terbuka
 

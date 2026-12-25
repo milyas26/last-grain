@@ -3,8 +3,10 @@ import { Simulation } from './game/simulation';
 import { FixedStepper } from './game/stepper';
 import { Sfx } from './platform/audio';
 import { Flock } from './platform/flock';
+import { Score } from './platform/score';
 import { Input } from './platform/input';
 import { Store } from './platform/storage';
+import { endOf } from './view/cinema';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
 import { View } from './view/view';
@@ -59,11 +61,14 @@ const ui = new Ui(stage, store, {
   },
   pause,
   resume,
+  skip: finish,
   setting(key, value) {
     store.set(key, value);
     applySettings();
   },
 });
+
+const score = new Score(sfx, flock, ui);
 
 function newRound(): Simulation {
   const seed = fixedSeed !== null ? Number(fixedSeed) : (Math.random() * 2 ** 32) >>> 0;
@@ -111,6 +116,15 @@ function resume(): void {
   ui.show('hud');
 }
 
+/** Tutup adegan akhir, selesai atau dilewati, lalu tampilkan hasil. */
+function finish(): void {
+  if (state !== 'ending') return;
+  since = Math.max(since, endOf(sim.result!.won));
+  score.stop();
+  setState('result');
+  ui.show('result');
+}
+
 const at = (h: Hen) => flock.spot(h, sim, view.yaw);
 
 function handleEvents(): void {
@@ -136,13 +150,9 @@ function handleEvents(): void {
     else if (e.type === 'dusk') sfx.dusk();
     else if (e.type === 'result') {
       const { result } = e;
-      if (result.won) sfx.win();
-      else {
-        sfx.lose();
-        sfx.gulp();
-      }
       const fresh = !debug && store.record(sim.relaxed ? 'relaxed' : 'normal', result.day, result.time, result.won, result.friends);
       ui.result(result, sim.relaxed, fresh);
+      score.start(result, sim);
     }
   }
   sim.events.length = 0;
@@ -170,12 +180,13 @@ function frame(now: number): void {
     if (sim.result) {
       alpha = 1;
       setState('ending');
+      ui.show('ending');
     }
   } else if (state === 'ending' || state === 'result') {
     since += dt;
-    if (state === 'ending' && since > (sim.result!.won ? 2.6 : 1.9)) {
-      setState('result');
-      ui.show('result');
+    if (state === 'ending') {
+      score.update(since);
+      if (since > endOf(sim.result!.won)) finish();
     }
   }
   if (state === 'paused') {
@@ -206,7 +217,12 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (state === 'playing') pause();
     else if (state === 'paused') resume();
-  } else if (e.code === 'Enter' && (state === 'ending' || state === 'result') && !(e.target as Element).closest?.('button')) {
+    else finish();
+  } else if (e.code === 'Enter' && state === 'ending') {
+    // Tanpa ini, Enter yang sama ikut menekan tombol di layar hasil.
+    e.preventDefault();
+    finish();
+  } else if (e.code === 'Enter' && state === 'result' && !(e.target as Element).closest?.('button')) {
     begin(sim.result?.won ? day + 1 : day);
   }
 });

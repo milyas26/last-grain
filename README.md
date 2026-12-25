@@ -7,6 +7,7 @@ npm install
 npm run dev      # server pengembangan
 npm test         # tes simulasi
 npm run build    # hasil statis di dist/
+npm run deploy   # tes, build, lalu tayang di https://ayam.hubbit.city
 ```
 
 | Aksi | Laptop | HP |
@@ -27,7 +28,7 @@ npm run build    # hasil statis di dist/
 - **Teman:** lima, ikut setelah disentuh atau dipanggil. Ayam dalam jarak 8,5 satuan ikut mendengar panggilan.
 - **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak. Mulai hari kedua ada jago yang lebih cepat.
 
-Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `src/game/config.ts`, perilaku ayam di `src/game/hens.ts`, model 3D di `src/view/models.ts`.
+Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `src/game/config.ts`, perilaku ayam di `src/game/hens.ts`, model ayam di `src/view/chicken.ts`, model lainnya di `src/view/models.ts`. Adegan akhir ronde: kamera dan waktunya di `src/view/cinema.ts`, suara dan teksnya di `src/platform/score.ts`.
 
 [Rice-Simulator.md](Rice-Simulator.md) adalah rancangan awal dan tidak lagi menggambarkan game ini. Versi piring nasi sebelumnya disimpan di `arsip/pura-pura-nasi.tar.gz`.
 

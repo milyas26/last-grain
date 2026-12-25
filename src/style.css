@@ -101,6 +101,18 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #stick { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border: 2px solid var(--ink); border-radius: 50%; background: rgb(245 234 210 / 0.55); pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: var(--green); }
 
+/* Adegan akhir: bingkai film, satu kata besar, dan tombol lewati. */
+#ending::before, #ending::after { content: ''; position: absolute; left: 0; right: 0; height: 9%; background: var(--ink); animation: bar 0.45s ease-out both; }
+#ending::before { top: 0; transform-origin: top; }
+#ending::after { bottom: 0; transform-origin: bottom; }
+@keyframes bar { from { transform: scaleY(0); } }
+#caption { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font: 800 clamp(72px, 15vw, 190px)/0.95 var(--sign); color: var(--plate); -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+#caption:empty { display: none; }
+#caption.hit { animation: hit 0.28s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes hit { from { transform: translateX(-50%) scale(1.9); opacity: 0; } }
+#skip { position: absolute; z-index: 1; right: var(--r); bottom: max(calc(9% + 12px), var(--b)); }
+@media (prefers-reduced-motion: reduce) { #ending::before, #ending::after, #caption.hit { animation: none; } }
+
 /* Hasil */
 #stats { padding: 8px 12px; border-radius: 8px; background: var(--plate); display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 14px; }
 .portrait #stats { width: min(100%, 320px); }

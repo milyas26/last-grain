@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { grassy } from './ground';
 import { COOP, SOLIDS, YARD } from '../game/config';
 import type { Food } from '../game/friends';
 import { createRng } from '../game/rng';
@@ -6,13 +7,13 @@ import type { CoverKind } from '../game/yard';
 
 export const INK = 0x173b36;
 
-const std = (color: number, roughness = 0.6, extra: THREE.MeshStandardMaterialParameters = {}) =>
+export const std = (color: number, roughness = 0.6, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 
 const inkMat = std(INK, 0.5);
 const outlineMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 
-function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, shadow = true): THREE.Mesh {
+export function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, shadow = true): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.castShadow = shadow;
@@ -150,14 +151,8 @@ export class Buddy {
 
     if (hero) {
       // Daun bawang di kepala: penanda mana yang kamu.
-      this.sprout = new THREE.Group();
+      this.sprout = sprout();
       this.sprout.position.set(0, 0.19, 0);
-      for (const [lean, len] of [[-0.55, 0.24], [0.45, 0.3]]) {
-        const leaf = mesh(new THREE.ConeGeometry(0.045, len, 8, 1, true), leafMat);
-        leaf.geometry.translate(0, len / 2, 0);
-        leaf.rotation.z = lean;
-        this.sprout.add(leaf);
-      }
       face.add(this.sprout);
     }
     model.add(face);
@@ -244,6 +239,18 @@ export class Buddy {
   }
 }
 
+/** Daun bawang di kepala pemain. */
+export function sprout(): THREE.Group {
+  const g = new THREE.Group();
+  for (const [lean, len] of [[-0.55, 0.24], [0.45, 0.3]]) {
+    const leaf = mesh(new THREE.ConeGeometry(0.045, len, 8, 1, true), leafMat);
+    leaf.geometry.translate(0, len / 2, 0);
+    leaf.rotation.z = lean;
+    g.add(leaf);
+  }
+  return g;
+}
+
 /** Segitiga penunjuk di atas pemain, karena ukurannya sama dengan ratusan remah lain. */
 export function marker(): THREE.Group {
   const g = new THREE.Group();
@@ -254,7 +261,7 @@ export function marker(): THREE.Group {
   return g;
 }
 
-function canvasTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+export function canvasTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -342,180 +349,6 @@ function tube(points: number[][], r: number, mat: THREE.Material): THREE.Mesh {
   return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 12, r, 7), mat);
 }
 
-const beakMat = std(0xf2a32c, 0.45);
-const combMat = std(0xd8362a, 0.5);
-const legMat = std(0xe8a53a, 0.6);
-const PLUMES = [
-  { body: 0xfaf3e6, wing: 0xe9dcc3, tail: 0xfffaf0 },
-  { body: 0xb5652e, wing: 0x8f4a22, tail: 0x4c2c1c },
-  { body: 0x4a4548, wing: 0x35323a, tail: 0x26242b },
-  { body: 0xe0b071, wing: 0xc58f50, tail: 0x8a5a2e },
-];
-const JAGO = { body: 0xc4531f, wing: 0x7c2d17, tail: 0x174f4a };
-const Z = new THREE.Vector3(0, 0, 1);
-
-/** Pose yang diminta tampilan untuk satu frame. Titik kepala dalam koordinat badan, +Z depan. */
-export interface HenPose {
-  head: THREE.Vector3;
-  /** 1 menunduk lurus ke bawah. */
-  down: number;
-  look: number;
-  speed: number;
-  kick: boolean;
-  angry: number;
-  snap: number;
-}
-
-/** Ayam raksasa dilihat dari tanah: kaki setinggi pohon kecil, kepala turun naik di ujung leher. */
-export class Chicken {
-  readonly root = new THREE.Group();
-  readonly head = new THREE.Group();
-  readonly headAt = new THREE.Vector3(0, 4.1, 1.35);
-  private readonly body = new THREE.Group();
-  private readonly neck: THREE.Mesh;
-  private readonly legs: { hip: THREE.Group; foot: THREE.Group }[] = [];
-  private readonly wings: THREE.Mesh[] = [];
-  private readonly lids: THREE.Mesh[] = [];
-  private readonly jaw: THREE.Mesh;
-  private readonly mats: THREE.MeshStandardMaterial[];
-  private stride = 0;
-  private down = 0;
-  private flap = 0;
-  private readonly v = new THREE.Vector3();
-  private readonly base = new THREE.Vector3();
-
-  constructor(id: number, rooster: boolean) {
-    const c = rooster ? JAGO : PLUMES[id % PLUMES.length];
-    const coat = std(c.body, 0.85);
-    const wing = std(c.wing, 0.85);
-    const tail = std(c.tail, 0.7);
-    this.mats = [coat, wing, tail];
-
-    const trunk = mesh(new THREE.SphereGeometry(1, 28, 20), coat);
-    trunk.scale.set(0.98, 0.95, 1.32);
-    const chest = mesh(ball, coat, 0, 0.12, 0.72);
-    chest.scale.set(0.8, 0.85, 0.75);
-    this.body.add(trunk, chest);
-    for (const s of [-1, 1]) {
-      const w = mesh(ball, wing, s * 0.86, 0.12, -0.1);
-      w.scale.set(0.24, 0.6, 0.95);
-      this.body.add(w);
-      this.wings.push(w);
-    }
-    const n = rooster ? 9 : 5;
-    for (let i = 0; i < n; i++) {
-      const side = i - (n - 1) / 2;
-      const f = rooster
-        ? tube([[side * 0.08, 0.3, -1], [side * 0.18, 1.35, -1.7], [side * 0.26, 1.2, -2.5], [side * 0.3, 0.25, -2.75]], 0.13, tail)
-        : mesh(ball, tail, side * 0.17, 0.72, -1.32);
-      if (!rooster) {
-        f.scale.set(0.13, 0.62, 0.3);
-        f.rotation.set(-0.55, 0, -side * 0.16);
-      }
-      this.body.add(f);
-    }
-    this.body.position.y = 2.25;
-
-    this.neck = mesh(new THREE.CylinderGeometry(0.33, 0.62, 1, 16).translate(0, 0.5, 0).rotateX(Math.PI / 2), coat);
-    const skull = mesh(ball, coat);
-    skull.scale.set(0.46, 0.48, 0.5);
-    const beak = mesh(new THREE.ConeGeometry(0.2, 0.55, 10).rotateX(Math.PI / 2), beakMat, 0, -0.02, 0.66);
-    beak.scale.y = 0.62;
-    this.jaw = mesh(new THREE.ConeGeometry(0.15, 0.4, 10).rotateX(Math.PI / 2), beakMat, 0, -0.14, 0.58);
-    this.jaw.scale.y = 0.45;
-    this.head.add(skull, beak, this.jaw);
-    const big = rooster ? 1.5 : 1;
-    [[0.3, 0.17], [0.06, 0.23], [-0.2, 0.17]].forEach(([z, r]) => {
-      const bump = mesh(ball, combMat, 0, 0.44 + r * 0.5 * big, z);
-      bump.scale.set(0.09, r * big, r * 0.85);
-      this.head.add(bump);
-    });
-    for (const s of [-1, 1]) {
-      const wattle = mesh(ball, combMat, s * 0.1, -0.36 * big, 0.42);
-      wattle.scale.set(0.09, 0.19 * big, 0.1);
-      const white = mesh(ball, std(0xffffff, 0.25), s * 0.33, 0.12, 0.27, false);
-      white.scale.setScalar(0.19);
-      const pupil = mesh(ball, eyeMat, s * 0.42, 0.12, 0.38, false);
-      pupil.scale.setScalar(0.095);
-      const lid = mesh(new THREE.SphereGeometry(0.205, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), coat, s * 0.33, 0.12, 0.27, false);
-      this.head.add(wattle, white, pupil, lid);
-      this.lids.push(lid);
-    }
-
-    for (const s of [-1, 1]) {
-      const hip = new THREE.Group();
-      hip.position.set(s * 0.42, 1.65, -0.05);
-      const thigh = mesh(ball, coat, 0, -0.08, 0);
-      thigh.scale.set(0.3, 0.46, 0.36);
-      const shin = mesh(new THREE.CylinderGeometry(0.085, 0.1, 1.45, 8), legMat, 0, -0.85, 0);
-      const foot = new THREE.Group();
-      foot.position.y = -1.58;
-      for (const a of [-0.55, 0, 0.55, Math.PI]) {
-        const len = a === Math.PI ? 0.35 : 0.7;
-        const toe = mesh(new THREE.CapsuleGeometry(0.075, len, 4, 8).rotateX(Math.PI / 2), legMat, Math.sin(a) * len * 0.55, 0.02, Math.cos(a) * len * 0.55);
-        toe.rotation.y = a;
-        foot.add(toe);
-      }
-      hip.add(thigh, shin, foot);
-      this.root.add(hip);
-      this.legs.push({ hip, foot });
-    }
-    this.root.add(this.body, this.neck, this.head);
-  }
-
-  /** Menerawang kalau badannya menutupi kamera. */
-  fade(k: number): void {
-    for (const m of this.mats) {
-      const see = k < 0.98;
-      if (m.transparent !== see) {
-        m.transparent = see;
-        m.needsUpdate = true;
-      }
-      m.opacity = k;
-      m.depthWrite = !see;
-    }
-  }
-
-  cheer(): void {
-    this.flap = 0.9;
-  }
-
-  update(dt: number, clock: number, p: HenPose): void {
-    const k = 1 - Math.exp(-dt * p.snap);
-    this.stride += p.speed * dt * 2.6;
-    const step = Math.sin(this.stride);
-    const go = Math.min(1, p.speed / 1.2);
-    // Kepala ayam maju patah-patah mengikuti langkah.
-    this.v.copy(p.head);
-    this.v.z += Math.sin(this.stride * 2) * 0.14 * go;
-    this.headAt.lerp(this.v, k);
-    this.down += (p.down - this.down) * k;
-    const tilt = this.down * 0.34;
-    this.body.rotation.x = tilt;
-    this.body.position.y = 2.25 + Math.abs(step) * 0.08 * go + Math.sin(clock * 2) * 0.015;
-    this.body.rotation.z = step * 0.05 * go;
-    this.head.position.copy(this.headAt);
-    this.head.rotation.set(this.down * 1.35 + (1 - this.down) * 0.12, p.look * (1 - this.down), 0, 'YXZ');
-    this.base.set(0, 2.55 - tilt * 0.9, 0.82);
-    this.neck.position.copy(this.base);
-    this.v.copy(this.headAt).sub(this.base);
-    this.neck.scale.set(1, 1, this.v.length());
-    this.neck.quaternion.setFromUnitVectors(Z, this.v.normalize());
-    this.legs.forEach(({ hip, foot }, i) => {
-      const s = i ? -step : step;
-      const scrape = p.kick && i === (Math.sin(clock * 2.6) > 0 ? 1 : 0) ? Math.sin(clock * 17) : 0;
-      hip.rotation.x = s * 0.55 * go + scrape * 0.5;
-      foot.rotation.x = -hip.rotation.x;
-      hip.position.y = 1.65 + Math.max(0, -Math.cos(this.stride + (i ? Math.PI : 0))) * 0.14 * go;
-    });
-    this.flap = Math.max(0, this.flap - dt);
-    const f = this.flap > 0 || p.angry > 0.95 ? Math.abs(Math.sin(clock * 16)) * (this.flap > 0 ? 1 : 0.45) : 0;
-    this.wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * f * 0.9));
-    this.lids.forEach((l, i) => (l.rotation.set(-0.9 + p.angry * 0.75, 0, (i ? 1 : -1) * p.angry * 0.55)));
-    this.jaw.rotation.x = p.angry > 0.95 ? 0.2 + Math.abs(Math.sin(clock * 9)) * 0.3 : 0;
-  }
-}
-
 /** Kerucut pandang di tanah, sudut dan jangkauannya diskalakan saat dipakai. */
 export function fanGeometry(half: number): THREE.BufferGeometry {
   return new THREE.CircleGeometry(1, 36, -half, half * 2).rotateX(-Math.PI / 2);
@@ -552,13 +385,6 @@ function soil(): THREE.Mesh {
   const m = new THREE.Mesh(geo, std(0xffffff, 0.95, { map: tex, vertexColors: true }));
   m.receiveShadow = true;
   return m;
-}
-
-/** 0 tanah gundul, 1 rumput. Tengah halaman gundul karena sering dikais. */
-function grassy(x: number, z: number): number {
-  const n = Math.sin(x * 0.7 + 1) * Math.cos(z * 0.8) + Math.sin(x * 0.33 - z * 0.45 + 2) * 0.9;
-  const rim = Math.max(Math.abs(x) / YARD.w, Math.abs(z) / YARD.h);
-  return THREE.MathUtils.clamp(0.25 + n * 0.55 + (rim - 0.6) * 1.9, 0, 1);
 }
 
 function meadow(): THREE.InstancedMesh {

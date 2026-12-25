@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { COOP, COVER, CRUMBS, HEN, HZ, PLAYER, ROUND, SOLIDS, YARD } from '../game/config';
+import { COVER, CRUMBS, HEN, HZ, PLAYER, ROUND, SOLIDS, YARD } from '../game/config';
 import type { Food } from '../game/friends';
 import type { Hen } from '../game/hens';
 import { jumpAge, jumpHeight } from '../game/player';
 import type { SimEvent, Simulation } from '../game/simulation';
-import { Buddy, Chicken, cover, emote, fanGeometry, GRAIN, marker, riceGeometry, yard, type HenPose } from './models';
+import { BITE, Chicken, type HenPose } from './chicken';
+import { Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
+import { Buddy, cover, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout, yard } from './models';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 const clamp01 = (v: number) => clamp(v, 0, 1);
@@ -14,6 +16,9 @@ const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
 const DAY_SKY = new THREE.Color(0xa9dcea);
 const DUSK_SKY = new THREE.Color(0xf2a565);
+const EMBER_SKY = new THREE.Color(0xee8a4e);
+const NIGHT_SKY = new THREE.Color(0x6a648f);
+const SAD_SKY = new THREE.Color(0x8b9ba6);
 const DAY_SUN = new THREE.Color(0xfff1d6);
 const DUSK_SUN = new THREE.Color(0xff9a4a);
 const CALM = new THREE.Color(0xfff27a);
@@ -79,7 +84,22 @@ export class View {
   private readonly v = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
   private readonly heroAt = new THREE.Vector3();
-  private readonly pose: HenPose = { head: new THREE.Vector3(), down: 0, look: 0, speed: 0, kick: false, angry: 0, snap: 8 };
+  private readonly pose: HenPose = { head: new THREE.Vector3(), down: 0, look: 0, speed: 0, kick: false, angry: 0, snap: 8, gape: 0 };
+
+  // Adegan akhir ronde.
+  private readonly skylight = new THREE.HemisphereLight(0xdff2ff, 0xb98d5c, 1.1);
+  private readonly flakes = new Flakes(110);
+  private readonly dusk = new Dusk();
+  private readonly leftover = sprout();
+  private loss: LossPlan | null = null;
+  private stage: { x: number; z: number } | null = null;
+  private readonly bite = new THREE.Vector3();
+  private readonly thrown = new THREE.Vector3();
+  private tossing = false;
+  private snapped = false;
+  private moved = false;
+  private readonly focus = new THREE.Vector3();
+  private readonly shot: Shot = { eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 56 };
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -94,7 +114,9 @@ export class View {
     this.scene.background = this.sky;
     this.scene.fog = new THREE.Fog(this.sky, 24, 60);
 
-    this.scene.add(new THREE.HemisphereLight(0xdff2ff, 0xb98d5c, 1.1));
+    this.leftover.scale.setScalar(0.85);
+    this.leftover.visible = false;
+    this.scene.add(this.skylight, this.flakes.mesh, this.dusk.root, this.leftover);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
@@ -156,7 +178,15 @@ export class View {
     this.gl.setPixelRatio(Math.min(this.lowQuality ? 1 : devicePixelRatio || 1, 1.5, 1536 / Math.max(w, h)));
     this.gl.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.fov = w / h < 0.8 ? 72 : 56;
+    this.lens(this.baseFov);
+  }
+
+  private get baseFov(): number {
+    return this.camera.aspect < 0.8 ? 72 : 56;
+  }
+
+  private lens(fov: number): void {
+    this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
   }
 
@@ -219,20 +249,31 @@ export class View {
     return Math.atan2(-ahead, right);
   }
 
+  /** `since` detik sejak ronde berakhir. Semua adegan akhir dihitung dari sini, jadi boleh dilompati. */
   draw(sim: Simulation, alpha: number, dt: number, clock: number, since: number, menu: boolean): void {
     if (sim !== this.current) this.adopt(sim);
     const lost = !!sim.result && !sim.result.won;
     const won = !!sim.result?.won;
-    this.drawHero(sim, alpha, dt, clock, menu, lost, won);
+    if (lost && since > LOST.cut) this.loss ??= planLoss(sim.result!.hen!);
+    if (this.loss && since > LOST.leaf && !this.moved) {
+      this.moved = true;
+      this.loss = planLeaf();
+      fromHen(this.loss, 1.2, 0, 3.6, this.thrown);
+    }
+    if (won && !this.stage) {
+      this.stage = planWin(sim);
+      this.flakes.paint(PARTY);
+    }
+    this.drawHero(sim, alpha, dt, clock, since, menu, lost, won);
     this.drawHens(sim, alpha, dt, clock, since, won);
     if (lost) this.swallow(sim, since);
-    this.drawFriends(sim, alpha, dt, clock, won);
+    this.drawFriends(sim, alpha, dt, clock, since, won);
+    this.moveCamera(sim, dt, clock, since, menu);
     this.drawCovers(sim, alpha, dt, clock);
     this.drawCrumbs(sim);
     this.drawBits(dt);
     this.drawStar(dt, clock, menu);
-    this.drawSky(menu ? 0 : sim.time);
-    this.moveCamera(sim, dt, clock, since, menu, lost, won);
+    this.drawSky(menu ? 0 : sim.time, since, lost, won);
     this.gl.render(this.scene, this.camera);
   }
 
@@ -245,6 +286,10 @@ export class View {
 
   private adopt(sim: Simulation): void {
     this.current = sim;
+    this.loss = this.stage = null;
+    this.tossing = this.snapped = this.moved = false;
+    this.leftover.visible = this.flakes.mesh.visible = this.dusk.root.visible = false;
+    this.lens(this.baseFov);
     this.crumbVersion = -1;
     this.crumbX.set(sim.crumbs.x);
     this.crumbZ.set(sim.crumbs.y);
@@ -305,19 +350,28 @@ export class View {
     }
   }
 
-  private drawHero(sim: Simulation, alpha: number, dt: number, clock: number, menu: boolean, lost: boolean, won: boolean): void {
+  private drawHero(sim: Simulation, alpha: number, dt: number, clock: number, since: number, menu: boolean, lost: boolean, won: boolean): void {
     const p = sim.player;
     const h = this.hero;
-    const lift = lost ? 0 : jumpHeight(jumpAge(p, sim.tick - 1 + alpha), sim.tick < p.flungUntil + 4 ? 1.7 : 1);
+    let lift = sim.result ? 0 : jumpHeight(jumpAge(p, sim.tick - 1 + alpha), sim.tick < p.flungUntil + 4 ? 1.7 : 1);
+    if (won && since > WON.party) lift = this.leap(since - WON.party);
     if (this.wasLift > 0.01 && lift <= 0.01) h.poke(-4.5);
     this.wasLift = lift;
     const danger = menu ? 'open' : sim.danger;
-    h.mood = lost || danger === 'chase' || danger === 'suspect' ? 'panic' : won ? 'happy' : danger === 'hidden' ? 'hide' : 'calm';
-    if ((menu && clock % 4 < dt) || (won && h.waving < 0.2)) h.waving = 1.4;
+    const glad = won && (since < WON.peek || since > WON.sure);
+    h.mood = lost || danger === 'chase' || danger === 'suspect' ? 'panic' : glad ? 'happy' : danger === 'hidden' ? 'hide' : 'calm';
+    if (menu && clock % 4 < dt) h.waving = 1.4;
+    if (won && since > WON.party && h.waving < 0.2) h.waving = 1.4;
+    // Meronta selama terjepit paruh, lalu jungkir balik di udara.
+    if (this.loss && since < LOST.toss) h.waving = 0.3;
+    const spin = lost && since > LOST.toss ? 0.02 : 0;
     const go = sim.result || menu ? 0 : 1;
-    h.update(dt, clock, p.vx * go, p.vy * go, lift, 0, menu ? 0 : this.viewYaw);
+    // Membelakangi kamera saat menonton matahari tenggelam.
+    const back = won && since < WON.peek ? Math.PI : 0;
+    h.update(dt, clock, p.vx * go, p.vy * go, lift + spin, 0, menu ? 0 : this.viewYaw + back);
     if (!lost) {
-      h.root.position.set(lerp(p.prevX, p.x, alpha), 0, lerp(p.prevY, p.y, alpha));
+      if (won) this.seat(0, 0, since, h.root.position);
+      else h.root.position.set(lerp(p.prevX, p.x, alpha), 0, lerp(p.prevY, p.y, alpha));
       h.root.visible = !sim.mercy || !!sim.result || clock % 0.2 < 0.13;
     }
     this.heroAt.copy(h.root.position);
@@ -326,27 +380,82 @@ export class View {
     this.pointer.position.set(this.heroAt.x, this.heroAt.y + 0.36 + Math.sin(clock * 5) * 0.025, this.heroAt.z);
   }
 
-  /** Terjepit di paruh, terangkat, lalu ditelan. */
+  /** Lompatan besar saat pesta mulai, lalu lompatan kecil sesekali. */
+  private leap(t: number): number {
+    if (t < 1.15) return Math.sin((t / 1.15) * Math.PI) * 1.05;
+    const beat = (t - 1.15) % 2.1;
+    return beat > 1.5 ? Math.sin(((beat - 1.5) / 0.6) * Math.PI) * 0.4 : 0;
+  }
+
+  /** Tempat pemain (0) dan teman ke-`i` dari `n` selama adegan selamat. */
+  private seat(i: number, n: number, since: number, out: THREE.Vector3): THREE.Vector3 {
+    if (since < WON.peek) return out.set(SUNSET.x + (i % 2) * 0.12, 0, SUNSET.z + Math.ceil(i / 2) * (i % 2 ? -0.52 : 0.52));
+    const { x, z } = this.stage!;
+    if (!i) return out.set(x, 0, z);
+    // Teman datang dari kiri kanan dan berjajar melengkung di belakang pemain.
+    const a = -Math.PI / 2 + (n > 1 ? (i - 1) / (n - 1) - 0.5 : 0.3) * 2.7;
+    const r = lerp(3, 0.72, smoothstep(since, WON.party - 0.1, WON.party + 1));
+    return out.set(x + Math.cos(a) * r, 0, z + Math.sin(a) * r);
+  }
+
+  /** Terjepit di paruh, dilempar ke atas, ditelan, lalu hanya daunnya yang turun. */
   private swallow(sim: Simulation, since: number): void {
     const hen = sim.result!.hen!;
     const { bird } = this.hens[hen.id];
+    const at = this.hero.root.position;
     bird.root.updateMatrixWorld();
-    this.hero.root.position.copy(bird.head.localToWorld(this.v.set(0, -0.08, 0.92)));
-    this.hero.root.position.y -= 0.12;
-    this.hero.root.visible = since < 1.15;
-    this.heroAt.copy(this.hero.root.position);
+    bird.head.localToWorld(this.bite.copy(BITE));
+    this.hero.root.visible = since < LOST.snap;
+    at.copy(this.bite);
+    at.y -= 0.27;
+    if (since > LOST.toss && since < LOST.snap) {
+      if (!this.tossing) this.thrown.copy(at);
+      this.tossing = true;
+      const u = (since - LOST.toss) / (LOST.snap - LOST.toss);
+      at.lerpVectors(this.thrown, at, u);
+      at.y += 4 * 2.5 * u * (1 - u);
+    }
+    this.heroAt.copy(at);
+    this.heroAt.y += this.hero.height;
+    if (since >= LOST.snap && !this.snapped) {
+      this.snapped = true;
+      if (since < LOST.leaf) this.shake = 1;
+      this.flakes.paint([0xfff6e2, 0xf5ead2, 0xffffff]);
+      if (!this.moved) this.thrown.copy(this.bite);
+    }
+    if (this.snapped) this.flakes.draw(since - LOST.snap, this.thrown.x, this.thrown.y, this.thrown.z, 1.5, 0.9, 0.07);
+    if (!this.loss) return;
+    const k = clamp01((since - LOST.leaf) / (LOST.landed - LOST.leaf));
+    const swing = Math.sin(k * Math.PI * 3.5) * (1 - k);
+    this.leftover.visible = since > LOST.leaf;
+    fromHen(this.loss, 3.2, 0.5 + swing * 0.45, lerp(2.6, 0.05, k), this.leftover.position);
+    this.leftover.rotation.set(0, k * 2, swing * 0.8 + (1.35 * smoothstep(k, 0.85, 1)));
   }
 
-  private drawFriends(sim: Simulation, alpha: number, dt: number, clock: number, won: boolean): void {
+  private drawFriends(sim: Simulation, alpha: number, dt: number, clock: number, since: number, won: boolean): void {
+    let row = 0;
     sim.friends.list.forEach((f, i) => {
       const b = this.friends[i];
       b.root.visible = f.state !== 'gone';
       if (f.state === 'gone') return;
-      b.root.position.set(lerp(f.prevX, f.x, alpha), 0, lerp(f.prevY, f.y, alpha));
-      if ((f.state === 'idle' && (clock + i * 0.7) % 3 < dt) || (won && f.state === 'follow' && b.waving < 0.2)) b.waving = 1.2;
-      b.mood = won ? 'happy' : f.state === 'follow' ? this.hero.mood : 'calm';
+      const party = won && f.state === 'follow';
+      let lift = jumpHeight((sim.tick - 1 + alpha - f.jumpTick) / HZ);
       const go = sim.result ? 0 : HZ;
-      b.update(dt, clock, (f.x - f.prevX) * go, (f.y - f.prevY) * go, jumpHeight((sim.tick - 1 + alpha - f.jumpTick) / HZ), 0, this.viewYaw);
+      let vx = (f.x - f.prevX) * go;
+      let vz = (f.y - f.prevY) * go;
+      if (party) {
+        const before = this.v.copy(b.root.position);
+        this.seat(++row, sim.friends.following, since, b.root.position);
+        b.root.visible = since < WON.peek || since > WON.party - 0.1;
+        const rolling = dt > 0 && since > WON.party && since < WON.party + 1;
+        vx = rolling ? (b.root.position.x - before.x) / dt : 0;
+        vz = rolling ? (b.root.position.z - before.z) / dt : 0;
+        const beat = (since - WON.party + row * 0.37) % 1.9;
+        lift = since > WON.party + 1 && beat < 0.5 ? Math.sin((beat / 0.5) * Math.PI) * 0.32 : 0;
+      } else b.root.position.set(lerp(f.prevX, f.x, alpha), 0, lerp(f.prevY, f.y, alpha));
+      if ((f.state === 'idle' && (clock + i * 0.7) % 3 < dt) || (party && since > WON.party && b.waving < 0.2)) b.waving = 1.2;
+      b.mood = won ? 'happy' : f.state === 'follow' ? this.hero.mood : 'calm';
+      b.update(dt, clock, vx, vz, lift, 0, this.viewYaw + (party && since < WON.peek ? Math.PI : 0));
     });
   }
 
@@ -359,7 +468,7 @@ export class View {
       let z = lerp(h.prevY, h.y, alpha);
       const e = sim.tick - 1 + alpha - h.since;
       const p = this.pose;
-      Object.assign(p, { down: 0, look: -h.look, speed: h.speed, kick: false, angry: h.alert, snap: 8 });
+      Object.assign(p, { down: 0, look: -h.look, speed: h.speed, kick: false, angry: h.alert, snap: 8, gape: 0 });
       p.head.set(0, 4.1, 1.35);
       if (h.state === 'graze') {
         // Kepala turun tepat saat simulasi memakan remah.
@@ -385,25 +494,27 @@ export class View {
           p.snap = 40;
         }
       }
-      if (sim.result?.hen === h && since > 0.12) {
-        // Mendongak untuk menelan.
-        p.head.set(0, 4.4, 1);
-        p.down = -0.35;
-        p.snap = 7;
+      if (this.loss) {
+        p.angry = p.look = p.speed = 0;
+        p.kick = false;
+        if (sim.result?.hen === h) {
+          ({ x, z, dir } = this.loss);
+          this.devour(since, p);
+          bird.lump = since > LOST.snap && since < LOST.swallowed ? 1.05 - ((since - LOST.snap) / (LOST.swallowed - LOST.snap)) * 1.1 : 9;
+        } else {
+          p.head.set(0, 4.1, 1.35);
+          p.down = 0;
+          bird.root.visible = offLine(x, z, this.shot.eye, this.focus) > 1.7 && Math.hypot(x - this.loss.x, z - this.loss.z) > 2;
+        }
       }
       if (won) {
-        // Pulang ke kandang.
-        const dx = COOP.x - x;
-        const dz = COOP.y - 1.6 - z;
-        const d = Math.hypot(dx, dz) || 1;
-        const k = Math.min(1, (since * 3.4) / d);
-        dir = dir + wrap(Math.atan2(dz, dx) - dir) * clamp01(since * 3);
-        x += dx * k;
-        z += dz * k;
-        p.speed = k < 1 ? 3.4 : 0;
-        p.angry = p.look = 0;
+        // Pulang beriringan di depan matahari tenggelam.
+        x = -4.6 - h.id * 1.75 + since * 2.7;
+        z = -3.2;
+        dir = 0;
+        Object.assign(p, { speed: 2.7, angry: 0, look: 0, down: 0, kick: false });
         p.head.set(0, 4.1, 1.35);
-        bird.root.visible = k < 1;
+        bird.root.visible = since < WON.peek;
       }
       bird.root.position.set(x, 0, z);
       bird.root.rotation.y = Math.PI / 2 - dir;
@@ -440,6 +551,40 @@ export class View {
     }
   }
 
+  /** Gerak kepala ayam selama menelan. */
+  private devour(t: number, p: HenPose): void {
+    if (t < LOST.dip) {
+      // Mengibaskan mangsa ke kiri dan kanan.
+      p.head.set(Math.sin(t * 13) * 0.1, 4, 1.35);
+      p.look = Math.sin(t * 13) * 0.12;
+      p.gape = 0.35;
+      p.snap = 14;
+    } else if (t < LOST.toss) {
+      p.head.set(0, 3.1, 1.7);
+      p.down = 0.35;
+      p.gape = 0.35;
+      p.snap = 12;
+    } else if (t < LOST.snap) {
+      p.head.set(0, 4.5, 0.75);
+      p.down = -0.95;
+      p.gape = smoothstep(t, LOST.toss + 0.1, LOST.toss + 0.4);
+      p.snap = 13;
+    } else if (t < LOST.swallowed) {
+      p.head.set(0, 4.5, 0.95);
+      p.down = -0.55;
+      p.snap = 9;
+    } else {
+      p.head.set(0, 4.1, 1.35);
+      p.down = 0;
+      p.snap = 6;
+      if (t > LOST.landed - 0.5 && t < LOST.landed + 0.7) {
+        // Melirik daun yang tersisa.
+        p.head.set(0, 3, 1.75);
+        p.down = 0.5;
+      }
+    }
+  }
+
   private drawCovers(sim: Simulation, alpha: number, dt: number, clock: number): void {
     const t = sim.tick - 1 + alpha;
     sim.covers.list.forEach((c, i) => {
@@ -452,6 +597,8 @@ export class View {
       o.rotation.set(Math.sin(clock * 31) * 0.09 * w + (1 - fly) * 7, c.angle + Math.sin(clock * 23) * 0.12 * w, Math.sin(clock * 27) * 0.08 * w);
       const mine = sim.cover === c && !sim.result;
       this.coverFade[i] += ((mine ? 0.42 : 1) - this.coverFade[i]) * damp(12, dt);
+      // Adegan akhir: singkirkan yang menghalangi kamera.
+      o.visible = !(this.loss || this.stage) || offLine(c.x, c.y, this.shot.eye, this.focus) > c.r + 0.35;
       const see = this.coverFade[i] < 0.99;
       o.traverse((m) => {
         if (!(m instanceof THREE.Mesh)) return;
@@ -514,7 +661,7 @@ export class View {
     if (!menu) return;
     const p = this.pose;
     const dip = clock % 7 > 5.2;
-    Object.assign(p, { down: dip ? 1 : 0, look: Math.sin(clock * 0.7) * 0.4, speed: 0, kick: false, angry: 0, snap: 9 });
+    Object.assign(p, { down: dip ? 1 : 0, look: Math.sin(clock * 0.7) * 0.4, speed: 0, kick: false, angry: 0, snap: 9, gape: 0 });
     p.head.set(0, dip ? 1.3 + Math.sin(clock * 9) * 0.35 : 4.1, dip ? 1.8 : 1.35);
     this.star.root.position.set(PLAYER.startX + 1.1, 0, PLAYER.startY - 9.6);
     this.star.root.rotation.y = -0.25;
@@ -522,17 +669,57 @@ export class View {
     this.star.update(dt, clock, p);
   }
 
-  private drawSky(time: number): void {
+  private drawSky(time: number, since: number, lost: boolean, won: boolean): void {
     const k = smoothstep(time, ROUND * 0.45, ROUND);
-    this.sky.lerpColors(DAY_SKY, DUSK_SKY, k);
+    const ember = won ? smoothstep(since, 0, WON.peek) : 0;
+    const night = won ? smoothstep(since, WON.party, WON.end) : 0;
+    const sad = lost ? smoothstep(since, LOST.snap, LOST.landed) * 0.75 : 0;
+    this.sky.lerpColors(DAY_SKY, DUSK_SKY, k).lerp(EMBER_SKY, ember).lerp(NIGHT_SKY, night).lerp(SAD_SKY, sad);
     (this.scene.fog as THREE.Fog).color.copy(this.sky);
     this.sun.color.lerpColors(DAY_SUN, DUSK_SUN, k);
-    this.sun.intensity = lerp(2.7, 2.1, k);
-    this.sun.target.position.set(this.heroAt.x, 0, this.heroAt.z);
-    this.sun.position.set(this.heroAt.x - lerp(7, 13, k), lerp(16, 7.5, k), this.heroAt.z + 6);
+    this.sun.intensity = lerp(2.7, 2.1, k) * (1 - night * 0.45) * (1 - sad * 0.4);
+    this.skylight.intensity = 1.1 - ember * 0.25 - night * 0.1;
+    const at = this.loss || this.stage ? this.focus : this.heroAt;
+    this.sun.target.position.set(at.x, 0, at.z);
+    this.sun.position.set(at.x - lerp(7, 13, k), lerp(16, 7.5, k) - ember * 2.5, at.z + 6);
+    if (!won) return;
+    this.dusk.root.visible = true;
+    this.dusk.draw(since, this.stage!);
+    if (since > WON.party) this.flakes.draw(since - WON.party, this.stage!.x, 0.1, this.stage!.z - 0.3, 2.3, 2.6, 0.05);
   }
 
-  private moveCamera(sim: Simulation, dt: number, clock: number, since: number, menu: boolean, lost: boolean, won: boolean): void {
+  /** Kamera adegan akhir. Mengembalikan false kalau belum mulai. */
+  private film(since: number, clock: number): boolean {
+    if (!this.loss && !this.stage) return false;
+    const narrow = this.camera.aspect < 0.8;
+    const { shot } = this;
+    if (this.loss) {
+      lossShot(since, this.loss, this.bite, this.heroAt, this.thrown, this.leftover.position, shot);
+      this.focus.set(this.loss.x, 0, this.loss.z);
+    } else {
+      winShot(since, this.stage!, this.wasLift, narrow, shot);
+      if (since < WON.peek) this.focus.set(SUNSET.x - 1.5, 0, SUNSET.z - 0.5);
+      else this.focus.set(this.stage!.x, 0, this.stage!.z);
+    }
+    this.eye.copy(shot.eye);
+    this.look.copy(shot.look);
+    this.viewYaw = Math.atan2(this.heroAt.x - this.eye.x, this.eye.z - this.heroAt.z);
+    const fov = shot.fov * (narrow ? 1.28 : 1);
+    if (this.camera.fov !== fov) this.lens(fov);
+    this.place();
+    this.jolt(clock);
+    return true;
+  }
+
+  private jolt(clock: number): void {
+    if (!this.shakeEnabled || this.shake <= 0) return;
+    this.camera.position.x += Math.sin(clock * 90) * 0.07 * this.shake;
+    this.camera.position.y += Math.cos(clock * 77) * 0.07 * this.shake;
+  }
+
+  private moveCamera(sim: Simulation, dt: number, clock: number, since: number, menu: boolean): void {
+    this.shake = Math.max(0, this.shake - dt * 3);
+    if (this.film(since, clock)) return;
     const at = this.heroAt;
     const narrow = this.camera.aspect < 0.8;
     const p = sim.player;
@@ -550,13 +737,13 @@ export class View {
       this.yaw = wrap(this.yaw + Math.sin(wrap(Math.atan2(p.vx, -p.vy) - this.yaw)) * Math.min(1, speed) * 0.85 * dt);
     }
     this.intro = Math.max(0, this.intro - dt / 1.6);
-    const turn = this.yaw + (won ? since * 0.4 : 0) + Math.PI * smoothstep(this.intro, 0, 1);
+    const turn = this.yaw + Math.PI * smoothstep(this.intro, 0, 1);
     this.viewYaw = turn;
     const looming = !sim.result && sim.hens.list.some((h) => (h.alert > 0.3 || h.state === 'scratch') && Math.hypot(h.x - p.x, h.y - p.y) < 5);
     this.lift += ((looming ? 1 : 0) - this.lift) * damp(3.5, dt);
-    const far = (narrow ? 3.6 : 3.2) + (lost ? 2.6 : this.lift * 1.7);
+    const far = (narrow ? 3.6 : 3.2) + this.lift * 1.7;
     const angle = (narrow ? 0.5 : 0.4) - this.lift * 0.08 + this.pitch;
-    const base = lost ? Math.max(0.6, at.y * 0.55) : 0.3;
+    const base = 0.3;
     const goal = this.v.set(at.x - Math.sin(turn) * far * Math.cos(angle), base + far * Math.sin(angle), at.z + Math.cos(turn) * far * Math.cos(angle));
     // Jangan menembus pagar atau benda besar.
     const w = YARD.w + 1.1;
@@ -574,14 +761,10 @@ export class View {
       goal.x = s.x + (dx / d) * r;
       goal.z = s.y + (dz / d) * r;
     }
-    this.eye.lerp(goal, this.intro > 0 ? 1 : damp(lost ? 3 : 11, dt));
-    this.look.lerp(this.s.set(at.x + Math.sin(turn) * 1.2, (lost ? at.y : 0.75 + this.lift * 0.5) - (narrow ? 0.5 : 0), at.z - Math.cos(turn) * 1.2), this.intro > 0 ? 1 : damp(lost ? 6 : 14, dt));
+    this.eye.lerp(goal, this.intro > 0 ? 1 : damp(11, dt));
+    this.look.lerp(this.s.set(at.x + Math.sin(turn) * 1.2, 0.75 + this.lift * 0.5 - (narrow ? 0.5 : 0), at.z - Math.cos(turn) * 1.2), this.intro > 0 ? 1 : damp(14, dt));
     this.place();
-    this.shake = Math.max(0, this.shake - dt * 3);
-    if (this.shakeEnabled && this.shake > 0) {
-      this.camera.position.x += Math.sin(clock * 90) * 0.07 * this.shake;
-      this.camera.position.y += Math.cos(clock * 77) * 0.07 * this.shake;
-    }
+    this.jolt(clock);
   }
 
   private place(): void {

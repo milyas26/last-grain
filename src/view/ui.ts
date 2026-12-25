@@ -5,7 +5,7 @@ import type { Danger, Result, SimEvent, Simulation } from '../game/simulation';
 import type { ScreenPoint } from './view';
 import type { Best, Store, Toggle } from '../platform/storage';
 
-export type Screen = 'menu' | 'hud' | 'paused' | 'result';
+export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'result';
 
 export interface UiActions {
   start(): void;
@@ -14,6 +14,7 @@ export interface UiActions {
   menu(): void;
   pause(): void;
   resume(): void;
+  skip(): void;
   food(food: Food): void;
   setting(key: Toggle, value: boolean): void;
 }
@@ -55,6 +56,7 @@ export class Ui {
     menu: this.el('menu'),
     hud: this.el('hud'),
     paused: this.el('paused'),
+    ending: this.el('ending'),
     result: this.el('result'),
   };
   private readonly shown = { left: -1, ready: -1, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
@@ -74,6 +76,7 @@ export class Ui {
     this.el('foods').addEventListener('change', (e) => actions.food((e.target as HTMLInputElement).value as Food));
     click('pause', actions.pause);
     click('resume', actions.resume);
+    click('skip', actions.skip);
     click('sound', () => actions.setting('sound', !store.settings.sound));
     for (const b of document.querySelectorAll('.open-settings')) b.addEventListener('click', () => this.dialog.showModal());
     this.dialog.addEventListener('change', (e) => {
@@ -97,7 +100,11 @@ export class Ui {
     for (const [key, el] of Object.entries(this.screens)) el.hidden = key !== name;
     if (name !== 'hud') delete this.stage.dataset.gaze;
     this.shown.gaze = '';
-    const focus = { menu: 'play', hud: null, paused: 'resume', result: 'again' }[name];
+    const focus = { menu: 'play', hud: null, paused: 'resume', ending: null, result: 'again' }[name];
+    if (name === 'ending' || name === 'result') {
+      this.caption('');
+      this.bubbleLeft = 0;
+    }
     if (focus) this.el(focus).focus({ preventScroll: true });
     else (document.activeElement as HTMLElement | null)?.blur();
     if (name === 'menu') this.syncRecord();
@@ -193,6 +200,13 @@ export class Ui {
         return row;
       }),
     );
+  }
+
+  /** Kata besar di adegan akhir. Teks kosong menghapusnya. */
+  caption(text: string): void {
+    const el = this.el('caption');
+    el.textContent = text;
+    el.classList.toggle('hit', !!text);
   }
 
   /** Balon kata di atas kepala pemain. */

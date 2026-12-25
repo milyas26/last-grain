@@ -162,21 +162,77 @@ export class Sfx {
     this.tone('square', 880, 300, 0.2, 0.2);
   }
 
+  /** Tertelan: dua tegukan turun di leher. */
   gulp(): void {
-    this.tone('sine', 300, 120, 0.16, 0.5, 0.9);
-    this.tone('sine', 160, 320, 0.12, 0.4, 1.08);
+    this.tone('sine', 300, 110, 0.18, 0.6);
+    this.tone('sine', 150, 330, 0.13, 0.45, 0.2);
+    this.tone('sine', 220, 90, 0.22, 0.5, 0.5);
+  }
+
+  /** Detak jantung waktu terjepit paruh. */
+  heart(): void {
+    this.tone('sine', 78, 44, 0.16, 0.9);
+    this.tone('sine', 66, 38, 0.18, 0.7, 0.19);
+  }
+
+  /** Siulan naik saat dilempar, lalu turun saat jatuh. */
+  whistle(up: boolean): void {
+    this.tone('triangle', up ? 420 : 1500, up ? 1500 : 380, up ? 0.75 : 0.66, 0.2);
+    this.hiss(up ? 500 : 2200, up ? 2400 : 500, 0.5, 0.22, 0.8);
+  }
+
+  snap(): void {
+    this.tone('square', 190, 55, 0.12, 0.45);
+    this.tone('sine', 120, 36, 0.4, 0.9);
+    this.hiss(2600, 700, 0.09, 0.8, 0.8);
+  }
+
+  burp(): void {
+    this.tone('sawtooth', 128, 74, 0.34, 0.22);
+    this.tone('square', 92, 62, 0.34, 0.12, 0.02);
+  }
+
+  /** Lagu sedih pendek, turun setengah nada tiap kali. */
+  sad(): void {
+    for (const [f, at, long] of [[392, 0, 0.42], [370, 0.45, 0.42], [349, 0.9, 0.42], [330, 1.35, 1.3]]) {
+      this.tone('triangle', f, f * 0.97, long, 0.24, at);
+      this.tone('sine', f / 2, f * 0.485, long, 0.2, at);
+    }
+  }
+
+  drum(): void {
+    this.tone('sine', 112, 46, 0.75, 0.95);
+    this.hiss(420, 160, 0.09, 0.5, 0.8);
+  }
+
+  pop(): void {
+    this.tone('sine', 380, 1100, 0.09, 0.4);
+    this.hiss(3000, 5200, 0.22, 0.3, 0.7);
+  }
+
+  /** Nada panjang hangat di bawah matahari tenggelam. */
+  sunset(): void {
+    for (const [f, at] of [[196, 0], [247, 0.35], [294, 0.7], [392, 1.05]]) this.tone('sine', f, f, 2.7 - at, 0.17, at);
+  }
+
+  /** Lagu kemenangan: melodi melompat dengan bas dan tepukan. */
+  fanfare(): void {
+    const beat = 0.17;
+    const tune = [523, 523, 659, 784, 0, 659, 784, 1047, 0, 880, 988, 1047, 0, 784, 1047, 1319];
+    tune.forEach((f, i) => {
+      if (!f) return;
+      const long = i === tune.length - 1 ? 1.1 : 0.22;
+      this.tone('triangle', f, f, long, 0.26, i * beat);
+      this.tone('square', f / 2, f / 2, long * 0.8, 0.05, i * beat);
+    });
+    [131, 131, 175, 196, 131, 131, 196, 262].forEach((f, i) => {
+      this.tone('sine', f, f, 0.3, 0.4, i * beat * 2);
+      this.hiss(1900, 1500, 0.05, 0.28, 1, (i * 2 + 1) * beat);
+    });
   }
 
   dusk(): void {
     [392, 494, 587].forEach((f, i) => this.tone('sine', f, f, 0.5, 0.16, i * 0.22));
-  }
-
-  lose(): void {
-    this.tone('triangle', 420, 150, 0.45, 0.25);
-  }
-
-  win(): void {
-    [523, 659, 784].forEach((f, i) => this.tone('triangle', f, f, 0.32, 0.2, i * 0.13));
   }
 
   private tone(type: OscillatorType, from: number, to: number, seconds: number, volume: number, delay = 0, spot = HERE): void {
