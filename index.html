@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#DCE5E6" />
+    <meta name="description" content="Jadi remah makanan di halaman belakang. Ngumpet dari ayam sampai magrib." />
+    <link rel="icon" href="data:," />
+    <title>The Last Grain</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="world" role="img" aria-label="Remah makanan kecil di halaman belakang yang dijaga ayam raksasa"></canvas>
+      <div id="bubble" hidden aria-hidden="true"></div>
+      <div id="threat" hidden aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M10 6l30 18L10 42z" /></svg></div>
+      <div id="stick" hidden><i></i></div>
+
+      <section id="menu" class="screen" aria-labelledby="title">
+        <div class="zone-a">
+          <h1 id="title">The Last Grain</h1>
+          <p class="note">Kamu makanan ayam. Ngumpet, pindah, bertahan sampai magrib.</p>
+        </div>
+        <div class="zone-b">
+          <fieldset id="foods">
+            <legend>Kamu jadi</legend>
+            <label><input type="radio" name="food" value="rice" /><span>Beras</span></label>
+            <label><input type="radio" name="food" value="bread" /><span>Remah roti</span></label>
+            <label><input type="radio" name="food" value="corn" /><span>Jagung</span></label>
+          </fieldset>
+          <button id="play" class="primary">Main</button>
+          <button id="continue" hidden></button>
+          <button class="open-settings">Pengaturan</button>
+          <p id="menu-record" class="note small"></p>
+        </div>
+      </section>
+
+      <section id="hud" class="screen" hidden aria-label="Permainan">
+        <div class="zone-a">
+          <p class="count"><span>Magrib</span> <strong id="left">75</strong></p>
+          <div class="count"><span>Nyawa</span> <div id="lives" role="img"><i></i><i></i><i></i></div></div>
+          <p class="count"><span>Teman</span> <strong id="friends">0/5</strong></p>
+        </div>
+        <div id="gaze">
+          <p id="gaze-text">Di tempat terbuka</p>
+          <p id="doubt"><span>Curiga</span><i></i></p>
+        </div>
+        <p id="message" role="status"></p>
+        <div class="corner">
+          <button id="sound" class="icon" aria-label="Suara" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path class="on" d="M16 9q3 3 0 6M18.500 6.500q6 5.500 0 11" /><path class="off" d="M16 9l6 6M22 9l-6 6" /></svg>
+          </button>
+          <button id="pause" class="icon" aria-label="Jeda">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+          </button>
+        </div>
+        <button id="call" tabindex="-1">Panggil</button>
+        <button id="jump" tabindex="-1">Lompat</button>
+        <p id="keys" class="note small">Spasi lompat · E panggil teman · Geser mouse putar kamera</p>
+      </section>
+
+      <section id="paused" class="screen" hidden aria-labelledby="paused-title">
+        <div class="zone-a">
+          <h2 id="paused-title">Dijeda</h2>
+          <p class="note">Ayamnya nunggu.</p>
+        </div>
+        <div class="zone-b">
+          <button id="resume" class="primary">Lanjut</button>
+          <div class="pair">
+            <button id="restart">Ulang</button>
+            <button class="open-settings">Pengaturan</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="result" class="screen" hidden aria-labelledby="result-title">
+        <div class="zone-a">
+          <h2 id="result-title"></h2>
+          <p id="result-cause" class="note"></p>
+        </div>
+        <div class="zone-b">
+          <button id="again" class="primary">Main lagi</button>
+          <dl id="stats"></dl>
+          <button id="home">Ganti makanan</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form method="dialog">
+        <h2 id="settings-title">Pengaturan</h2>
+        <label><input type="checkbox" name="sound" /> Suara</label>
+        <label><input type="checkbox" name="shake" /> Getaran layar</label>
+        <label><input type="checkbox" name="lefty" /> Kontrol kidal, tombol lompat di kiri</label>
+        <label><input type="checkbox" name="relaxed" /> Mode santai, ayam lebih lambat sadar</label>
+        <p class="small">Mode santai berlaku mulai ronde berikutnya. Rekornya dicatat terpisah.</p>
+        <button class="primary">Tutup</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

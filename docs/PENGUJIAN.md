@@ -1,0 +1,32 @@
+# Catatan pengujian versi halaman belakang · 26 Desember 2026
+
+## Sudah diuji
+
+Tes otomatis (`npm test`, 19 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara, teman, determinisme, dan keseimbangan.
+
+Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
+
+| Reaksi terlambat | Hari 1 sebelum | Hari 1 sekarang | Hari 2 sekarang | Hari 3 sekarang |
+|---|---|---|---|---|
+| Tidak ada | 60 | 60 | 60 | 60 |
+| 0,25 detik | 60 | 60 | 57 | 56 |
+| 0,4 detik | 42 | 29 | 20 | 13 |
+| 0,55 detik | 50 | 32 | 13 | 10 |
+
+Tabel diukur saat remah masih 900. Setelah dikurangi jadi 280, reaksi 0,4 detik menang 30, 22, dan 9 dari 60 di hari 1 sampai 3.
+
+Bot tahu semua posisi, jadi angka ini hanya untuk membandingkan setelan, bukan ukuran kesulitan bagi orang. Bot yang diam di tempat tidak pernah menang.
+
+Pemeriksaan di browser desktop (Chromium dalam aplikasi, macOS):
+
+| Skenario | Hasil |
+|---|---|
+| Interval frame 12 detik, lima ayam, 1366x768 | Median 8,3 ms, p95 8,8 ms, paling lama 25 ms (layar 120 Hz) |
+| Dikais, dikejar, kepatuk, ditelan, menang | Tampil benar, tanpa galat console |
+| Ukuran 360x640 dan 640x360 | Menu dan permainan muat |
+
+## Masih terbuka
+
+- Playtest orang: apakah tegang, adil, dan jelas tanpa dijelaskan.
+- HP fisik, Safari, dan laptop dengan grafis terintegrasi.
+- Suara ayam sudah diukur keluar tanpa pecah, tapi kemiripannya belum dinilai telinga orang.
