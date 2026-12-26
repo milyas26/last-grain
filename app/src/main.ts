@@ -18,7 +18,7 @@ import { PHOTO } from './view/card';
 import { endOf, LOST, POSE, WON } from './view/cinema';
 import { forced, SKIES } from './view/forecast';
 import { portraits } from './view/portraits';
-import { Quality } from './view/quality';
+import { LOWEST, Quality } from './view/quality';
 import { Ui } from './view/ui';
 import { View } from './view/view';
 
@@ -43,7 +43,7 @@ const flock = new Flock(sfx);
 const music = new Music(sfx);
 const ambience = new Ambience(sfx);
 const view = createView();
-const quality = new Quality();
+const quality = new Quality(matchMedia('(pointer: coarse)').matches, store.gear, Date.now());
 const stepper = new FixedStepper();
 const input = new Input(stage, document.getElementById('stick')!, document.getElementById('jump')!, document.getElementById('call')!, document.getElementById('skill')!);
 
@@ -211,6 +211,7 @@ function applySettings(): void {
   view.shakeEnabled = store.settings.shake;
   ui.syncSettings();
 }
+view.setQuality(quality.level);
 
 function setState(next: State): void {
   state = next;
@@ -220,7 +221,14 @@ function setState(next: State): void {
   quality.restart();
 }
 
+/** Terapkan tingkat gambar yang baru dan ingat untuk kunjungan berikutnya. */
+function tune(): void {
+  view.setQuality(quality.level);
+  store.tune(quality.gear(Date.now()));
+}
+
 function begin(next: Round): void {
+  if (quality.rise()) tune();
   round = next;
   tally.add('mulai', kind());
   sfx.unlock();
@@ -324,7 +332,7 @@ function playMusic(dt: number): void {
 function frame(now: number): void {
   requestAnimationFrame(frame);
   const ms = now - last;
-  if (quality.level >= 2 && ms < 1000 / 30 - 4) return;
+  if (quality.level === LOWEST && ms < 1000 / 30 - 4) return;
   last = now;
   const dt = Math.min(ms / 1000, 0.1);
 
@@ -334,7 +342,7 @@ function frame(now: number): void {
   }
   playMusic(dt);
   if (state === 'party') {
-    if (quality.sample(ms)) view.setLowQuality(true);
+    if (quality.sample(ms)) tune();
     clock += dt;
     if (!party!.frame(dt, clock)) {
       view.draw(sim, 1, dt, clock, 0, true);
@@ -343,7 +351,7 @@ function frame(now: number): void {
     return;
   }
   if (state === 'playing') {
-    if (quality.sample(ms)) view.setLowQuality(true);
+    if (quality.sample(ms)) tune();
     tally.play(dt);
     alpha = stepper.advance(dt, stepOnce);
     ui.update(sim);

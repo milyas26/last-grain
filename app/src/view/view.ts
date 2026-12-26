@@ -19,6 +19,7 @@ import { CLOUDS, type Live } from './places/decor';
 import { bake } from './places/bake';
 import { type Air, forecastOf } from './forecast';
 import { halos, light, Soles } from './glow';
+import { relief } from './surfaces';
 import { outdoor, Weather } from './weather';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
@@ -42,6 +43,8 @@ const CALM = new THREE.Color(0xfff27a);
 const WARY = new THREE.Color(0xffb01f);
 const MAD = new THREE.Color(0xe03a22);
 const MAX_HENS = CREW.hens;
+/** Kerapatan piksel tiap tingkat. */
+const SHARP = [1.5, 1.15, 1, 0.8];
 
 interface HenView {
   bird: Chicken;
@@ -111,7 +114,10 @@ export class View {
   private intro = 0;
   /** Kamera mundur dan mendongak saat ayam berbahaya mendekat, 0 sampai 1. */
   private lift = 0;
-  private lowQuality = false;
+  /** Tingkat dari `Quality`. */
+  private level = 0;
+  /** Program gambar sedang disiapkan. Beranda menunggu, permainan tidak. */
+  private warming = false;
   private blind = false;
   /** Sedang difoto untuk kartu hasil. */
   private posing = false;
@@ -177,7 +183,7 @@ export class View {
     this.scene.add(this.sun, this.sun.target, this.hero.root, this.pointer, this.star.root);
 
     const crumbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-    this.crumbs = new THREE.InstancedMesh(riceGeometry(12, 9), crumbMat, CRUMBS.total);
+    this.crumbs = new THREE.InstancedMesh(riceGeometry(12, 7), crumbMat, CRUMBS.total);
     this.crumbs.castShadow = this.crumbs.receiveShadow = true;
     this.crumbs.frustumCulled = false;
     const c = new THREE.Color();
@@ -230,16 +236,30 @@ export class View {
     this.hero.wear(food);
   }
 
-  setLowQuality(low: boolean): void {
-    this.lowQuality = low;
-    this.sun.castShadow = !low;
+  setQuality(level: number): void {
+    this.level = level;
+    this.sun.castShadow = !this.lowQuality;
+    const size = level ? 1024 : 2048;
+    const { shadow } = this.sun;
+    if (shadow.mapSize.x !== size) {
+      shadow.mapSize.set(size, size);
+      shadow.map?.dispose();
+      shadow.map = null;
+    }
+    // Bayangan remah nyaris tidak terlihat, tapi ada ratusan.
+    this.crumbs.castShadow = !level;
+    for (const { still } of this.scenery.values()) relief(still, !this.lowQuality);
     this.resize();
+  }
+
+  private get lowQuality(): boolean {
+    return this.level >= 2;
   }
 
   resize(): void {
     const w = this.canvas.clientWidth || 1;
     const h = this.canvas.clientHeight || 1;
-    this.gl.setPixelRatio(Math.min(this.lowQuality ? 1 : devicePixelRatio || 1, 1.5, 1536 / Math.max(w, h)));
+    this.gl.setPixelRatio(Math.min(devicePixelRatio || 1, SHARP[this.level], 1536 / Math.max(w, h)));
     this.gl.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.lens(this.baseFov);
@@ -335,7 +355,8 @@ export class View {
 
   /** `since` detik sejak ronde berakhir. Semua adegan akhir dihitung dari sini, jadi boleh dilompati. */
   draw(sim: Simulation, alpha: number, dt: number, clock: number, since: number, menu: boolean): void {
-    if (sim !== this.current) this.adopt(sim);
+    const fresh = sim !== this.current;
+    if (fresh) this.adopt(sim);
     const lost = !!sim.result && !sim.result.won;
     const won = !!sim.result?.won;
     if (lost && since > LOST.cut) this.loss ??= planLoss(sim.place, sim.result!.hen!);
@@ -364,7 +385,17 @@ export class View {
     this.air = this.breathe(sim, since, won);
     this.drawSky(menu ? 0 : sim.time / sim.round, since, lost, won);
     this.weather.draw(this.air, clock, this.camera, this.canvas.height, this.lowQuality || this.calm.matches);
-    if (!this.blind) this.gl.render(this.scene, this.camera);
+    if (fresh && menu) this.warm();
+    if (!this.blind && !(menu && this.warming)) this.gl.render(this.scene, this.camera);
+  }
+
+  /** Siapkan semua program gambar tanpa menahan sentuhan, termasuk untuk benda yang belum muncul. */
+  private warm(): void {
+    this.warming = true;
+    const ready = () => void (this.warming = false);
+    // Kalau browser tidak kunjung memberi kabar, gambar saja.
+    setTimeout(ready, 4000);
+    this.gl.compileAsync(this.scene, this.camera).then(ready, ready);
   }
 
   /** Foto satu detik dari adegan akhir. Harus disusul `draw` di frame yang sama, karena kanvasnya dipinjam. */
@@ -405,6 +436,7 @@ export class View {
       set = { still: outdoor(bake(raw)), live: look.live(createRng(78)) };
       const shine = halos(raw);
       if (shine) set.still.add(shine);
+      relief(set.still, !this.lowQuality);
       this.scenery.set(name, set);
       this.scene.add(set.still, set.live.root);
     }

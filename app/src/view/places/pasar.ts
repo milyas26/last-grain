@@ -25,7 +25,7 @@ function crate(rng: Rng, r: number, fill: readonly number[]): THREE.Group {
   }
   g.add(mesh(new THREE.BoxGeometry(w, 0.08, w), std(0x6f4e2e, 1), 0, 1.05, 0));
   for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.16, 1.5, 0.16), std(0xa87a45, 0.85), (x * w) / 2.15, 0.75, (z * w) / 2.15));
-  g.add(many(new THREE.SphereGeometry(0.3, 16, 12), std(0xffffff, 0.45), Array.from({ length: 20 }, (_, i) => ({
+  g.add(many(new THREE.SphereGeometry(0.3, 12, 8), std(0xffffff, 0.45), Array.from({ length: 20 }, (_, i) => ({
     at: [((i % 4) - 1.5) * w * 0.24, 1.32 + (i > 15 ? 0.32 : rng() * 0.1), (Math.floor((i % 16) / 4) - 1.5) * w * 0.24] as const,
     size: 0.9 + rng() * 0.25,
     tint: pick(rng, fill),
@@ -117,7 +117,7 @@ function awning(color: string): THREE.CanvasTexture {
   return map;
 }
 
-const fruit = new THREE.SphereGeometry(0.3, 12, 9);
+const fruit = new THREE.SphereGeometry(0.3, 10, 7);
 const shiny = std(0xffffff, 0.5);
 type Bits = Parameters<typeof many>[2];
 const wares = (list: Bits) => many(fruit, shiny, list, false);

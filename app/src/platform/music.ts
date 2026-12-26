@@ -34,8 +34,23 @@ export class Music {
   private lastCrow = 0;
 
   constructor(private readonly sfx: Sfx) {
-    // Satu lagu per giliran, setelah layar pertama tampil, supaya tidak menyendat.
-    TUNES.forEach((name, i) => setTimeout(() => (this.tapes[name] ??= tune(name)), 400 + i * 250));
+    try {
+      const worker = new Worker(new URL('./tunes.worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }: MessageEvent<{ name: Tune; tape: Float32Array }>) => void (this.tapes[data.name] = data.tape);
+      worker.onerror = () => {
+        worker.terminate();
+        this.brew();
+      };
+    } catch {
+      this.brew();
+    }
+  }
+
+  /** Cadangan kalau worker tidak bisa dipakai: satu lagu per giliran, setelah layar pertama tampil. */
+  private brew(): void {
+    TUNES.forEach((name, i) => setTimeout(() => {
+      if (!this.buffers[name]) this.tapes[name] ??= tune(name);
+    }, 400 + i * 250));
   }
 
   /** Dipanggil tiap frame. */

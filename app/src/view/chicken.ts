@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Dance } from './dance';
+import { fuse } from './fuse';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '@ayam/game/rng';
 import { canvasTexture, mesh, std } from './models';
@@ -102,14 +103,14 @@ const scales = canvasTexture(64, 256, (g) => {
   g.fillRect(31, 0, 2, 256);
 });
 
-/** Helai bulu sepanjang +Z, muka ke +Y, pangkal di titik nol. `point` 0 membulat, 1 meruncing. */
-function featherGeometry(point: number, bend: number): THREE.BufferGeometry {
-  const rows = 5;
+/** Helai bulu sepanjang +Z, muka ke +Y, pangkal di titik nol. `cuts` letak potongannya, `point` 0 membulat, 1 meruncing. */
+function featherGeometry(point: number, bend: number, cuts: readonly number[]): THREE.BufferGeometry {
+  const rows = cuts.length - 1;
   const pos: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
   for (let i = 0; i <= rows; i++) {
-    const t = i / rows;
+    const t = cuts[i];
     const round = Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.55) / 0.45) ** 2)) * Math.min(1, 0.5 + t * 1.4);
     const sharp = Math.min(1, 0.6 + t) * (1 - t) ** 0.55;
     const w = 0.5 * (round * (1 - point) + sharp * point);
@@ -129,9 +130,9 @@ function featherGeometry(point: number, bend: number): THREE.BufferGeometry {
   return g;
 }
 
-const COVERT = featherGeometry(0, 0.07);
-const HACKLE = featherGeometry(1, 0.05);
-const QUILL = featherGeometry(0.12, 0.06);
+const COVERT = featherGeometry(0, 0.07, [0, 0.5, 0.84, 1]);
+const HACKLE = featherGeometry(1, 0.05, [0, 0.36, 0.74, 1]);
+const QUILL = featherGeometry(0.12, 0.06, [0, 0.2, 0.4, 0.6, 0.8, 1]);
 
 /** Penampang badan dari dada ke pangkal ekor: z, setengah lebar, atas, bawah. */
 const HULL = [
@@ -247,7 +248,7 @@ function beakGeometry(len: number, high: number, hook: number): THREE.BufferGeom
   return g;
 }
 
-const ball = new THREE.SphereGeometry(1, 20, 14);
+const ball = new THREE.SphereGeometry(1, 16, 11);
 const comb = std(0xc4251f, 0.55);
 const face = std(0xc8443a, 0.75);
 const horn = std(0xd9a04a, 0.42);
@@ -357,6 +358,7 @@ export class Chicken {
 
     this.jaw = this.buildHead(c, rng, soft, under);
     for (const s of [-1, 1]) this.buildLeg(s, c, rng, soft, skin);
+    this.slim(this.head);
     this.root.add(this.body, this.neck, this.hackles, this.head);
     // Kaki tetap utuh supaya pemain tahu ayamnya berdiri di mana.
     const own = new Map<THREE.Material, THREE.Material>();
@@ -370,6 +372,24 @@ export class Chicken {
       }
       o.material = own.get(shared)!;
     });
+  }
+
+  /** Gabungkan bagian kepala yang tidak bergerak sendiri: yang kusam jadi satu, yang mengilap jadi satu. */
+  private slim(head: THREE.Group): void {
+    const lots: THREE.Mesh[][] = [[], []];
+    head.updateMatrixWorld(true);
+    const home = head.matrixWorld.clone().invert();
+    for (const o of head.children.flatMap((c) => (c instanceof THREE.Mesh ? [c] : c === this.jaw ? [] : c.children))) {
+      if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || this.lids.includes(o)) continue;
+      const flat = new THREE.Mesh(o.geometry, o.material);
+      this.m.multiplyMatrices(home, o.matrixWorld).decompose(flat.position, flat.quaternion, flat.scale);
+      flat.castShadow = o.castShadow;
+      lots[o.material.roughness < 0.5 ? 1 : 0].push(flat);
+    }
+    const gone: THREE.Object3D[] = [];
+    head.traverse((o) => void (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && !this.lids.includes(o) && o.parent !== this.jaw && gone.push(o)));
+    for (const o of gone) o.removeFromParent();
+    head.add(fuse(lots[0], std(0xffffff, 0.75)), fuse(lots[1], std(0xffffff, 0.25)));
   }
 
   private v3color(hex: number): THREE.Color {
@@ -476,7 +496,8 @@ export class Chicken {
     }
     this.tail.add(coat.build(QUILL, mat, true));
     if (this.rooster) {
-      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) this.tail.add(this.sickle(s, i, c.tail, mat as THREE.MeshStandardMaterial));
+      const long = [-1, 1].flatMap((s) => [0, 1, 2, 3, 4, 5].map((i) => this.sickle(s, i, c.tail, mat as THREE.MeshStandardMaterial)));
+      this.tail.add(mesh(mergeGeometries(long.map((o) => o.geometry)), long[0].material as THREE.Material));
     }
     this.tail.position.set(0, 0.92, -1.36);
   }
@@ -574,7 +595,7 @@ export class Chicken {
       amber.scale.set(0.064, 0.064, 0.044);
       const dot = mesh(ball, pupil, 0, 0, 0.024, false);
       dot.scale.set(0.036, 0.036, 0.029);
-      const shine = mesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.014, 0.022, 0.05, false);
+      const shine = mesh(ball, std(0xffffff, 0.1), 0.014, 0.022, 0.05, false);
       shine.scale.setScalar(0.0085);
       const lid = mesh(new THREE.SphereGeometry(0.076, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), face, 0, 0, 0, false);
       lid.scale.z = 0.8;
@@ -611,18 +632,19 @@ export class Chicken {
     shank.position.y = -TIBIA;
     const hock = mesh(ball, hide);
     hock.scale.set(0.095, 0.11, 0.105);
-    shank.add(hock, mesh(new THREE.CylinderGeometry(0.075, 0.072, SHANK, 12).translate(0, -SHANK / 2, 0), hide));
+    const bones = [hock, mesh(new THREE.CylinderGeometry(0.075, 0.072, SHANK, 12).translate(0, -SHANK / 2, 0), hide)];
     if (this.rooster) {
       const spur = mesh(beakGeometry(0.26, 0.05, -0.08), claw, -s * 0.03, -SHANK * 0.62, -0.05);
       spur.rotation.y = Math.PI + s * 0.4;
-      shank.add(spur);
+      bones.push(spur);
     }
+    shank.add(fuse(bones, hide));
 
     const foot = new THREE.Group();
     foot.position.y = -SHANK;
     const palm = mesh(ball, hide, 0, -0.02, 0.02);
     palm.scale.set(0.105, 0.075, 0.12);
-    foot.add(palm);
+    foot.add(fuse([palm], hide));
     const toes: THREE.Group[] = [];
     // Tiga jari ke depan, satu jempol pendek ke belakang.
     for (const [a, len] of [[-0.6, 0.62], [0, 0.78], [0.6, 0.62], [Math.PI - s * 0.35, 0.34]]) {
@@ -636,10 +658,10 @@ export class Chicken {
         parts.push(new THREE.CylinderGeometry(r * 0.86, r, part, 10).rotateX(Math.PI / 2).translate(0, -0.035 - j * 0.004, 0.06 + part * (j + 0.5)));
         parts.push(new THREE.SphereGeometry(1, 10, 8).scale(r * 1.08, r * 1.02, r * 1.15).translate(0, -0.035, 0.06 + part * (j + 1)));
       }
-      toe.add(mesh(mergeGeometries(parts), hide));
+      const digit = mesh(mergeGeometries(parts), hide);
       const nail = mesh(beakGeometry(0.17, 0.034, 0.05), claw, 0, -0.03, 0.07 + len, false);
       nail.scale.x = 0.3;
-      toe.add(nail);
+      toe.add(fuse([digit, nail], hide));
       foot.add(toe);
       toes.push(toe);
     }

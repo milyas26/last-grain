@@ -42,7 +42,7 @@ export const COVER = {
   stayR: 1.1,
 };
 
-export const CRUMBS = { total: 280, clusters: 7, perCluster: 30, hideRadius: 0.75, hideCount: 8, bite: 0.45, biteMax: 5 };
+export const CRUMBS = { total: 95, clusters: 5, perCluster: 15, spread: 0.8, hideRadius: 0.75, hideCount: 5, bite: 0.45, biteMax: 5 };
 
 export const HEN = {
   body: 0.95,

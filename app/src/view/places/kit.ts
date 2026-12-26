@@ -44,9 +44,28 @@ export function tube(points: Points, r: number, mat: THREE.Material): THREE.Mesh
   return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 12, r, 7), mat);
 }
 
+/** Petak tanah rapat di tempat main, renggang di kejauhan yang tertutup kabut. */
+const FINE = 16;
+function plot(): THREE.BufferGeometry {
+  const line: number[] = [];
+  for (let v = -35; v < -FINE; v += 1.9) line.push(v);
+  for (let v = -FINE; v <= FINE; v += 0.5) line.push(v);
+  for (const v of line.filter((v) => v < -FINE).reverse()) line.push(-v);
+  const n = line.length - 1;
+  const geo = new THREE.PlaneGeometry(70, 70, n, n);
+  const { position, uv } = geo.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = line[i % (n + 1)];
+    const y = -line[Math.floor(i / (n + 1))];
+    position.setXYZ(i, x, y, 0);
+    uv.setXY(i, x / 70 + 0.5, y / 70 + 0.5);
+  }
+  return geo.rotateX(-Math.PI / 2);
+}
+
 /** Tanah: `tint` mewarnai tiap titik dan mengembalikan tingginya. */
 export function ground(skin: Surface, tint: (x: number, z: number, c: THREE.Color) => number | void): THREE.Mesh {
-  const geo = new THREE.PlaneGeometry(70, 70, 140, 140).rotateX(-Math.PI / 2);
+  const geo = plot();
   const p = geo.attributes.position;
   const colors = new Float32Array(p.count * 3);
   const c = new THREE.Color();
@@ -248,7 +267,7 @@ export function coop(x: number, look: CoopLook): THREE.Group {
 
 /** Batu besar yang setengah terpendam. */
 export function boulder(s: Solid, color: number, mossy = true): THREE.Mesh {
-  const rock = mesh(new THREE.SphereGeometry(s.r * 1.05, 48, 32), std(color, 1, { ...stone }));
+  const rock = mesh(new THREE.SphereGeometry(s.r * 1.05, 32, 20), std(color, 1, { ...stone }));
   const p = rock.geometry.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const k = 1 + 0.1 * Math.sin(p.getX(i) * 5 + s.x) * Math.cos(p.getZ(i) * 4);

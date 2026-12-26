@@ -109,7 +109,7 @@ export class Crumbs {
       let p = spot(0.3);
       if (c) {
         const a = rng() * Math.PI * 2;
-        const d = 1.05 * Math.sqrt(rng());
+        const d = CRUMBS.spread * Math.sqrt(rng());
         const q = { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d };
         if (free(q.x, q.y, 0.2)) p = q;
       }

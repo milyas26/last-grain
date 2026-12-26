@@ -74,6 +74,12 @@ Empat tempat diukur dengan cara yang sama. Menang dari 60 seed di hari 1 sampai 
 
 Panggilan gambar terbanyak saat main, 1280x720 dengan dua ayam: halaman 340, sawah 350, pantai 331, pasar 363. Segitiganya 426, 526, 436, dan 532 ribu. Versi satu peta sebelumnya 424 panggilan dan 499 ribu segitiga.
 
+Remah lalu dikurangi lagi dari 280 jadi 95: lima tumpukan berisi 15, sisanya berserakan. Menyamar sekarang butuh 5 remah di sekitar, sebelumnya 8. Tempat menyamar menyusut dari 21,9 jadi 12,6 satuan luas. Menang dari 300 seed di hari 1 sampai 3, sebelum lalu sesudah, bot ngumpet dengan reaksi 0,4 detik: halaman 90 76 46% lalu 91 72 50%, pantai 90 70 47% lalu 89 69 43%. Yang diam di tempat tetap tidak pernah menang.
+
+Mutu gambar punya empat tingkat (`app/src/view/quality.ts`): 0 penuh, 1 untuk HP (kerapatan piksel 1,15 dan bayangan 1024), 2 tanpa bayangan dan relief, 3 kerapatan 0,8 dan 30 FPS. HP mulai dari tingkat 1. Kalau patah-patah, tingkatnya turun dalam 1,5 sampai 3 detik, lalu diingat. Naiknya hanya di awal ronde. Waktu gambar di Chrome laptop, layar 412x915 dengan piksel dilipatgandakan supaya terukur, versi sebelumnya lalu tingkat 1, 2, 3: halaman 3,18 lalu 2,31, 2,05, 1,58 ms; pasar 4,63 lalu 2,33, 2,01, 1,66 ms. Belum diukur di HP asli.
+
+Waktu buka diukur di Chrome laptop dengan prosesor diperlambat 6 kali, dua kali ulang. Layar sibuk total 4,8 dan 4,6 detik di versi sebelumnya, lalu 1,5 dan 1,6 detik setelah lagu diracik di worker dan program gambar disiapkan tanpa menahan sentuhan. Jeda terpanjang saat menekan main 83 ms, sama dengan sebelumnya. Kalau worker gagal, lagunya diracik di jalur utama seperti dulu.
+
 Server diukur 42 detik di laptop, tiap ruangan berisi 10 bot yang tersambung lewat WebSocket:
 
 | Ruangan | Bot | CPU (satu inti) | Memori | Data turun per HP | Jeda kabar p99 |

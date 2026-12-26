@@ -73,6 +73,24 @@ export function wake(mat: THREE.MeshStandardMaterial): void {
   }
 }
 
+type Bumps = Pick<THREE.MeshStandardMaterial, 'normalMap' | 'roughnessMap' | 'aoMap'>;
+
+/** Relief asli tiap bahan. Jangan di `userData`: isinya disalin lewat JSON tiap bahannya digandakan, dan tekstur jadi dikemas ulang. */
+const bumps = new WeakMap<THREE.Material, Bumps>();
+
+/** Pasang atau lepas relief. Tanpa relief, warna dan polanya tetap ada tapi tiap piksel jauh lebih murah. */
+export function relief(root: THREE.Object3D, on: boolean): void {
+  root.traverse((o) => {
+    const mat = o instanceof THREE.Mesh ? (o.material as THREE.MeshStandardMaterial) : null;
+    if (!mat?.isMeshStandardMaterial) return;
+    const kept = bumps.get(mat) ?? { normalMap: mat.normalMap, roughnessMap: mat.roughnessMap, aoMap: mat.aoMap };
+    bumps.set(mat, kept);
+    if (!kept.normalMap || !!mat.normalMap === on) return;
+    Object.assign(mat, on ? kept : { normalMap: null, roughnessMap: null, aoMap: null });
+    mat.needsUpdate = true;
+  });
+}
+
 const a = new THREE.Vector3();
 const b = new THREE.Vector3();
 

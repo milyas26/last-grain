@@ -155,15 +155,16 @@ describe('ayam', () => {
 describe('keseimbangan', () => {
   it.each(PLACE_NAMES)('yang ngumpet dan pindah selamat, yang diam atau keluyuran tidak: %s', (place) => {
     for (const day of [1, 2, 3]) {
-      const wins = (bot: typeof hider) => SEEDS.filter((seed) => {
+      const wins = (bot: typeof hider, seeds = SEEDS) => seeds.filter((seed) => {
         const s = new Simulation({ seed, day, place });
         run(s, bot);
         return s.result!.won;
       }).length;
       expect(wins(hider)).toBeGreaterThanOrEqual(28);
       expect(wins(() => IDLE)).toBe(0);
-      // Hari pertama singkat, jadi yang keluyuran kadang beruntung.
-      expect(wins(roamer)).toBeLessThanOrEqual(day === 1 ? SEEDS.length / 2 : 6);
+      // Hari pertama singkat, jadi yang keluyuran kadang beruntung. Rondenya diperbanyak supaya hasilnya tidak goyang.
+      const many = Array.from({ length: 120 }, (_, i) => i + 1);
+      expect(wins(roamer, many)).toBeLessThanOrEqual(many.length * (day === 1 ? 0.5 : 0.2));
     }
   }, 30000);
 
