@@ -103,7 +103,8 @@ Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat p
 
 - **Harian:** dibuka dari Pengaturan di beranda. Semua orang dapat halaman dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.
 - **Tautan teman:** `?lawan=h12-523-2` berarti tantangan nomor 12, bertahan 52,3 detik, 2 teman selamat. Ronde biasa memakai bentuk `s<seed>.<hari>-…`. Skor di tautan bisa dikarang, jadi jangan dipakai untuk papan peringkat.
-- **Penghitung anonim:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
+- **Umami:** kunjungan dicatat di `analytics.bikin.site`, dipasang di `app/index.html`. Hanya aktif di `ayam.hubbit.city`, dan kode ruangan di alamat tidak ikut terkirim. Supaya kunjunganmu sendiri tidak dihitung, jalankan `localStorage.setItem('umami.disabled', 1)` di console.
+- **Penghitung ronde sendiri:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
 
 Aturan ronde dan tautan ada di `game/src/challenge.ts`, jejak kotak di `game/src/trail.ts`, teks bagikan di `app/src/platform/share.ts`. Gambar pratinjau tautan ada di `app/public/pratinjau.jpg`.
 
