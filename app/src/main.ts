@@ -9,7 +9,7 @@ import { Flock } from './platform/flock';
 import { Music, type Mood } from './platform/music';
 import { Score } from './platform/score';
 import { Input } from './platform/input';
-import { share, shareText } from './platform/share';
+import { save, share, shareText } from './platform/share';
 import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
 import { PHOTO } from './view/card';
@@ -79,6 +79,7 @@ const ui = new Ui(stage, store, {
   },
   again,
   share: () => void shareResult(),
+  save: () => void saveCard(),
   menu() {
     leaveChallenge();
     round = ordinary(firstDay());
@@ -182,6 +183,13 @@ async function shareResult(): Promise<void> {
   const outcome = await share(text, ui.card).finally(() => (sharing = false));
   if (outcome === 'sent' || outcome === 'saved' || outcome === 'copied') tally.add('bagikan', kind());
   ui.shared(outcome, text);
+}
+
+async function saveCard(): Promise<void> {
+  if (!ui.card || sharing) return;
+  sharing = true;
+  const outcome = await save(ui.card).finally(() => (sharing = false));
+  if (outcome === 'saved') ui.saved();
 }
 
 function applySettings(): void {

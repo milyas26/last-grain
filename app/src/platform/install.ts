@@ -10,11 +10,13 @@ interface InstallPrompt extends Event {
 /** Browser di dalam aplikasi lain tidak bisa memasang apa pun. */
 const IN_APP = /FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|; wv\)/i;
 
+/** iPad mengaku sebagai Mac, bedanya cuma layar sentuhnya. */
+export const isIos = (ua: string, touchPoints: number): boolean => /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1);
+
 export function wayFor(o: { ua: string; touchPoints: number; prompt: boolean; installed: boolean }): Way {
   if (o.installed) return null;
   if (o.prompt) return 'prompt';
-  // iPad mengaku sebagai Mac, bedanya cuma layar sentuhnya.
-  const ios = /iPhone|iPad|iPod/.test(o.ua) || (/Macintosh/.test(o.ua) && o.touchPoints > 1);
+  const ios = isIos(o.ua, o.touchPoints);
   const android = /Android/.test(o.ua);
   if (!ios && !android) return null;
   if (IN_APP.test(o.ua)) return 'inapp';

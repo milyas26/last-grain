@@ -170,8 +170,8 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 @media (prefers-reduced-motion: reduce) { .snapped #card, #result.snapped::after { animation: none; } }
 .portrait #card { width: min(100vw - 46px, 450px, (100dvh - 212px) * 0.8); }
 .portrait #versus:not([hidden]) ~ #card { width: min(100vw - 46px, 450px, (100dvh - 256px) * 0.8); }
-.portrait #result .zone-b { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 460px); }
-.portrait #result .zone-b > * { width: auto; }
+.portrait #result .zone-b { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 460px); }
+.portrait #result .zone-b > * { width: auto; padding-inline: 6px; }
 .portrait #again { grid-column: 1 / -1; }
 .landscape #result { gap: clamp(16px, 4vw, 56px); }
 .landscape #card { width: min(50vw, 620px, (100dvh - 66px) * 0.8); }

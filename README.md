@@ -106,7 +106,7 @@ Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat p
 - **Umami:** kunjungan dicatat di `analytics.bikin.site`, dipasang di `app/index.html`. Hanya aktif di `ayam.hubbit.city`, dan kode ruangan di alamat tidak ikut terkirim. Supaya kunjunganmu sendiri tidak dihitung, jalankan `localStorage.setItem('umami.disabled', 1)` di console.
 - **Penghitung ronde sendiri:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
 
-Layar hasil menampilkan satu kartu: foto adegan akhirnya, lama bertahan, jejak ronde, dan alamat ayam.hubbit.city. "Bagikan kartu" membuka menu bagikan HP berisi gambar itu (1080x1350) dan teksnya. Di laptop gambarnya diunduh dan teksnya disalin. Di layar kartunya muncul seperti polaroid miring dengan bunyi cekrek, sedangkan gambar yang dibagikan tetap lurus. Kartunya digambar di `app/src/view/card.ts`, fotonya diambil `View.photo`.
+Layar hasil menampilkan satu kartu: foto adegan akhirnya, lama bertahan, jejak ronde, dan alamat ayam.hubbit.city. "Bagikan" membuka menu bagikan HP berisi gambar itu (1080x1350) dan teksnya. Di laptop gambarnya diunduh dan teksnya disalin. "Simpan" hanya mengunduh gambarnya. Di iPhone tombol itu membuka menu bagikan berisi gambar saja, supaya bisa disimpan ke Foto. Di layar kartunya muncul seperti polaroid miring dengan bunyi cekrek, sedangkan gambar yang dibagikan tetap lurus. Kartunya digambar di `app/src/view/card.ts`, fotonya diambil `View.photo`.
 
 Aturan ronde dan tautan ada di `game/src/challenge.ts`, jejak kotak di `game/src/trail.ts`, teks bagikan di `app/src/platform/share.ts`. Gambar pratinjau tautan ada di `app/public/pratinjau.jpg`.
 

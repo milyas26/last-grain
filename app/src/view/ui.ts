@@ -19,6 +19,7 @@ export interface UiActions {
   daily(): void;
   again(): void;
   share(): void;
+  save(): void;
   menu(): void;
   pause(): void;
   resume(): void;
@@ -133,6 +134,7 @@ export class Ui {
     });
     click('plain', actions.menu);
     click('share', actions.share);
+    click('save', actions.save);
     click('again', actions.again);
     click('restart', actions.again);
     click('home', actions.menu);
@@ -236,6 +238,7 @@ export class Ui {
     drawCard(photo, facts).toBlob((blob) => {
       if (!blob || facts !== this.facts) return;
       this.card = new File([blob], `awas-ayam-${facts.seconds}-detik.png`, { type: 'image/png' });
+      (this.el('save') as HTMLButtonElement).disabled = false;
       const img = this.el('card') as HTMLImageElement;
       URL.revokeObjectURL(img.src);
       img.src = URL.createObjectURL(blob);
@@ -250,10 +253,15 @@ export class Ui {
     return true;
   }
 
+  saved(): void {
+    this.el('save').textContent = 'Tersimpan';
+    this.el('share-status').textContent = 'Gambar kartu tersimpan di unduhan.';
+  }
+
   shared(outcome: Shared, text: string): void {
     if (outcome === 'failed') prompt('Salin teks ini:', text);
     if (outcome !== 'copied' && outcome !== 'saved') return;
-    this.el('share').textContent = outcome === 'saved' ? 'Kartu tersimpan' : 'Teks tersalin';
+    this.el('share').textContent = outcome === 'saved' ? 'Tersimpan' : 'Tersalin';
     this.el('share-status').textContent = outcome === 'saved' ? 'Gambar kartu tersimpan di unduhan. Teks dan tautannya sudah tersalin.' : 'Hasil tersalin ke papan klip.';
   }
 
@@ -327,7 +335,9 @@ export class Ui {
     versus.hidden = !challenge;
     if (challenge) versus.textContent = versusText(r, challenge.score);
     this.el('again-label').textContent = challenge || daily ? 'Coba lagi' : r.won ? `Lanjut hari ${r.day + 1}` : 'Coba lagi';
-    this.el('share').textContent = 'Bagikan kartu';
+    this.el('share').textContent = 'Bagikan';
+    this.el('save').textContent = 'Simpan';
+    (this.el('save') as HTMLButtonElement).disabled = true;
     this.el('share-status').textContent = '';
     const best = this.store.best(relaxed ? 'relaxed' : 'normal');
     const tried = daily ? this.store.daily(daily) : null;

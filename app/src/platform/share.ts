@@ -1,6 +1,7 @@
 import { encode, toScore, type Round } from '@ayam/game/challenge';
 import type { Result } from '@ayam/game/simulation';
 import type { Mark } from '@ayam/game/trail';
+import { isIos } from './install';
 
 const BOX: Record<Mark, string> = { safe: '🟩', open: '🟨', chase: '🟧', hurt: '🟥', eaten: '🐔', none: '⬜' };
 
@@ -18,6 +19,26 @@ export function shareText(r: Result, round: Round, tries: number, base: string):
 
 export type Shared = 'sent' | 'saved' | 'copied' | 'cancelled' | 'failed';
 
+function download(card: File): void {
+  const url = URL.createObjectURL(card);
+  Object.assign(document.createElement('a'), { href: url, download: card.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Unduh kartunya. Di iPhone lewat menu bagikan berisi gambar saja, karena hanya dari sana gambar bisa masuk ke Foto. */
+export async function save(card: File): Promise<Shared> {
+  if (isIos(navigator.userAgent, navigator.maxTouchPoints) && navigator.canShare?.({ files: [card] })) {
+    try {
+      await navigator.share({ files: [card] });
+      return 'sent';
+    } catch (error) {
+      if ((error as DOMException).name === 'AbortError') return 'cancelled';
+    }
+  }
+  download(card);
+  return 'saved';
+}
+
 /** Di HP membuka menu bagikan bawaan berisi kartunya. Di laptop kartunya diunduh dan teksnya disalin. */
 export async function share(text: string, card: File | null = null): Promise<Shared> {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -30,9 +51,7 @@ export async function share(text: string, card: File | null = null): Promise<Sha
   }
   const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
   if (card) {
-    const url = URL.createObjectURL(card);
-    Object.assign(document.createElement('a'), { href: url, download: card.name }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    download(card);
     return 'saved';
   }
   return copied ? 'copied' : 'failed';
