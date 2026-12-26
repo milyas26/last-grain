@@ -13,7 +13,7 @@ import { Link, savedSeat } from './platform/link';
 import type { Score } from './platform/score';
 import { share } from './platform/share';
 import type { Store } from './platform/storage';
-import { CHAMPION, endOf, LOST } from './view/cinema';
+import { CHAMPION, endOf, LOST, WON } from './view/cinema';
 import { PartyUi, type RoomState } from './view/party-ui';
 import type { Ui } from './view/ui';
 import type { Cast, View } from './view/view';
@@ -97,7 +97,10 @@ export class Party {
   get mood(): Mood {
     if (this.stage === 'form' || this.stage === 'lobby') return 'home';
     if (this.stage === 'loss') return this.since < LOST.dance ? 'grip' : 'dance';
-    return this.stage === 'play' ? 'yard' : this.stage === 'board' ? 'rest' : 'off';
+    if (this.stage === 'play') return 'yard';
+    if (this.stage === 'board') return this.p.view.champion ? 'merry' : 'rest';
+    if (this.since < WON.party) return 'off';
+    return this.stage === 'rest' && this.since > WON.end ? 'merry' : 'feast';
   }
 
   /** Menggambar satu frame permainan. False berarti pemanggil boleh menggambar menu. */

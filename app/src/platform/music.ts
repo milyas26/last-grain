@@ -4,12 +4,12 @@ import { DANCE_BEAT, tune, TUNE_RATE, TUNES, type Tune } from './tunes';
 
 /**
  * home: beranda dan ruang tunggu. rest: hasil dan papan juara. yard: saat main. grip: terjepit sampai ditelan.
- * dance: ayam joget. encore: jogetnya lanjut di belakang layar hasil. off: adegan selamat punya suaranya sendiri.
+ * dance: ayam joget. encore: jogetnya lanjut di belakang layar hasil. feast: pesta selamat. merry: pestanya lanjut di layar hasil. off: matahari tenggelam, punya suaranya sendiri.
  */
-export type Mood = 'home' | 'rest' | 'yard' | 'grip' | 'dance' | 'encore' | 'off';
+export type Mood = 'home' | 'rest' | 'yard' | 'grip' | 'dance' | 'encore' | 'feast' | 'merry' | 'off';
 
 /** Keras tiap lagu. Saat main sengaja pelan supaya langkah ayam tetap terdengar. */
-const LEVEL = { home: 0.42, rest: 0.26, yard: 0.3, rush: 0.34, grip: 0.5, dance: 0.5, encore: 0.26 };
+const LEVEL = { home: 0.42, rest: 0.26, yard: 0.3, rush: 0.34, grip: 0.5, dance: 0.5, encore: 0.26, feast: 0.62, merry: 0.34 };
 const HEAT: Partial<Record<Danger, number>> = { chase: 1, suspect: 0.4 };
 
 interface Voice {
@@ -49,6 +49,7 @@ export class Music {
     this.set('rush', on && mood === 'yard' ? Math.max(0.0001, Math.round(this.heat * 20) / 20 * LEVEL.rush) : 0);
     this.set('grip', on && mood === 'grip' ? LEVEL.grip : 0, 0.02);
     this.set('dance', on && mood === 'dance' ? LEVEL.dance : on && mood === 'encore' ? LEVEL.encore : 0, 0.02);
+    this.set('feast', on && mood === 'feast' ? LEVEL.feast : on && mood === 'merry' ? LEVEL.merry : 0, 0.01);
     if (mood === 'home') this.hens(ctx.currentTime);
     else this.nextHen = 0;
   }

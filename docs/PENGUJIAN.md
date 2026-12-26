@@ -90,7 +90,7 @@ Belum diukur di VPS dan lewat jaringan HP.
 - Playtest orang: apakah tegang, adil, dan jelas tanpa dijelaskan.
 - HP fisik, Safari, dan laptop dengan grafis terintegrasi.
 - Delapan karakter dan pilihannya dicek di emulasi 360x640, 740x360, dan 725x262, juga di ruangan berisi 10 orang. Belum digeser dengan jari di HP asli.
-- Musik latar baru dicek dari ukuran: nada, keras, dan sambungan ulangnya. Enak atau tidaknya belum dinilai telinga orang.
+- Musik latar baru dicek dari ukuran: nada, keras, dan sambungan ulangnya, termasuk lagu pesta magrib. Enak atau tidaknya belum dinilai telinga orang.
 - Suara ayam memakai rekaman asli yang dipotong dari bentuk gelombangnya. Pilihan potongan dan keras pelannya belum dinilai telinga orang.
 
 Pemasangan di layar utama dicoba di simulator iPhone 15 Pro (iOS 17.2): ikon, nama, dan layar penuh sampai tepi bawah benar. Jendela pasang di Android baru dicoba dengan kejadian tiruan, belum di HP asli.

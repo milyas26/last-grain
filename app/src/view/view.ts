@@ -7,7 +7,7 @@ import type { PlaceName } from '@ayam/game/places';
 import { jumpAge, jumpHeight } from '@ayam/game/player';
 import { createRng } from '@ayam/game/rng';
 import type { SimEvent, Simulation } from '@ayam/game/simulation';
-import { DANCE_BEAT } from '../platform/tunes';
+import { DANCE_BEAT, FEAST_BEAT } from '../platform/tunes';
 import { BITE, Chicken, type HenPose } from './chicken';
 import { dance } from './dance';
 import { CHAMPION, Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
@@ -480,11 +480,12 @@ export class View {
     this.pointer.position.set(this.heroAt.x, this.heroAt.y + 0.36 + Math.sin(clock * 5) * 0.025, this.heroAt.z);
   }
 
-  /** Lompatan besar saat pesta mulai, lalu lompatan kecil sesekali. */
+  /** Lompatan besar saat pesta mulai, lalu lompatan kecil yang mendarat di awal tiap birama. */
   private leap(t: number): number {
-    if (t < 1.15) return Math.sin((t / 1.15) * Math.PI) * 1.05;
-    const beat = (t - 1.15) % 2.1;
-    return beat > 1.5 ? Math.sin(((beat - 1.5) / 0.6) * Math.PI) * 0.4 : 0;
+    const first = FEAST_BEAT * 3;
+    if (t < FEAST_BEAT * 4) return t < first ? Math.sin((t / first) * Math.PI) * 1.05 : 0;
+    const left = FEAST_BEAT * 4 - (t % (FEAST_BEAT * 4));
+    return left < 0.6 ? Math.sin((left / 0.6) * Math.PI) * 0.4 : 0;
   }
 
   /** Tempat pemain (0) dan teman ke-`i` dari `n` selama adegan selamat. */
@@ -550,7 +551,7 @@ export class View {
         const rolling = dt > 0 && since > WON.party && since < WON.party + 1;
         vx = rolling ? (b.root.position.x - before.x) / dt : 0;
         vz = rolling ? (b.root.position.z - before.z) / dt : 0;
-        const beat = (since - WON.party + row * 0.37) % 1.9;
+        const beat = (since - WON.party + row * FEAST_BEAT) % (FEAST_BEAT * 4);
         lift = since > WON.party + 1 && beat < 0.5 ? Math.sin((beat / 0.5) * Math.PI) * 0.32 : 0;
       } else b.root.position.set(lerp(f.prevX, f.x, alpha), 0, lerp(f.prevY, f.y, alpha));
       if ((f.state === 'idle' && (clock + i * 0.7) % 3 < dt) || (party && since > WON.party && b.waving < 0.2)) b.waving = 1.2;
@@ -575,7 +576,7 @@ export class View {
       if (won) {
         this.seat(++row, alive, since, b.root.position);
         b.root.visible = since < WON.peek || since > WON.party - 0.1;
-        const beat = (since - WON.party + row * 0.37) % 1.9;
+        const beat = (since - WON.party + row * FEAST_BEAT) % (FEAST_BEAT * 4);
         lift = since > WON.party + 1 && beat < 0.5 ? Math.sin((beat / 0.5) * Math.PI) * 0.32 : 0;
         if (since > WON.party && b.waving < 0.2) b.waving = 1.2;
       } else {

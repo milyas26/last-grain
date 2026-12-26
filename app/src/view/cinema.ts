@@ -3,6 +3,7 @@ import { YARD } from '@ayam/game/config';
 import type { Hen } from '@ayam/game/hens';
 import type { Place } from '@ayam/game/places';
 import type { Simulation } from '@ayam/game/simulation';
+import { FEAST_BEAT } from '../platform/tunes';
 import { grassy } from './ground';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
@@ -13,7 +14,7 @@ export const LOST = { cut: 0.22, dip: 1.65, toss: 2, over: 2.8, snap: 3.5, swall
 export const WON = { peek: 2.9, sure: 3.6, party: 4, end: 8 };
 
 /** Perayaan juara memakai babak pesta yang sama, mulai dari saat dia celingukan. */
-export const CHAMPION = { from: WON.peek, crowned: WON.party + 1.8, end: WON.party + 6, again: 3.4 };
+export const CHAMPION = { from: WON.peek, crowned: WON.party + 1.8, end: WON.party + 6, again: FEAST_BEAT * 8 };
 
 /** Foto di kartu hasil: `pose` detik yang difoto, terjepit di paruh atau di tengah konfeti. Diambil pada detik `at`, saat gambar berpindah sudut, supaya pose fotonya tidak kelihatan di adegannya. */
 export const POSE = { lost: { pose: 1.5, at: LOST.over }, won: { pose: WON.party + 2.3, at: WON.party + 2.3 } };

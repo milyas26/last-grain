@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { DANCE_BEAT, GRIP, Tape, tune, TUNE_RATE, TUNES } from '../src/platform/tunes';
+import { DANCE_BEAT, FEAST_BEAT, GRIP, Tape, tune, TUNE_RATE, TUNES } from '../src/platform/tunes';
 import { LOST } from '../src/view/cinema';
 import { ROUTINE } from '../src/view/dance';
 
@@ -33,6 +33,13 @@ it('musik adegan ditelan pas dengan babaknya, dan putaran joget pas dengan lagun
   expect(tune('grip').length).toBe(Math.round(LOST.dance * TUNE_RATE));
   const beats = tune('dance').length / TUNE_RATE / DANCE_BEAT;
   expect(beats % ROUTINE).toBeCloseTo(0, 2);
+});
+
+it('lagu pesta lebih ramai dari lagu lain, dan birama pembukanya langsung keras', () => {
+  const v = tune('feast');
+  expect((v.length / TUNE_RATE / FEAST_BEAT) % 4).toBeCloseTo(0, 2);
+  for (const name of TUNES) if (name !== 'feast') expect(rms(v)).toBeGreaterThan(rms(tune(name)) * 1.1);
+  expect(rms(v.subarray(0, Math.round(FEAST_BEAT * 8 * TUNE_RATE)))).toBeGreaterThan(rms(v) * 0.9);
 });
 
 it('senar petik setala dengan bilah bambu', () => {

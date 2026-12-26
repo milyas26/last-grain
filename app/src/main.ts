@@ -14,7 +14,7 @@ import { save, share, shareText } from './platform/share';
 import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
 import { PHOTO } from './view/card';
-import { endOf, LOST, POSE } from './view/cinema';
+import { endOf, LOST, POSE, WON } from './view/cinema';
 import { portraits } from './view/portraits';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
@@ -130,7 +130,7 @@ installer.onChange = offerInstall;
 offerInstall();
 
 ui.voice = () => view.worn;
-const score = new Score(sfx, flock, ui);
+const score = new Score(sfx, flock, ui, music);
 
 /** Alamat server main bareng. Kosong berarti tombolnya tidak ditampilkan. */
 const serverUrl: string | undefined = import.meta.env.VITE_SERVER_URL || (import.meta.env.DEV ? `ws://${location.hostname}:3000/main` : undefined);
@@ -312,7 +312,8 @@ function playMusic(dt: number): void {
   const lost = !!sim.result && !sim.result.won;
   let mood = state === 'party' ? party!.mood : MOODS[state];
   if (state === 'ending' && lost) mood = since < LOST.dance ? 'grip' : 'dance';
-  else if (state === 'result' && lost) mood = 'encore';
+  else if (state === 'ending' && since >= WON.party) mood = 'feast';
+  else if (state === 'result') mood = lost ? 'encore' : 'merry';
   const on = state === 'party' ? party!.replica.sim : sim;
   music.update(mood, mood === 'yard' && on ? on.danger : 'over', dt);
   view.beat = music.beat;

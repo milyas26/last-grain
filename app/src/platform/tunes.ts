@@ -2,15 +2,18 @@
  * Musik latar, dihitung per sampel saat halaman dibuka supaya tidak ada berkas yang perlu diunduh.
  * Bunyinya bilah bambu, petikan, dan perkusi kecil. Ekor nada di akhir lagu dilipat ke awal, jadi sambungannya tidak terdengar.
  */
-export const TUNES = ['home', 'yard', 'rush', 'grip', 'dance'] as const;
+export const TUNES = ['home', 'yard', 'rush', 'grip', 'dance', 'feast'] as const;
 /**
  * home: beranda dan ruang tunggu. yard: saat main. rush: lapisan di atas yard saat dikejar, panjangnya persis sama.
  * grip: sekali putar selama pemain terjepit sampai ditelan. dance: ayam joget kekenyangan.
+ * feast: pesta selamat sampai magrib dan perayaan juara.
  */
 export type Tune = (typeof TUNES)[number];
 export const TUNE_RATE = 24000;
 /** Detik satu ketukan joget. */
 export const DANCE_BEAT = 60 / 132;
+/** Detik satu ketukan pesta. Lompatan di adegan selamat mendarat tepat di ketukan ini. */
+export const FEAST_BEAT = 60 / 140;
 /** Panjang musik terjepit. Detik babaknya harus sama dengan LOST di cinema.ts. */
 export const GRIP = { toss: 2, snap: 3.5, end: 4.9 };
 
@@ -44,6 +47,14 @@ const DANCE: [string, string][] = [
   ['Dm', 'D5 F5 A5 F5 D6 . A5 .'], ['Am', 'C6 B5 A5 E5 C5 . E5 .'], ['E', 'E5 . F5 . F#5 . G5 .'], ['E', 'G#5 . B5 . D6 . E6 .'],
 ];
 
+/** Pesta kampung: dua birama pertama langsung sorak, karena adegannya cuma sempat memutar beberapa birama. */
+const FEAST: [string, string][] = [
+  ['C', 'G5 G5 C6 . G5 C6 E6 .'], ['F G', 'F6 . E6 . D6 . B5 .'], ['C', 'G5 G5 C6 . G5 C6 E6 .'], ['G C', 'D6 . F6 D6 C6 . . .'],
+  ['F', 'A5 . C6 A5 F6 . C6 .'], ['C', 'G5 . C6 G5 E6 . C6 .'], ['Dm', 'F6 E6 D6 . A5 . D6 .'], ['G', 'G5 . B5 . D6 . G6 .'],
+  ['C', 'E6 . E6 D6 C6 . G5 .'], ['Am', 'C6 . C6 B5 A5 . E5 .'], ['F', 'F5 A5 C6 . A5 C6 F6 .'], ['G', 'D6 . B5 . G5 . . .'],
+  ['F', 'A5 C6 F6 . E6 . F6 .'], ['C', 'G6 . E6 . C6 . E6 .'], ['F G', 'F6 E6 D6 C6 B5 C6 D6 .'], ['C', 'C6 . G5 . C6 . . .'],
+];
+
 const hertz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 function midi(name: string): number {
@@ -55,6 +66,12 @@ function noise(seed: number): () => number {
   let a = seed;
   return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 2 ** 31) - 1;
 }
+
+/** Satu putaran gelombang terompet, dibaca dari tabel supaya ringan di HP. */
+const WAVE = 2048;
+const wave = (parts: readonly number[]) => Float32Array.from({ length: WAVE }, (_, i) => parts.reduce((s, v, k) => s + v * Math.sin((2 * Math.PI * (k + 1) * i) / WAVE), 0));
+const ROUND = wave([1]);
+const BRASS = wave([0, 0.7, 0.5, 0.32, 0.2, 0.12]);
 
 export class Tape {
   readonly samples: Float32Array;
@@ -116,6 +133,52 @@ export class Tape {
     this.add(at, 0.3, volume, (_, t) => Math.sin(2 * Math.PI * (70 * t - 3.2 * Math.exp(-t * 22))) * Math.exp(-t * 14));
   }
 
+  /** Terompet: nadanya tebal dan sedikit bergetar. `long` dalam detik. */
+  horn(at: number, note: number, volume: number, long: number): void {
+    const cycles = hertz(note) * WAVE;
+    this.add(at, long + 0.08, volume, (_, t) => {
+      const p = (cycles * t + 39 * Math.sin(34 * t) * Math.min(1, t * 4) + WAVE) & (WAVE - 1);
+      // Nada tingginya menyusul sesaat, seperti tiupan.
+      const bright = Math.min(1, t * 22) * (0.55 + 0.45 * Math.exp(-t * 5));
+      return (ROUND[p] + bright * BRASS[p]) * 0.5 * Math.min(1, t * 70) * Math.min(1, Math.max(0, (long + 0.08 - t) * 14));
+    });
+  }
+
+  /** Tepuk tangan ramai: beberapa tangan yang tidak persis bersamaan. */
+  clap(at: number, volume: number): void {
+    let low = 0;
+    let band = 0;
+    this.add(at, 0.2, volume, (_, t) => {
+      const v = this.hiss();
+      low += (v - low) * 0.5;
+      band += (low - band) * 0.16;
+      const hands = Math.exp(-t * 26) * 0.5 + [0, 0.011, 0.024].reduce((s, d) => s + (t >= d ? Math.exp(-(t - d) * 190) : 0), 0);
+      return (low - band) * hands;
+    });
+  }
+
+  cymbal(at: number, volume: number, long = 1.5): void {
+    let last = 0;
+    this.add(at, long, volume, (_, t) => {
+      const now = this.hiss();
+      const high = now - last;
+      last = now;
+      return high * Math.exp((-t * 5) / long) * Math.min(1, (long - t) * 8);
+    });
+  }
+
+  /** Kendang: bunyi "tung" yang melengkung naik. */
+  kendang(at: number, volume: number, pitch: number): void {
+    this.add(at, 0.24, volume, (_, t) => Math.sin(2 * Math.PI * pitch * (t + 0.9 * t * t)) * Math.exp(-t * 15) + 0.4 * this.hiss() * Math.exp(-t * 220));
+  }
+
+  /** Padatkan hentakannya supaya keseluruhan lagunya bisa lebih keras. */
+  squash(drive: number): void {
+    const { samples } = this;
+    const k = drive / Math.sqrt(samples.reduce((s, v) => s + v * v, 0) / samples.length);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.tanh(samples[i] * k);
+  }
+
   /** Samakan kerasnya, dengan puncak yang tidak pernah pecah. */
   level(rms: number): Float32Array {
     const { samples } = this;
@@ -171,6 +234,7 @@ export function tune(name: Tune, rate = TUNE_RATE): Float32Array {
   }
   if (name === 'grip') return grip(rate);
   if (name === 'dance') return polka(rate);
+  if (name === 'feast') return feast(rate);
   const tape = new Tape(rate, 60 / 94, YARD.length * 4);
   if (name === 'yard') {
     melody(tape, YARD, 0.06, 0.42);
@@ -241,4 +305,41 @@ function polka(rate: number): Float32Array {
     }
   }
   return tape.level(0.12);
+}
+
+function feast(rate: number): Float32Array {
+  const tape = new Tape(rate, FEAST_BEAT, FEAST.length * 4);
+  melody(tape, FEAST, 0, 0.4);
+  FEAST.forEach(([, line], bar) => {
+    const notes = line.split(' ');
+    notes.forEach((n, i) => {
+      if (n === '.') return;
+      let rest = 1;
+      while (i + rest < 8 && notes[i + rest] === '.') rest++;
+      tape.horn(bar * 4 + i / 2, midi(n) - 12, 0.3, Math.min(rest, 3) * FEAST_BEAT * 0.5 * 0.85);
+    });
+    const fill = bar % 4 === 3;
+    for (let i = 0; i < 4; i++) {
+      const at = bar * 4 + i;
+      const [low, fifth, ...chord] = chordAt(FEAST, bar, i > 1);
+      tape.drum(at, i % 2 ? 0.55 : 0.95);
+      tape.bass(at, i % 2 && !FEAST[bar][0].includes(' ') ? fifth : low, 0.4, 7);
+      tape.bass(at + 0.5, low + 12, 0.2, 10);
+      if (i % 2) tape.clap(at, 0.95);
+      // Akor pendek di sela ketukan membuat lagunya melonjak.
+      chord.forEach((n, j) => {
+        tape.horn(at + 0.5, n, 0.085, 0.11);
+        tape.pluck(at + 0.5 + j * 0.02, n + 12, 0.24, 0.975);
+      });
+      for (let j = 0; j < 4; j++) tape.shaker(at + j / 4, j === 2 ? 0.17 : 0.08);
+      if (!fill || i < 2) {
+        tape.kendang(at + 0.5, 0.26, i % 2 ? 330 : 240);
+        tape.kendang(at + 0.75, 0.34, i % 2 ? 230 : 320);
+      } else for (let j = 0; j < 4; j++) tape.kendang(at + j / 4, 0.36 + ((i - 2) * 4 + j) * 0.035, 380 - ((i - 2) * 4 + j) * 24);
+    }
+    if (fill) for (const k of [3, 3.5]) tape.clap(bar * 4 + k, 0.8);
+    if (bar % 4 === 0) tape.cymbal(bar * 4, 0.42);
+  });
+  tape.squash(0.3);
+  return tape.level(0.17);
 }

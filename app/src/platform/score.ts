@@ -3,7 +3,8 @@ import type { Ui } from '../view/ui';
 import { CHAMPION, LOST, WON } from '../view/cinema';
 import type { Sfx } from './audio';
 import type { Flock } from './flock';
-import { DANCE_BEAT } from './tunes';
+import type { Music } from './music';
+import { DANCE_BEAT, FEAST_BEAT } from './tunes';
 
 type Cue = [at: number, play: () => void];
 
@@ -11,7 +12,18 @@ type Cue = [at: number, play: () => void];
 export class Score {
   private cues: Cue[] = [];
 
-  constructor(private readonly sfx: Sfx, private readonly flock: Flock, private readonly ui: Ui) {}
+  constructor(private readonly sfx: Sfx, private readonly flock: Flock, private readonly ui: Ui, private readonly music: Music) {}
+
+  /** Letupan pembuka pesta. Tanpa musik latar, lagu pendeknya yang bunyi. */
+  private burst(): void {
+    this.sfx.pop();
+    if (!this.music.enabled) this.sfx.fanfare();
+  }
+
+  /** Drum yang makin rapat sampai pestanya meletus. */
+  private roll(): Cue[] {
+    return [0.72, 0.5, 0.33, 0.2, 0.09].map((t) => [WON.party - t, () => this.sfx.drum()]);
+  }
 
   start(result: Result, sim: Simulation): void {
     this.cues = (result.won ? this.won(sim) : this.lost(result, sim)).sort((a, b) => a[0] - b[0]);
@@ -23,8 +35,8 @@ export class Score {
     this.cues = [
       ...[0, 0.3, 0.55, 0.75, 0.9, 1].map((t): Cue => [CHAMPION.from + t, () => sfx.drum()]),
       [CHAMPION.from + 0.1, () => ui.utter('alone')],
-      [WON.party, () => { sfx.pop(); sfx.fanfare(); ui.caption('Juara!'); }],
-      [WON.party + 1.15, () => { sfx.join(); ui.utter(own ? 'champion' : 'cheer'); }],
+      [WON.party, () => { this.burst(); ui.caption('Juara!'); }],
+      [WON.party + FEAST_BEAT * 3, () => { sfx.join(); ui.utter(own ? 'champion' : 'cheer'); }],
       [WON.party + 2, () => ui.caption('')],
       [WON.party + CHAMPION.again, () => { sfx.pop(); ui.utter('again'); }],
     ];
@@ -69,9 +81,11 @@ export class Score {
       [1.75, () => ui.caption('')],
       [WON.peek + 0.15, () => ui.utter('peek')],
       [WON.sure + 0.05, () => { sfx.squeak(); ui.utter('safe'); }],
-      [WON.party, () => { sfx.pop(); sfx.fanfare(); }],
-      [WON.party + 1.15, () => { sfx.join(); ui.utter('cheer'); }],
-      [WON.party + 2.6, () => sfx.pop()],
+      ...this.roll(),
+      [WON.party, () => this.burst()],
+      [WON.party + FEAST_BEAT * 3, () => { sfx.join(); ui.utter('cheer'); }],
+      ...[4, 6, 8].map((n): Cue => [WON.party + FEAST_BEAT * n, () => sfx.pop()]),
+      [WON.party + FEAST_BEAT * 7, () => sfx.squeak()],
     ];
   }
 }
