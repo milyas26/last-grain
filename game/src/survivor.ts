@@ -1,13 +1,14 @@
 import { JUMP, PLAYER } from './config.ts';
 import type { Hen } from './hens.ts';
-import { createPlayer, jumpAge, type Player } from './player.ts';
+import { createPlayer, jumpAge, skillOn, type Player } from './player.ts';
+import type { FoodName } from './protocol.ts';
 import { Trail } from './trail.ts';
 import type { Cover } from './yard.ts';
 
 /** Satu pemain di halaman: badannya, nyawanya, dan apa yang sedang menaunginya. */
 export class Survivor {
   readonly id: number;
-  readonly body: Player = createPlayer();
+  readonly body: Player;
   readonly trail = new Trail();
   lives = PLAYER.lives;
   /** Tempat ngumpet yang sedang menaungi pemain. */
@@ -24,8 +25,9 @@ export class Survivor {
   /** Ayam yang menelannya. Tetap null kalau pemainnya keluar sendiri. */
   hen: Hen | null = null;
 
-  constructor(id: number) {
+  constructor(id: number, food?: FoodName) {
     this.id = id;
+    this.body = createPlayer(food);
   }
 
   get alive(): boolean {
@@ -38,5 +40,17 @@ export class Survivor {
 
   mercy(tick: number): boolean {
     return tick < this.hurtUntil;
+  }
+
+  /** Tidak terlihat ayam karena skill: beras yang menyamar atau ulat di dalam tanah. */
+  vanished(tick: number): boolean {
+    const on = skillOn(this.body, tick);
+    return on === 'rice' || on === 'worm';
+  }
+
+  /** Paruh tidak sampai: di dalam tanah atau tinggi di udara. */
+  beyond(tick: number): boolean {
+    const on = skillOn(this.body, tick);
+    return on === 'popcorn' || on === 'worm';
   }
 }

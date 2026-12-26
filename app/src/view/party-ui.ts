@@ -253,7 +253,7 @@ export class PartyUi {
     this.el('crew').hidden = !party;
     this.el('friends-label').textContent = party ? 'Hidup' : 'Teman';
     this.el('call').textContent = party ? 'Teriak' : 'Panggil';
-    this.el('keys').textContent = party ? 'Spasi lompat · E teriak · Geser mouse putar kamera' : 'Spasi lompat · E panggil teman · Geser mouse putar kamera';
+    this.el('keys').textContent = party ? 'Spasi lompat · E teriak · Q skill · Geser mouse putar kamera' : 'Spasi lompat · E panggil teman · Q skill · Geser mouse putar kamera';
     this.el('pause').setAttribute('aria-label', party ? 'Menu' : 'Jeda');
     if (party) return;
     this.watching(null, 0);

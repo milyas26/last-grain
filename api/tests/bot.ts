@@ -1,7 +1,7 @@
 import { openDay, putEaten, putEvents, putSnap } from '@ayam/game/mirror';
-import { CALL_BIT, JUMP_BIT, type ClientMessage, type ServerMessage } from '@ayam/game/protocol';
+import { CALL_BIT, JUMP_BIT, SKILL_BIT, type ClientMessage, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
-import { hider } from '../../game/tests/bots.ts';
+import { skilled } from '../../game/tests/bots.ts';
 
 type RoomState = Extract<ServerMessage, { t: 'room' }>;
 
@@ -54,8 +54,8 @@ export class NetBot {
   play(): void {
     const me = this.sim?.survivors.find((w) => w.id === this.you);
     if (!me?.alive || this.room?.phase !== 'day') return;
-    const { x, y, jump, call } = hider(this.sim!, me);
-    const buttons = (jump ? JUMP_BIT : 0) | (call ? CALL_BIT : 0);
+    const { x, y, jump, call, skill } = skilled(this.sim!, me);
+    const buttons = (jump ? JUMP_BIT : 0) | (call ? CALL_BIT : 0) | (skill ? SKILL_BIT : 0);
     this.send({ t: 'input', seq: this.seq + 1, a: [[x, y, buttons], [x, y, 0], [x, y, 0]] });
     this.seq += 3;
   }

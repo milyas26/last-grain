@@ -1,11 +1,12 @@
 import { encode, toScore, type Round } from '@ayam/game/challenge';
+import type { FoodName } from '@ayam/game/protocol';
 import type { Result } from '@ayam/game/simulation';
 import type { Mark } from '@ayam/game/trail';
 import { isIos } from './install';
 
 const BOX: Record<Mark, string> = { safe: '🟩', open: '🟨', chase: '🟧', hurt: '🟥', eaten: '🐔', none: '⬜' };
 
-export function shareText(r: Result, round: Round, tries: number, base: string): string {
+export function shareText(r: Result, round: Round, tries: number, food: FoodName, base: string): string {
   const name = round.daily ? `Tantangan #${round.daily}` : `Hari ${round.day}${round.relaxed ? ' (santai)' : ''}`;
   const friends = r.friends ? ` bareng ${r.friends} teman` : '';
   const story = r.won ? `Aku selamat sampai magrib${friends}!` : `Aku bertahan ${Math.floor(r.time)} detik, terus ditelan ${r.hen?.rooster ? 'jago' : 'ayam'}.`;
@@ -13,7 +14,7 @@ export function shareText(r: Result, round: Round, tries: number, base: string):
     `Awas Ayam! · ${name}`,
     story + (tries > 1 ? ` Percobaan ke-${tries}.` : ''),
     r.trail.map((m) => BOX[m]).join(''),
-    `Kalahin aku: ${base}?lawan=${encode({ round, score: toScore(r) })}`,
+    `Kalahin aku: ${base}?lawan=${encode({ round, score: toScore(r), food })}`,
   ].join('\n');
 }
 

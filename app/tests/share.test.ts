@@ -8,7 +8,7 @@ import { crownText, shareText } from '../src/platform/share';
 it('teks bagikan memuat jejak dan tautan yang bisa dibaca lagi', () => {
   const s = new Simulation(dailyRound(1));
   run(s, roamer);
-  const lines = shareText(s.result!, dailyRound(1), 2, 'https://contoh.test/').split('\n');
+  const lines = shareText(s.result!, dailyRound(1), 2, 'chili', 'https://contoh.test/').split('\n');
   expect(lines).toHaveLength(4);
   expect(lines[1]).toContain('Percobaan ke-2');
   expect([...lines[2]]).toHaveLength(MARKS);

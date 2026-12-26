@@ -1,9 +1,11 @@
 import { CALL_COOLDOWN, COVER, CRUMBS, DUSK, flock, fury, HEN, HZ, PLAYER, PREP, roundOf, ticks } from './config.ts';
 import { Friends, type Friend } from './friends.ts';
 import { Hens, type Hen, type HenEvent } from './hens.ts';
-import { confine, stepPlayer, type Action, type Player } from './player.ts';
+import { confine, skillOn, stepPlayer, type Action, type Player } from './player.ts';
 import { PLACES, type Place, type PlaceName, type Solid } from './places.ts';
+import type { FoodName } from './protocol.ts';
 import { createRng } from './rng.ts';
+import { SKILL, type Decoy } from './skills.ts';
 import { Survivor } from './survivor.ts';
 import type { Mark } from './trail.ts';
 import { Covers, Crumbs, type Cover } from './yard.ts';
@@ -24,6 +26,13 @@ export type SimEvent =
   | HenEvent
   | { type: 'jump'; who: Survivor }
   | { type: 'call'; who: Survivor; heard: number }
+  | { type: 'skill'; who: Survivor }
+  /** Kulit kacang menahan patukan. */
+  | { type: 'block'; who: Survivor; hen: Hen }
+  /** Ayamnya kepedasan. */
+  | { type: 'spicy'; who: Survivor; hen: Hen }
+  /** Popcorn mendarat. */
+  | { type: 'land'; who: Survivor; heard: number }
   | { type: 'hide'; who: Survivor; cover: Cover }
   | { type: 'stale'; who: Survivor }
   | { type: 'hurt'; who: Survivor; hen: Hen }
@@ -44,6 +53,8 @@ export interface SimOptions {
   relaxed?: boolean;
   /** ID pemain untuk ronde bersama. Tanpa ini, satu pemain ditemani makanan lain. */
   crew?: readonly number[];
+  /** Karakter tiap pemain, urutannya sama dengan `crew`. */
+  foods?: readonly FoodName[];
   /** Hanya untuk pengujian. */
   invincible?: boolean;
 }
@@ -64,6 +75,9 @@ export class Simulation {
   readonly crumbs: Crumbs;
   readonly friends: Friends;
   readonly hens: Hens;
+  /** Umpan dari skill roti dan kuaci. */
+  decoys: Decoy[] = [];
+  private lastDecoy = 0;
   /** Pengali kecepatan ayam, kewaspadaannya, dan singkatnya ancang-ancang. Selalu 1 di ronde sendirian. */
   readonly fury: number;
   /** Negatif selama persiapan. */
@@ -83,7 +97,7 @@ export class Simulation {
     this.shared = !!o.crew;
     const crew = o.crew ?? [0];
     if (!crew.length) throw new Error('Ronde butuh paling sedikit satu pemain.');
-    this.survivors = crew.map((id) => new Survivor(id));
+    this.survivors = crew.map((id, i) => new Survivor(id, o.foods?.[i]));
     this.me = this.survivors[0];
     this.fury = fury(this.day, this.shared);
     this.arrivals = flock(this.day, this.shared ? crew.length : 0);
@@ -142,6 +156,7 @@ export class Simulation {
   dangerOf(who: Survivor): Danger {
     if (this.result || !who.alive) return 'over';
     if (this.hens.list.some((h) => h.prey === who && h.alert >= 1 && h.state !== 'seek')) return 'chase';
+    if (who.vanished(this.tick)) return 'hidden';
     if (who.cover) return this.hens.list.some((h) => h.state === 'scratch' && h.cover === who.cover) ? 'suspect' : 'hidden';
     if (this.alertTo(who) > 0.3) return 'suspect';
     return who.disguised && !who.moving(this.tick) ? 'hidden' : 'open';
@@ -156,6 +171,7 @@ export class Simulation {
   advance(actionOf: (id: number) => Action): void {
     if (this.result) return;
     const t = this.tick;
+    if (this.decoys.length) this.decoys = this.decoys.filter((d) => t < d.until);
     for (const who of this.survivors) if (who.alive) this.act(who, actionOf(who.id), t);
 
     if (t >= 0) {
@@ -187,11 +203,17 @@ export class Simulation {
     let min: number = HEN.hit;
     for (const s of this.survivors) {
       const d = Math.hypot(s.body.x - h.tx, s.body.y - h.ty);
-      if (!s.alive || s.mercy(this.tick) || this.invincible || d > min) continue;
+      if (!s.alive || s.mercy(this.tick) || s.beyond(this.tick) || this.invincible || d > min) continue;
       who = s;
       min = d;
     }
     if (!who) return lost.length > 0;
+    if (skillOn(who.body, this.tick) === 'peanut') {
+      who.body.skillUntil = this.tick;
+      who.hurtUntil = this.tick + SKILL.blocked;
+      this.events.push({ type: 'block', who, hen: h });
+      return true;
+    }
     who.lives--;
     who.trail.hit(this.tick / ticks(this.round), who.lives > 0 ? 'hurt' : 'eaten');
     if (who.lives <= 0) {
@@ -213,6 +235,7 @@ export class Simulation {
   private act(who: Survivor, action: Action, t: number): void {
     const p = who.body;
     if (stepPlayer(this.place.solids, p, action, t)) this.events.push({ type: 'jump', who });
+    this.perform(who, t);
 
     const cover = this.covers.at(p.x, p.y, t);
     if (cover !== who.cover) {
@@ -227,6 +250,34 @@ export class Simulation {
       who.callAt = t;
       this.events.push({ type: 'call', who, heard: this.hens.hear(p.x, p.y, t) });
     }
+  }
+
+  /** Akibat skill terhadap halaman dan ayam. Gerakannya sendiri ada di `stepPlayer`. */
+  private perform(who: Survivor, t: number): void {
+    const p = who.body;
+    if (p.skillTick === t) {
+      this.events.push({ type: 'skill', who });
+      if (p.food === 'bread') {
+        const to = { x: p.x + Math.cos(p.dir) * SKILL.toss, y: p.y + Math.sin(p.dir) * SKILL.toss };
+        confine(this.place.solids, to, PLAYER.r);
+        this.drop('crumbs', p, to, t + SKILL.tossTime, SKILL.crumbs);
+      } else if (p.food === 'seed') this.hens.fool(who, this.drop('husk', p, p, t, SKILL.husk), t);
+    }
+    if (skillOn(p, t) === 'chili') {
+      const hen = this.hens.burn(p, t);
+      if (hen) {
+        p.skillUntil = t;
+        this.events.push({ type: 'spicy', who, hen });
+      }
+    }
+    if (p.food === 'popcorn' && t === p.skillUntil) this.events.push({ type: 'land', who, heard: this.hens.hear(p.x, p.y, t) });
+    if (p.food === 'bread') for (const d of this.decoys) if (d.kind === 'crumbs' && d.landAt === t) this.hens.hear(d.x, d.y, t, true);
+  }
+
+  private drop(kind: Decoy['kind'], from: { x: number; y: number }, to: { x: number; y: number }, landAt: number, lasts: number): Decoy {
+    const d: Decoy = { id: ++this.lastDecoy, kind, x: to.x, y: to.y, fromX: from.x, fromY: from.y, landAt, until: landAt + lasts };
+    this.decoys.push(d);
+    return d;
   }
 
   /** Kelamaan di sekitar satu titik mengundang ayam. */

@@ -1,5 +1,6 @@
 import { roundOf } from './config.ts';
 import { FRIENDS } from './friends.ts';
+import { FOODS, type FoodName } from './protocol.ts';
 import { PLACE_NAMES, type PlaceName } from './places.ts';
 
 /** Semua yang menentukan susunan satu ronde. Ronde yang sama berarti halaman dan ayam yang sama. */
@@ -21,6 +22,8 @@ export interface Score {
 export interface Challenge {
   round: Round;
   score: Score;
+  /** Karakter penantang. Tautan lama tidak menyebutnya. */
+  food?: FoodName;
 }
 
 const DAY_MS = 86_400_000;
@@ -44,15 +47,15 @@ export const toScore = (r: { won: boolean; day: number; time: number; friends: n
 /** Positif kalau `a` lebih bagus. Waktu dulu, lalu jumlah teman. */
 export const compare = (a: Score, b: Score): number => a.time - b.time || a.friends - b.friends;
 
-/** Contoh: `h12-523-2` untuk harian nomor 12, `s1x9k.3-1200-1` untuk ronde biasa hari 3, `r` di belakang hari untuk mode santai, lalu huruf tempatnya. */
-export function encode({ round, score }: Challenge): string {
+/** Contoh: `h12-523-2` untuk harian nomor 12, `s1x9k.3-1200-1` untuk ronde biasa hari 3, `r` di belakang hari untuk mode santai, lalu huruf tempatnya. Karakternya satu huruf di ujung, `a` untuk yang pertama di FOODS. */
+export function encode({ round, score, food }: Challenge): string {
   const id = round.daily ? `h${round.daily}` : `s${round.seed.toString(36)}.${round.day}${round.relaxed ? 'r' : ''}${LETTER[round.place]}`;
-  return `${id}-${score.time}-${score.friends}`;
+  return `${id}-${score.time}-${score.friends}${food ? String.fromCharCode(97 + FOODS.indexOf(food)) : ''}`;
 }
 
 /** Tautan bisa diketik siapa saja, jadi apa pun yang tidak masuk akal ditolak. */
 export function decode(code: string | null, today: number): Challenge | null {
-  const m = /^(?:h(\d{1,5})|s([0-9a-z]{1,7})\.(\d{1,3})(r?)([wbm]?))-(\d{1,5})-(\d)$/.exec(code ?? '');
+  const m = /^(?:h(\d{1,5})|s([0-9a-z]{1,7})\.(\d{1,3})(r?)([wbm]?))-(\d{1,5})-(\d)([a-h]?)$/.exec(code ?? '');
   if (!m) return null;
   const n = Number(m[1]);
   const round: Round = m[1] ? dailyRound(n) : { daily: null, seed: parseInt(m[2], 36), day: Number(m[3]), relaxed: !!m[4], place: PLACE_NAMES.find((p) => LETTER[p] === m[5])! };
@@ -61,5 +64,5 @@ export function decode(code: string | null, today: number): Challenge | null {
   const time = Number(m[6]);
   const friends = Number(m[7]);
   if (time > Math.max(full, OLD_FULL) || friends > FRIENDS.length) return null;
-  return { round, score: { time: Math.min(full, time), friends } };
+  return { round, score: { time: Math.min(full, time), friends }, ...(m[8] && { food: FOODS[m[8].charCodeAt(0) - 97] }) };
 }

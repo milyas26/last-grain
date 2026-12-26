@@ -3,15 +3,16 @@ import type { Place, Solid } from './places.ts';
 import { confine, type Player } from './player.ts';
 import type { Simulation } from './simulation.ts';
 import type { Rng } from './rng.ts';
+import { SKILL, type Decoy } from './skills.ts';
 import type { Survivor } from './survivor.ts';
 import type { Cover } from './yard.ts';
 
 /**
  * walk: jalan ke suatu tempat. graze: mematuk remah, kepala di bawah. look: kepala tegak, mengamati.
  * scratch: mengais tempat ngumpet, tidak melihat apa-apa. chase: mengejar. seek: ke tempat terakhir terlihat.
- * aim: ancang-ancang. strike: mematuk. recover: paruh tertancap atau mengunyah.
+ * aim: ancang-ancang. strike: mematuk. recover: paruh tertancap atau mengunyah. flee: kepedasan, lari menjauh.
  */
-export type HenState = 'walk' | 'graze' | 'look' | 'scratch' | 'chase' | 'seek' | 'aim' | 'strike' | 'recover';
+export type HenState = 'walk' | 'graze' | 'look' | 'scratch' | 'chase' | 'seek' | 'aim' | 'strike' | 'recover' | 'flee';
 
 export interface Hen {
   id: number;
@@ -37,6 +38,8 @@ export interface Hen {
   speed: number;
   /** Pemain yang dicurigai atau dikejar. */
   prey: Survivor | null;
+  /** Kulit kuaci yang dikira mangsanya. */
+  bait: Decoy | null;
 }
 
 export type HenEvent =
@@ -80,7 +83,7 @@ export class Hens {
     const { x, y } = this.place.coop;
     const h: Hen = {
       id: this.list.length, rooster, x, y, prevX: x, prevY: y, dir: Math.PI / 2, prevDir: Math.PI / 2, look: 0,
-      state: 'walk', since: tick, until: tick + ticks(9), tx: x - Math.sign(x) * (2 + this.rng() * 5), ty: y + 3.5 + this.rng() * 2.5, alert: 0, cover: null, curious: false, lost: 0, speed: 0, prey: null,
+      state: 'walk', since: tick, until: tick + ticks(9), tx: x - Math.sign(x) * (2 + this.rng() * 5), ty: y + 3.5 + this.rng() * 2.5, alert: 0, cover: null, curious: false, lost: 0, speed: 0, prey: null, bait: null,
     };
     this.list.push(h);
     this.emit({ type: 'enter', hen: h });
@@ -95,7 +98,7 @@ export class Hens {
 
   sees(h: Hen, who: Survivor, tick: number): boolean {
     const p = who.body;
-    if (!who.alive || who.cover || who.mercy(tick)) return false;
+    if (!who.alive || who.cover || who.mercy(tick) || who.vanished(tick)) return false;
     const { range, half } = this.view(h);
     const d = Math.hypot(p.x - h.x, p.y - h.y);
     if (d > range) return false;
@@ -103,12 +106,13 @@ export class Hens {
     return clear(this.place.solids, h.x, h.y, p.x, p.y);
   }
 
-  /** Suara menarik ayam yang belum mengejar. */
-  hear(x: number, y: number, tick: number): number {
+  /** Suara menarik ayam yang belum mengejar. Remah roti (`tasty`) juga menarik yang sedang mengais atau mencari. */
+  hear(x: number, y: number, tick: number, tasty = false): number {
     let n = 0;
     for (const h of this.list) {
-      if (h.state !== 'walk' && h.state !== 'graze' && h.state !== 'look') continue;
+      if (h.state !== 'walk' && h.state !== 'graze' && h.state !== 'look' && !(tasty && (h.state === 'scratch' || h.state === 'seek'))) continue;
       if (Math.hypot(h.x - x, h.y - y) > HEN.hear) continue;
+      if (tasty) h.alert = 0;
       this.goSee(h, x, y, tick);
       n++;
     }
@@ -122,6 +126,33 @@ export class Hens {
     if (!free[0]) return;
     if (c) this.goScratch(free[0], c, tick);
     else this.goSee(free[0], at.x, at.y, tick);
+  }
+
+  /** Satu ayam mengira kulit ini mangsanya: yang sedang mengejar dulu, kalau tidak ada yang terdekat datang melihat. */
+  fool(who: Survivor, husk: Decoy, tick: number): void {
+    const near = this.list.filter((h) => h.prey === who && h.alert >= 1 && h.state !== 'seek').sort((a, b) => Math.hypot(a.x - husk.x, a.y - husk.y) - Math.hypot(b.x - husk.x, b.y - husk.y));
+    if (!near[0]) return this.smell(husk, null, tick);
+    near[0].bait = husk;
+    near[0].prey = null;
+  }
+
+  /** Ayam terdekat yang kena pedasnya lari menjauh. */
+  burn(at: { x: number; y: number }, tick: number): Hen | null {
+    let hot: Hen | null = null;
+    let min = SKILL.heat;
+    for (const h of this.list) {
+      const d = Math.hypot(h.x - at.x, h.y - at.y);
+      if (h.state === 'flee' || d > min) continue;
+      hot = h;
+      min = d;
+    }
+    if (!hot) return null;
+    const a = Math.atan2(hot.y - at.y, hot.x - at.x);
+    Object.assign(hot, { alert: 0, prey: null, bait: null, cover: null, curious: false });
+    hot.tx = Math.min(YARD.w - 1, Math.max(1 - YARD.w, hot.x + Math.cos(a) * 9));
+    hot.ty = Math.min(YARD.h - 1, Math.max(1 - YARD.h, hot.y + Math.sin(a) * 9));
+    this.enter(hot, 'flee', tick, SKILL.flee);
+    return hot;
   }
 
   step(sim: Simulation): void {
@@ -182,7 +213,7 @@ export class Hens {
   }
 
   private notice(h: Hen, sim: Simulation): void {
-    if (h.state === 'chase' || h.state === 'aim' || h.state === 'strike' || h.state === 'recover') return;
+    if (h.state === 'chase' || h.state === 'aim' || h.state === 'strike' || h.state === 'recover' || h.state === 'flee') return;
     const before = h.alert;
     const found = this.glimpse(h, sim);
     if (found) {
@@ -246,8 +277,17 @@ export class Hens {
         h.curious = false;
         this.enter(h, 'look', t, 1.3);
       }
+    } else if (h.state === 'flee') {
+      h.look = 0;
+      if (this.go(h, h.tx, h.ty, HEN.rooster, HEN.turnChase * 1.5) < 1 || done) this.enter(h, 'look', t, 1);
+    } else if (h.state === 'chase' && h.bait && sim.decoys.includes(h.bait)) {
+      h.look = h.lost = 0;
+      h.tx = h.bait.x;
+      h.ty = h.bait.y;
+      this.hunt(h, { x: h.tx, y: h.ty, vx: 0, vy: 0 }, sim);
     } else if (h.state === 'chase') {
       h.look = 0;
+      h.bait = null;
       const prey = this.quarry(h, sim);
       if (prey) {
         h.lost = 0;
@@ -275,7 +315,14 @@ export class Hens {
     } else if (h.state === 'strike') {
       if (t - h.since < HEN.strike) return;
       this.emit({ type: 'peck', hen: h });
-      const hit = sim.peck(h);
+      let hit = sim.peck(h);
+      const { bait } = h;
+      if (bait && Math.hypot(bait.x - h.tx, bait.y - h.ty) < HEN.hit) {
+        // Kulitnya kosong, tapi terlanjur dikunyah.
+        bait.until = t;
+        h.bait = null;
+        hit = true;
+      }
       this.enter(h, 'recover', t, hit ? HEN.full : HEN.recover);
       if (hit) h.alert = 0;
     } else if (done) {
@@ -286,7 +333,7 @@ export class Hens {
     }
   }
 
-  private hunt(h: Hen, p: Player, sim: Simulation): void {
+  private hunt(h: Hen, p: Pick<Player, 'x' | 'y' | 'vx' | 'vy'>, sim: Simulation): void {
     const d = Math.hypot(p.x - h.x, p.y - h.y);
     const off = Math.abs(wrap(Math.atan2(p.y - h.y, p.x - h.x) - h.dir));
     if (d < HEN.reachMin) {
@@ -324,12 +371,18 @@ export class Hens {
       }
       this.enter(h, 'scratch', t, (COVER[c.kind].windup * (sim.relaxed ? RELAXED.tell : 1)) / sim.fury);
       this.emit({ type: 'rustle', hen: h, cover: c });
+    } else if (h.curious && sim.decoys.some((d) => d.kind === 'crumbs' && Math.hypot(d.x - h.tx, d.y - h.ty) < 0.6)) {
+      h.curious = false;
+      this.enter(h, 'graze', t, 3);
     } else if (h.curious) this.enter(h, 'look', t, 1.4);
     else this.enter(h, 'graze', t, 1.7 + this.rng() * 1.8);
   }
 
   private wander(h: Hen, sim: Simulation): void {
     h.curious = false;
+    h.bait = null;
+    const crumbs = sim.decoys.find((d) => d.kind === 'crumbs' && sim.tick >= d.landAt && Math.hypot(d.x - h.x, d.y - h.y) < HEN.hear);
+    if (crumbs) return this.goSee(h, crumbs.x, crumbs.y, sim.tick);
     const near = sim.covers.list.filter((c) => sim.tick >= c.landAt && Math.hypot(c.x - h.x, c.y - h.y) < 7);
     if (near.length && this.rng() < 0.38) {
       this.goScratch(h, near[Math.floor(this.rng() * near.length)], sim.tick);

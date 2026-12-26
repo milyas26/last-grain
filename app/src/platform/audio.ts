@@ -1,3 +1,4 @@
+import type { FoodName } from '@ayam/game/protocol';
 import { CUTS, RECORDINGS } from './recordings';
 import { CALLS, voice, type Call } from './voice';
 
@@ -113,6 +114,41 @@ export class Sfx {
 
   jump(): void {
     this.tone('triangle', 320, 760, 0.16, 0.22);
+  }
+
+  /** Bunyi khas tiap skill, kira-kira seperti gerakannya. */
+  skill(food: FoodName): void {
+    if (food === 'rice') {
+      this.tone('sine', 1250, 620, 0.12, 0.25);
+      this.tone('sine', 1650, 1640, 0.3, 0.1, 0.12);
+    } else if (food === 'bread') {
+      this.hiss(900, 2600, 0.24, 0.35, 0.8);
+      for (let i = 0; i < 4; i++) this.hiss(3400, 2200, 0.03, 0.4, 1.4, 0.36 + i * 0.05);
+    } else if (food === 'corn') {
+      this.hiss(400, 1700, 0.9, 0.45, 0.8);
+      for (let i = 0; i < 8; i++) this.tone('triangle', 210 + i * 18, 150, 0.06, 0.2, i * 0.11);
+    } else if (food === 'peanut') {
+      this.tone('square', 260, 170, 0.06, 0.25);
+      this.tone('square', 340, 220, 0.07, 0.25, 0.09);
+    } else if (food === 'seed') {
+      this.hiss(4200, 1800, 0.07, 0.6, 1);
+      this.tone('triangle', 380, 980, 0.2, 0.22, 0.05);
+    } else if (food === 'popcorn') {
+      this.pop();
+      this.tone('triangle', 420, 1500, 0.4, 0.2, 0.04);
+    } else if (food === 'chili') {
+      this.hiss(700, 3600, 0.5, 0.6, 0.7);
+      this.tone('sawtooth', 160, 420, 0.3, 0.1);
+    } else {
+      this.hiss(900, 260, 0.45, 0.7, 0.8);
+      this.tone('sine', 420, 110, 0.4, 0.28);
+    }
+  }
+
+  /** Paruh membentur kulit kacang. */
+  tock(spot: Spot): void {
+    this.tone('square', 720, 380, 0.05, 0.4, 0, spot);
+    this.tone('sine', 1500, 1450, 0.25, 0.18, 0, spot);
   }
 
   squeak(): void {

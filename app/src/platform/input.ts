@@ -23,9 +23,10 @@ export class Input {
   onLook: (dx: number, dy: number) => void = () => {};
 
   private readonly held = new Set<string>();
-  private readonly raw: Required<Action> = { x: 0, y: 0, jump: false, call: false };
+  private readonly raw: Required<Action> = { x: 0, y: 0, jump: false, call: false, skill: false };
   private jump = false;
   private call = false;
+  private skill = false;
   private movePointer = -1;
   private lookPointer = -1;
   private originX = 0;
@@ -41,6 +42,7 @@ export class Input {
     private readonly stick: HTMLElement,
     private readonly jumpButton: HTMLElement,
     private readonly callButton: HTMLElement,
+    private readonly skillButton: HTMLElement,
   ) {
     addEventListener('keydown', this.onKeyDown);
     addEventListener('keyup', this.onKeyUp);
@@ -65,13 +67,14 @@ export class Input {
     this.raw.y = x * s + y * c;
     this.raw.jump = this.jump;
     this.raw.call = this.call;
-    this.jump = this.call = false;
+    this.raw.skill = this.skill;
+    this.jump = this.call = this.skill = false;
     return this.raw;
   }
 
   reset(): void {
     this.held.clear();
-    this.jump = this.call = false;
+    this.jump = this.call = this.skill = false;
     this.movePointer = this.lookPointer = -1;
     this.stickX = this.stickY = 0;
     this.stick.hidden = true;
@@ -82,6 +85,7 @@ export class Input {
     if (e.code in KEYS) this.held.add(e.code);
     else if (e.code === 'Space') this.jump ||= !e.repeat;
     else if (e.code === 'KeyE') this.call ||= !e.repeat;
+    else if (e.code === 'KeyQ') this.skill ||= !e.repeat;
     else return;
     e.preventDefault();
   };
@@ -98,6 +102,7 @@ export class Input {
     const target = e.target as Element;
     if (this.jumpButton.contains(target)) this.jump = true;
     else if (this.callButton.contains(target)) this.call = true;
+    else if (this.skillButton.contains(target)) this.skill = true;
     else if (target.closest('button')) return;
     else {
       const box = this.stage.getBoundingClientRect();

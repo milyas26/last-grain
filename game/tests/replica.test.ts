@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/match.ts';
 import { dayOf, eatenSince, eventsOf, snapOf } from '../src/mirror.ts';
-import type { Action } from '../src/player.ts';
-import { JUMP_BIT, type Press } from '../src/protocol.ts';
+import { skillReady, type Action } from '../src/player.ts';
+import { FOODS, JUMP_BIT, SKILL_BIT, type FoodName, type Press } from '../src/protocol.ts';
 import { Replica } from '../src/replica.ts';
 import { createRng } from '../src/rng.ts';
 import { IDLE } from './bots.ts';
@@ -10,9 +10,9 @@ import { IDLE } from './bots.ts';
 const copy = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 
 /** Server dan HP dengan jaringan buatan. `lag` dan `jitter` dalam tick sekali jalan. */
-function wire(lag: number, jitter: number) {
+function wire(lag: number, jitter: number, food: FoodName = 'rice') {
   const rng = createRng(5);
-  const match = new Match(3, [1, 2], 'sawah');
+  const match = new Match(3, [1, 2], 'sawah', new Map([[1, food]]));
   const { sim } = match;
   const phone = new Replica();
   phone.hello(1);
@@ -37,7 +37,7 @@ function wire(lag: number, jitter: number) {
         hold = next.p;
       }
       const [x, y, b] = next?.p ?? [hold[0], hold[1], 0];
-      return { x, y, jump: !!(b & JUMP_BIT) };
+      return { x, y, jump: !!(b & JUMP_BIT), skill: !!(b & SKILL_BIT) };
     });
     const e = eventsOf(sim.events);
     sim.events.length = 0;
@@ -89,6 +89,29 @@ describe('halaman di HP', () => {
       for (let i = 0; i < 120; i++) step(IDLE);
       const real = sim.survivors[0].body;
       expect(Math.hypot(phone.me!.body.x - real.x, phone.me!.body.y - real.y), `lag ${lag}`).toBeLessThan(0.02);
+    }
+  });
+
+  it('skill sendiri langsung terasa, sekali saja, dan sepakat dengan server', () => {
+    for (const food of FOODS) {
+      const { sim, phone, step } = wire(8, 4, food);
+      for (let i = 0; i < 40; i++) step(IDLE);
+      let worst = 0;
+      const seen = { skill: 0, land: 0 };
+      for (let i = 0; i < 240; i++) {
+        const { x, y } = phone.me!.body;
+        step({ x: 0, y: i < 90 ? -1 : 0, jump: false, skill: i === 20 || i === 60 });
+        worst = Math.max(worst, Math.hypot(phone.me!.body.x - x, phone.me!.body.y - y));
+        for (const e of phone.sim!.events) if (e.type in seen) seen[e.type as 'skill']++;
+        if (i === 20) expect(seen.skill, food).toBe(1);
+        phone.sim!.events.length = 0;
+      }
+      expect(seen, food).toEqual({ skill: 1, land: Number(food === 'popcorn') });
+      expect(worst, food).toBeLessThan(0.2);
+      const [mine, real] = [phone.me!.body, sim.survivors[0].body];
+      expect(Math.hypot(mine.x - real.x, mine.y - real.y), food).toBeLessThan(0.02);
+      expect(skillReady(mine, phone.sim!.tick), food).toBeCloseTo(skillReady(real, sim.tick), 1);
+      expect(phone.sim!.decoys.length, food).toBe(sim.decoys.length);
     }
   });
 

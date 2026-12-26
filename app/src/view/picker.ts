@@ -1,5 +1,6 @@
 import type { Food } from '@ayam/game/friends';
 import { FOODS } from '@ayam/game/protocol';
+import { SKILL_CARDS } from './skills';
 import type { portraits } from './portraits';
 
 export const NAMES: Record<Food, string> = { rice: 'Beras', bread: 'Roti', corn: 'Jagung', peanut: 'Kacang', seed: 'Kuaci', popcorn: 'Popcorn', chili: 'Cabai', worm: 'Ulat' };
@@ -17,7 +18,7 @@ export class Picker {
       for (const food of FOODS) {
         const label = document.createElement('label');
         const input = Object.assign(document.createElement('input'), { type: 'radio', name: `food-${i}`, value: food });
-        input.setAttribute('aria-label', NAMES[food]);
+        input.setAttribute('aria-label', `${NAMES[food]}. Skill ${SKILL_CARDS[food].name}: ${SKILL_CARDS[food].about}`);
         const card = document.createElement('span');
         card.append(Object.assign(document.createElement('img'), { alt: '', width: 96, height: 52, draggable: false }));
         label.title = NAMES[food];
@@ -26,7 +27,7 @@ export class Picker {
       }
       const chosen = document.createElement('p');
       chosen.setAttribute('aria-hidden', 'true');
-      chosen.append('Kamu jadi ', document.createElement('strong'));
+      chosen.append(document.createElement('strong'), ' · ', document.createElement('em'));
       row.append(chosen, strip);
       row.addEventListener('change', (e) => {
         const food = (e.target as HTMLInputElement).value as Food;
@@ -60,6 +61,7 @@ export class Picker {
   choose(food: Food): void {
     for (const row of this.rows) {
       row.querySelector('strong')!.textContent = NAMES[food];
+      row.querySelector('em')!.textContent = `${SKILL_CARDS[food].name}: ${SKILL_CARDS[food].about}`;
       const strip = row.lastElementChild!;
       for (const input of row.querySelectorAll('input')) {
         input.checked = input.value === food;

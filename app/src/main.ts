@@ -41,7 +41,7 @@ const music = new Music(sfx);
 const view = createView();
 const quality = new Quality();
 const stepper = new FixedStepper();
-const input = new Input(stage, document.getElementById('stick')!, document.getElementById('jump')!, document.getElementById('call')!);
+const input = new Input(stage, document.getElementById('stick')!, document.getElementById('jump')!, document.getElementById('call')!, document.getElementById('skill')!);
 
 function createView(): View {
   try {
@@ -79,7 +79,7 @@ const ui = new Ui(stage, store, {
     begin(dailyRound(today()));
   },
   again,
-  text: () => shareText(sim.result!, round, round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1, location.origin + location.pathname),
+  text: () => shareText(sim.result!, round, round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1, store.food, location.origin + location.pathname),
   shared: () => tally.add('bagikan', kind()),
   menu() {
     leaveChallenge();
@@ -155,7 +155,7 @@ const party = serverUrl
   : null;
 
 function newRound(): Simulation {
-  return new Simulation({ ...round, invincible: debug && params.has('kebal') });
+  return new Simulation({ ...round, foods: [store.food], invincible: debug && params.has('kebal') });
 }
 
 function firstDay(): number {
@@ -255,7 +255,13 @@ function play(e: SimEvent, on: Simulation): void {
   if ('who' in e && e.who !== on.me) return;
   if (e.type === 'jump') sfx.jump();
   else if (e.type === 'call') sfx.squeak();
-  else if (e.type === 'join') sfx.join();
+  else if (e.type === 'skill') sfx.skill(e.who.body.food);
+  else if (e.type === 'block') sfx.tock(at(e.hen));
+  else if (e.type === 'land') sfx.pop();
+  else if (e.type === 'spicy') {
+    flock.say('squawk', e.hen, on, view.yaw, 1, 0.3);
+    sfx.flap(at(e.hen));
+  } else if (e.type === 'join') sfx.join();
   else if (e.type === 'hide' || e.type === 'toss') sfx.rustle();
   else if (e.type === 'enter') flock.say(e.hen.rooster ? 'crow' : 'cluck', e.hen, on, view.yaw, 0.9);
   else if (e.type === 'suspect') flock.say('wonder', e.hen, on, view.yaw, 0.8);

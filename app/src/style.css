@@ -111,7 +111,8 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 .places button:hover { background: #fff; }
 .places button:focus-visible { outline-offset: -3px; }
 #menu.dared .places, #board .places.locked { display: none; }
-.foods p { padding: 0 6px 3px; font-size: 14px; }
+.foods p { padding: 0 6px 3px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foods em { font-style: normal; }
 .foods div { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); }
 .foods label { position: relative; display: block; }
 .foods input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -128,7 +129,9 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 .touch #gaze { bottom: var(--b); }
 .touch #message { bottom: calc(var(--b) + 68px); }
 .portrait #gaze { width: min(calc(100% - 28px), 300px); }
-.portrait.touch #gaze { bottom: calc(var(--b) + 120px); }
+/* Menepi supaya tombol skill tidak tertindih. */
+.portrait.touch #gaze { bottom: calc(var(--b) + 120px); left: var(--l); width: min(calc(100% - var(--l) - var(--r) - 100px), 300px); transform: none; }
+.portrait.touch.lefty #gaze { left: auto; right: var(--r); }
 /* Di layar tegak pesan pindah ke atas supaya tidak menutupi pemain. */
 .portrait #message, .portrait.touch #message { bottom: auto; top: calc(var(--t) + 76px); max-width: calc(100% - 28px); }
 /* Main bareng: kolom kanan dipakai daftar pemain, jadi pesan menepi ke kiri. */
@@ -142,7 +145,16 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #jump, #call { position: absolute; padding: 0; border-radius: 50%; display: none; touch-action: none; }
 #jump { --ready: 100%; right: calc(var(--r) + 8px); bottom: calc(var(--b) + 14px); width: 88px; height: 88px; font-size: 16px; background: linear-gradient(to top, var(--yolk) var(--ready), var(--plate) var(--ready)); }
 #call { right: calc(var(--r) + 104px); bottom: calc(var(--b) + 4px); width: 70px; height: 70px; font-size: 14px; }
-#jump:active, #call:active { transform: scale(0.95); }
+/* Skill: selalu tampil, karena di laptop pun isi ulangnya perlu dilihat. */
+#skill { --ready: 100%; position: absolute; right: var(--r); bottom: var(--b); width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; touch-action: none; background: linear-gradient(to top, var(--yolk) var(--ready), var(--plate) var(--ready)); }
+#skill path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#skill:not(.full) svg { opacity: 0.5; }
+#skill kbd { position: absolute; right: -4px; top: -4px; width: 24px; height: 24px; border: 2px solid var(--ink); border-radius: 6px; background: var(--plate); font: 700 13px/20px system-ui, sans-serif; text-align: center; }
+.touch #skill { right: calc(var(--r) + 20px); bottom: calc(var(--b) + 112px); }
+.touch #skill kbd { display: none; }
+.lefty #skill { right: auto; left: var(--l); }
+.lefty.touch #skill { left: calc(var(--l) + 20px); }
+#jump:active, #call:active, #skill:active { transform: scale(0.95); }
 .lefty #jump { right: auto; left: calc(var(--l) + 8px); }
 .lefty #call { right: auto; left: calc(var(--l) + 104px); }
 .touch #jump, .touch #call { display: block; }
@@ -231,7 +243,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #watch { position: absolute; left: 50%; bottom: calc(var(--b) + 8px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; }
 #watch p { min-width: 150px; padding: 5px 12px; border-radius: 8px; background: var(--plate); font-size: 13px; text-align: center; }
 #watch strong { display: block; font: 800 22px/1.1 var(--sign); }
-[data-watching] #gaze, [data-watching] #keys, .touch[data-watching] #jump, .touch[data-watching] #call, [data-watching]::after { display: none; }
+[data-watching] #gaze, [data-watching] #keys, .touch[data-watching] #jump, .touch[data-watching] #call, [data-watching] #skill, [data-watching]::after { display: none; }
 #tags span { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 6px; background: var(--plate); font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 #net { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
 #rest { position: absolute; z-index: 1; left: 50%; top: calc(9% + 12px); transform: translateX(-50%); font: 800 26px/1.1 var(--sign); white-space: nowrap; }
@@ -257,7 +269,6 @@ dialog .small { margin-bottom: 8px; }
 }
 /* HP pendek: beri ruang supaya karakternya tidak tertutup papan. */
 @media (max-height: 680px) {
-  .portrait .foods p { display: none; }
   .portrait #menu-record:has(~ #nudge:not([hidden])) { display: none; }
 }
 /* HP posisi rebah: kolomnya dilebarkan supaya semua tombol tetap di layar. */
@@ -267,6 +278,10 @@ dialog .small { margin-bottom: 8px; }
   .landscape .foods p { display: none; }
   /* Tidak cukup tempat untuk rekor dan saran memasang sekaligus. */
   .landscape #menu-record:has(~ #nudge:not([hidden])) { display: none; }
+  /* Kolom di atas tombol lompat dipakai daftar pemain, jadi skill pindah ke samping. */
+  .landscape.touch #skill { right: calc(var(--r) + 158px); bottom: calc(var(--b) + 63px); }
+  .landscape.touch.lefty #skill { right: auto; left: calc(var(--l) + 158px); }
+  .landscape.touch #message { max-width: 29vw; }
   .landscape #crew { gap: 1px; }
   .landscape #crew li { padding-block: 0; line-height: 16px; }
   .landscape #ranks { gap: 0; font-size: 14px; line-height: 1.2; }

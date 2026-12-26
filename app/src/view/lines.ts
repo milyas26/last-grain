@@ -11,6 +11,10 @@ const LINES = {
   hurt: ['Aduh!', 'Woi, sakit!', 'Geli!', 'Pantatku!', 'Aw, aw, aw!', 'Penyok deh!', 'Sopan dikit dong!', 'Jangan dicicip!', 'Itu kepalaku!', 'Lecet nih!', 'Benjol!', 'Aku bukan sampel!', 'Paruhmu tajam!', 'Kok dipatuk!', 'Hilang secuil!'],
   /** Kepatuk, nyawa tinggal satu. */
   last: ['Aduh! Satu lagi habis!', 'Nyawaku sisa satu!', 'Sekali lagi, tamat!', 'Tinggal satu nyawa!', 'Sisa satu! Hati-hati!', 'Satu lagi, dadah!', 'Nyawa terakhir nih!', 'Sisa satu, hemat-hemat!', 'Habis ini nggak ada lagi!', 'Satu patukan lagi, bubar!'],
+  /** Memakai skill. */
+  skill: ['Jurus rahasia!', 'Nih, lihat!', 'Rasain jurusku!', 'Kejutan!', 'Tunggu tanggal mainnya!', 'Ini baru namanya aksi!'],
+  /** Kulit kacang menahan patukan. */
+  block: ['Keras kan?', 'Nggak mempan!', 'Paruhmu aman?', 'Untung berkulit!', 'Tok tok, siapa ya?', 'Coba lagi besok!'],
   /** Memanggil teman saat main sendiri. */
   call: ['Woi!', 'Sini, cepet!', 'Ngumpet bareng yuk!', 'Ikut aku!', 'Psst, sini!', 'Merapat, gengs!', 'Ayo, jangan bengong!', 'Buruan sini!', 'Rombongan, kumpul!', 'Hei, ke sini!', 'Yang mau selamat, ikut!', 'Ayo pindah!'],
   /** Teriak saat main bareng. */
@@ -58,6 +62,7 @@ export type Moment = keyof typeof LINES;
 /** Kalimat khusus karakter, dicampur dengan yang umum. */
 const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
   rice: {
+    skill: ['Aku cuma beras biasa...', 'Krik, krik.', 'Nggak ada siapa-siapa!'],
     chased: ['Aku belum matang!', 'Aku cuma sebutir!'],
     hurt: ['Jadi menir deh!', 'Aku patah!'],
     beg: ['Masak dulu dong!', 'Aku masih mentah!', 'Lauknya mana?', 'Satu butir mana kenyang!'],
@@ -66,6 +71,7 @@ const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
     byHen: ['Belum jadi nasi, udah ditelan ayam.'],
   },
   bread: {
+    skill: ['Itu, makan yang itu!', 'Prasmanan dibuka!', 'Remah gratis!'],
     chased: ['Remahku rontok!', 'Aku cuma remah!'],
     hurt: ['Aku rontok!', 'Pinggiranku!'],
     beg: ['Aku udah keras!', 'Olesin mentega dulu!', 'Aku ada jamurnya!', 'Aku bikin seret, lho!'],
@@ -74,6 +80,7 @@ const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
     byHen: ['Ditelan ayam, tanpa selai.'],
   },
   corn: {
+    skill: ['Minggir, minggir!', 'Nggelundung!', 'Remnya mana?!'],
     chased: ['Aku dipipil!', 'Cari jagung lain!'],
     hurt: ['Kulit ariku!', 'Bopeng deh!'],
     beg: ['Aku nyelip di paruh, lho!', 'Bakar dulu dong!', 'Aku mau jadi popcorn!', 'Aku jagung hias!'],
@@ -82,6 +89,7 @@ const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
     byHen: ['Jagung memang favorit ayam. Maaf, ya.'],
   },
   peanut: {
+    skill: ['Mode kulit keras!', 'Sini, patuk aja!', 'Pakai helm dulu!'],
     chased: ['Dikacangin aja dong!', 'Aku keras, lho!'],
     hurt: ['Kulitku retak!', 'Pinggangku!'],
     beg: ['Kupas dulu, capek kan?', 'Aku bikin jerawatan!', 'Isinya kosong, sumpah!', 'Kacang lupa kulitnya, nih!'],
@@ -90,6 +98,7 @@ const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
     byHen: ['Ditelan ayam, sama kulit-kulitnya.'],
   },
   seed: {
+    skill: ['Itu cuma kulitku!', 'Ganti baju dulu!', 'Kulitnya buat kamu!'],
     chased: ['Aku camilan orang!', 'Aku isinya dikit!'],
     hurt: ['Belangku luntur!', 'Kulitku kebuka!'],
     beg: ['Kupas dulu, ribet kan?', 'Aku kebanyakan kulit!', 'Tanam aja, jadi bunga!', 'Isiku cuma seupil!'],
@@ -98,6 +107,7 @@ const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
     byHen: ['Ditelan ayam. Kulitnya nggak dibuang.'],
   },
   popcorn: {
+    skill: ['Meletup!', 'Pop!', 'Terbang dulu!'],
     chased: ['Filmnya belum mulai!', 'Aku mau ke bioskop!'],
     hurt: ['Aku kempes!', 'Menteganya luber!'],
     beg: ['Aku udah melempem!', 'Beli tiket dulu!', 'Aku rasa karton!', 'Karamelnya habis!'],
@@ -106,6 +116,7 @@ const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
     byHen: ['Ditelan ayam sebelum filmnya mulai.'],
   },
   chili: {
+    skill: ['Level sepuluh!', 'Pedes, pedes, pedes!', 'Mau sambal?'],
     chased: ['Awas, pedes!', 'Nanti kamu sakit perut!'],
     hurt: ['Rasain, pedes kan?', 'Tangkaiku!'],
     beg: ['Aku pedes, lho!', 'Siapin air dulu!', 'Level sepuluh, lho!', 'Nanti kamu mules!'],
@@ -114,6 +125,7 @@ const OWN: Record<Food, Partial<Record<Moment, string[]>>> = {
     byHen: ['Ditelan ayam. Ternyata ayam nggak ngerasa pedes.'],
   },
   worm: {
+    skill: ['Turun dulu, ya!', 'Lewat bawah aja!', 'Permisi, gali dulu!'],
     chased: ['Kakiku kebanyakan!', 'Aku bukan mi!'],
     hurt: ['Ruasku!', 'Aku geli, tahu!'],
     beg: ['Aku calon kupu-kupu!', 'Tunggu aku jadi kepompong!', 'Aku berbulu, gatal!', 'Sayapku lagi diproses!'],

@@ -17,7 +17,7 @@ export const NET = {
   maxMembers: CREW.max,
 };
 
-/** Karakter yang bisa dipilih. Bedanya hanya tampilan. */
+/** Karakter yang bisa dipilih. Bedanya tampilan dan skill (lihat skills.ts). */
 export const FOODS = ['rice', 'bread', 'corn', 'peanut', 'seed', 'popcorn', 'chili', 'worm'] as const;
 export type FoodName = (typeof FOODS)[number];
 
@@ -25,6 +25,7 @@ export type FoodName = (typeof FOODS)[number];
 export type Press = [x: number, y: number, buttons: number];
 export const JUMP_BIT = 1;
 export const CALL_BIT = 2;
+export const SKILL_BIT = 4;
 
 export type ClientMessage =
   | { t: 'create'; name: string; food: FoodName; place: PlaceChoice }

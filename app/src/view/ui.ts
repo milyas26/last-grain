@@ -4,9 +4,10 @@ import { PLAYER, roundOf } from '@ayam/game/config';
 import { Print } from './print';
 import { line, type Moment } from './lines';
 import { NAMES, Picker } from './picker';
+import { SKILL_CARDS } from './skills';
 import { AT, PlaceSwitch } from './place-switch';
 import { FRIENDS, type Food } from '@ayam/game/friends';
-import { jumpReady } from '@ayam/game/player';
+import { jumpReady, skillReady } from '@ayam/game/player';
 import type { Danger, Result, SimEvent, Simulation } from '@ayam/game/simulation';
 import type { Mark } from '@ayam/game/trail';
 import type { Way } from '../platform/install';
@@ -40,6 +41,7 @@ const TEXT = {
   goal: 'Ayam keluar! Ngumpet di bawah daun.',
   mine: 'Tempatmu dikais! Pindah!',
   stale: 'Kelamaan di sini. Ayam mulai nyium.',
+  loud: 'Mendaratnya kedengaran ayam!',
   dusk: 'Sebentar lagi magrib. Bertahan!',
   rooster: 'Jago keluar. Dia lebih cepat!',
 };
@@ -111,7 +113,7 @@ export class Ui {
     lobby: this.el('lobby'),
     board: this.el('board'),
   };
-  private readonly shown = { left: -1, ready: -1, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
+  private readonly shown = { left: -1, ready: -1, skill: -1, food: '', taught: false, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
   readonly print: Print;
   /** Jumlah pemain sejak permainan bersama dimulai. */
   crewSize = 0;
@@ -196,7 +198,7 @@ export class Ui {
     line.hidden = !c;
     if (c) {
       const friends = c.score.friends ? `, ${c.score.friends} teman selamat` : '';
-      line.textContent = `Temanmu ${lasted(c.score.time, c.round.day)}${friends}. Kalahin di ${AT[c.round.place]} yang sama!`;
+      line.textContent = `Temanmu${c.food ? ` si ${NAMES[c.food]}` : ''} ${lasted(c.score.time, c.round.day)}${friends}. Kalahin di ${AT[c.round.place]} yang sama!`;
     }
     this.el('play').textContent = c ? 'Terima tantangan' : 'Main';
     this.el('plain').hidden = !c;
@@ -262,6 +264,24 @@ export class Ui {
       s.ready = ready;
       this.el('jump').style.setProperty('--ready', `${(ready / 12) * 100}%`);
     }
+    const { food } = sim.player;
+    if (s.food !== food) {
+      s.food = food;
+      this.el('skill').querySelector('path')!.setAttribute('d', SKILL_CARDS[food].icon);
+      this.el('skill').setAttribute('aria-label', `Skill ${SKILL_CARDS[food].name}`);
+    }
+    const charge = Math.floor(skillReady(sim.player, sim.tick) * 40);
+    if (s.skill !== charge) {
+      s.skill = charge;
+      this.el('skill').style.setProperty('--ready', `${(charge / 40) * 100}%`);
+      this.el('skill').classList.toggle('full', charge === 40);
+    }
+    // Sekali saja, setelah petunjuk ngumpet lewat.
+    if (!s.taught && sim.time > 7 && charge === 40 && sim.danger !== 'chase') {
+      s.taught = true;
+      const { name, about } = SKILL_CARDS[food];
+      this.say(`${this.stage.classList.contains('touch') ? 'Tombol bergambar' : 'Tombol Q'}: ${name}, ${about}.`, sim.time + 4);
+    }
     const { danger } = sim;
     if (s.gaze !== danger) {
       s.gaze = danger;
@@ -290,6 +310,11 @@ export class Ui {
       if (!sim.shared || e.hen.prey === sim.me) this.utter('chased');
     }
     else if (e.type === 'hurt') this.utter(sim.lives === 1 ? 'last' : 'hurt');
+    else if (e.type === 'skill') {
+      this.shown.taught = true;
+      this.utter('skill');
+    } else if (e.type === 'block') this.utter('block');
+    else if (e.type === 'land' && e.heard) this.say(TEXT.loud, now + 1.6);
     else if (e.type === 'join') this.utter('join', e.friend.name);
     else if (e.type === 'lost') this.say(this.line('gone', { nama: e.friend.name }), now + 2.5);
     else if (e.type === 'call') this.utter(e.heard ? 'heard' : sim.shared ? 'shout' : 'call');

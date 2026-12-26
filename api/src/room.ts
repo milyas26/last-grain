@@ -4,7 +4,7 @@ import { Match } from '@ayam/game/match';
 import { dayOf, eatenSince, eventsOf, snapOf } from '@ayam/game/mirror';
 import type { PlaceChoice } from '@ayam/game/places';
 import type { Action } from '@ayam/game/player';
-import { CALL_BIT, JUMP_BIT, NET, type FoodName, type Press, type Refusal, type RoomPhase, type ServerMessage } from '@ayam/game/protocol';
+import { CALL_BIT, JUMP_BIT, NET, SKILL_BIT, type FoodName, type Press, type Refusal, type RoomPhase, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
 
 /** Sambungan ke satu HP. */
@@ -123,7 +123,7 @@ export class Room {
     const ready = this.members.filter((m) => m.peer);
     if (ready.length < NET.minPlayers) return 'kurang-orang';
     this.crew = new Map(ready.map((m) => [m.id, { name: m.name, food: m.food }]));
-    this.match = new Match(randomInt(2 ** 32), [...this.crew.keys()], this.place);
+    this.match = new Match(randomInt(2 ** 32), [...this.crew.keys()], this.place, new Map(ready.map((m) => [m.id, m.food])));
     this.announce();
     return null;
   }
@@ -179,7 +179,7 @@ export class Room {
     const m = this.members.find((o) => o.id === id);
     if (!m) return { x: 0, y: 0, jump: false };
     const next = m.queue.shift();
-    // Kabar telat: teruskan arah terakhir, tanpa mengulang tombol lompat atau suara. Terlalu lama, butirnya berhenti.
+    // Kabar telat: teruskan arah terakhir, tanpa mengulang tombol lompat, suara, atau skill. Terlalu lama, butirnya berhenti.
     m.silent = next ? 0 : m.silent + 1;
     if (m.silent > SILENT) m.last = [0, 0, 0];
     const [x, y, buttons] = next?.press ?? [m.last[0], m.last[1], 0];
@@ -187,7 +187,7 @@ export class Room {
       m.ack = next.seq;
       m.last = next.press;
     }
-    return { x, y, jump: !!(buttons & JUMP_BIT), call: !!(buttons & CALL_BIT) };
+    return { x, y, jump: !!(buttons & JUMP_BIT), call: !!(buttons & CALL_BIT), skill: !!(buttons & SKILL_BIT) };
   }
 
   private dawn(sim: Simulation): void {

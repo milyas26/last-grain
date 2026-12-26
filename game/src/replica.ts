@@ -1,7 +1,7 @@
 import { HZ } from './config.ts';
 import { openDay, putEaten, putEvents, putSnap, type DayState, type Snap, type WireEvent } from './mirror.ts';
 import { createPlayer, stepPlayer, type Action, type Player } from './player.ts';
-import { CALL_BIT, JUMP_BIT, type Press } from './protocol.ts';
+import { CALL_BIT, JUMP_BIT, SKILL_BIT, type Press } from './protocol.ts';
 import type { Simulation } from './simulation.ts';
 import type { Survivor } from './survivor.ts';
 
@@ -77,8 +77,8 @@ export class Replica {
   }
 
   events(e: readonly WireEvent[], eaten: readonly number[]): void {
-    // Lompatan dan tempat ngumpet sendiri sudah terasa saat tombolnya ditekan.
-    const news = e.filter((o) => !(o.who === this.you && (o.type === 'jump' || o.type === 'hide')));
+    // Lompatan, skill, dan tempat ngumpet sendiri sudah terasa saat tombolnya ditekan.
+    const news = e.filter((o) => !(o.who === this.you && (o.type === 'jump' || o.type === 'skill' || o.type === 'hide')));
     this.after((sim) => {
       putEaten(sim, eaten);
       putEvents(sim, news);
@@ -128,11 +128,12 @@ export class Replica {
   private drive(raw: Action): void {
     const { sim, me } = this;
     if (!sim || !me?.alive || sim.result || this.pending.length >= STALLED) return;
-    const action: Action = { x: round(raw.x), y: round(raw.y), jump: raw.jump, call: raw.call };
+    const action: Action = { x: round(raw.x), y: round(raw.y), jump: raw.jump, call: raw.call, skill: raw.skill };
     this.seq++;
     this.pending.push({ seq: this.seq, action });
-    this.outbox.push([action.x, action.y, (action.jump ? JUMP_BIT : 0) | (action.call ? CALL_BIT : 0)]);
+    this.outbox.push([action.x, action.y, (action.jump ? JUMP_BIT : 0) | (action.call ? CALL_BIT : 0) | (action.skill ? SKILL_BIT : 0)]);
     if (stepPlayer(sim.place.solids, this.own, action, this.seq)) sim.events.push({ type: 'jump', who: me });
+    if (this.own.skillTick === this.seq) sim.events.push({ type: 'skill', who: me });
   }
 
   /** Mulai dari posisi menurut server, lalu ulangi tombol yang belum sampai di sana. */
@@ -140,10 +141,11 @@ export class Replica {
     const mine = s.p.find((p) => p[0] === this.you);
     if (!mine) return;
     const [, x, y, vx, vy, jumpTick, bufferUntil, flungUntil] = mine;
+    const [skillTick, skillUntil, dir] = mine.slice(13) as [number, number, number];
     const before = { x: this.own.x + this.shift.x, y: this.own.y + this.shift.y };
     // Waktu butir sendiri dihitung dalam nomor tombol, bukan tick server.
     const d = ack - (s.k - 1);
-    this.own = { x, y, prevX: x, prevY: y, vx, vy, jumpTick: jumpTick + d, bufferUntil: bufferUntil + d, flungUntil: flungUntil + d };
+    this.own = { ...this.own, x, y, prevX: x, prevY: y, vx, vy, dir, jumpTick: jumpTick + d, bufferUntil: bufferUntil + d, flungUntil: flungUntil + d, skillTick: skillTick + d, skillUntil: skillUntil + d };
     this.pending = this.pending.filter((p) => p.seq > ack);
     for (const p of this.pending) stepPlayer(this.sim!.place.solids, this.own, p.action, p.seq);
     this.shift = { x: before.x - this.own.x, y: before.y - this.own.y };
@@ -225,6 +227,8 @@ export class Replica {
       jumpTick: own.jumpTick + d,
       flungUntil: own.flungUntil + d,
       bufferUntil: own.bufferUntil + d,
+      skillTick: own.skillTick + d,
+      skillUntil: own.skillUntil + d,
     });
     if (Math.hypot(last.x - me.body.x, last.y - me.body.y) > LEAP) Object.assign(me.body, { prevX: me.body.x, prevY: me.body.y });
     const cover = sim.covers.at(me.body.x, me.body.y, this.tick);

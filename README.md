@@ -125,7 +125,24 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/confi
 
 ## Karakter
 
-Daftarnya `FOODS` di `game/src/protocol.ts`, bentuk badannya di `app/src/view/models.ts`, dan namanya di `app/src/view/picker.ts`. Semua karakter seukuran dan bergerak sama. Di ruang tunggu, pergantian dikirim lewat pesan `wear`. Karakter baru perlu server dan situs ditayangkan bersama, server lebih dulu.
+Daftarnya `FOODS` di `game/src/protocol.ts`, bentuk badannya di `app/src/view/models.ts`, dan namanya di `app/src/view/picker.ts`. Semua karakter seukuran dan bergerak sama, bedanya di skill. Di ruang tunggu, pergantian dikirim lewat pesan `wear`. Karakter baru perlu server dan situs ditayangkan bersama, server lebih dulu.
+
+### Skill
+
+Tiap karakter punya satu skill, dipakai lewat tombol bergambar atau Q, lalu terisi lagi. Angkanya di `game/src/skills.ts`, nama dan gambarnya di `app/src/view/skills.ts`.
+
+| Karakter | Skill | Efek | Isi ulang |
+|---|---|---|---|
+| Beras | Butir Biasa | Tidak dikenali ayam 5 detik, batal kalau bergerak | 16 dtk |
+| Roti | Tebar Remah | Umpan 8 detik untuk ayam yang tidak sedang mengejar | 15 dtk |
+| Jagung | Gelinding | Meluncur 1 detik, susah belok | 15 dtk |
+| Kacang | Kulit Keras | Menahan satu patukan dalam 2 detik | 25 dtk |
+| Kuaci | Tinggal Kulit | Satu ayam mengejar kulitnya, larinya lebih kencang 1,5 detik | 20 dtk |
+| Popcorn | Meletup | Terbang 0,9 detik di atas jangkauan paruh, mendaratnya mengundang ayam | 16 dtk |
+| Cabai | Kepedesan | Ayam pertama yang dekat dalam 1,2 detik kabur | 30 dtk |
+| Ulat | Nyusup | Di dalam tanah 2 detik, jalannya pelan | 25 dtk |
+
+Gerakan skill dihitung di `stepPlayer`, jadi HP dan server menghitung hal yang sama. Akibatnya ke ayam hanya dihitung server (`perform` di `simulation.ts`). Tautan tantangan menyebut karakter penantang dengan satu huruf di ujungnya, dan tautan lama tetap terbaca. Perubahan skill perlu server ditayangkan lebih dulu, baru situsnya.
 
 ## Tempat
 

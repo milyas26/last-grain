@@ -175,8 +175,43 @@ function crown(): THREE.Group {
   return g;
 }
 
+const dirtMat = std(0x8a6038, 1);
+const heatMat = new THREE.MeshBasicMaterial({ color: 0xf0522b, transparent: true, opacity: 0.38, depthWrite: false });
+const huskMat = std(0xffffff, 0.8, { vertexColors: true });
+
+/** Umpan di tanah: seonggok remah roti, atau kulit kuaci kosong. */
+export function decoyModel(kind: 'crumbs' | 'husk'): THREE.Group {
+  const g = new THREE.Group();
+  const n = kind === 'husk' ? 2 : 6;
+  for (let i = 0; i < n; i++) {
+    const m = mesh(bodies[kind === 'husk' ? 'seed' : 'bread'].geo, huskMat);
+    const a = i * 2.4;
+    if (kind === 'husk') {
+      // Dua belahan kulit yang terbuka.
+      m.scale.set(GRAIN.x * 1.15, GRAIN.y * 1.1, 0.028);
+      m.position.set(i ? 0.07 : -0.07, 0.07, 0);
+      m.rotation.set(-1.1, i ? 0.5 : -0.5, i ? -0.25 : 0.25);
+    } else {
+      m.scale.setScalar(0.06 + (i % 3) * 0.018);
+      m.position.set(Math.cos(a) * 0.05 * i, 0.06, Math.sin(a) * 0.05 * i);
+      m.rotation.set(a, a * 2, 0);
+    }
+    g.add(m);
+  }
+  return g;
+}
+
 export class Buddy {
   readonly root = new THREE.Group();
+  /** Karakter yang skillnya sedang berjalan. */
+  trick: Food | null = null;
+  /** 0 di atas tanah, 1 di dalam tanah. */
+  private sunk = 0;
+  private hard = 0;
+  private heat = 0;
+  private readonly model = new THREE.Group();
+  private mound: THREE.Mesh | null = null;
+  private cloud: THREE.Group | null = null;
   mood: Mood = 'calm';
   /** Jangan berkedip, untuk difoto. */
   awake = false;
@@ -205,7 +240,7 @@ export class Buddy {
   private readonly m = new THREE.Matrix4();
 
   constructor(hero: boolean, food: Food) {
-    const model = new THREE.Group();
+    const { model } = this;
     model.scale.setScalar(BUILD);
     const size = GRAIN.clone().divideScalar(BUILD);
     this.skin = mesh(bodies.rice.geo, std(0xffffff, 0.45, { vertexColors: true }));
@@ -325,6 +360,8 @@ export class Buddy {
     this.tumble.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
     this.tumble.position.y = this.ground + this.x.length() * sy + lift + hop;
 
+    this.perform(dt, clock);
+
     const panic = this.mood === 'panic';
     const hide = this.mood === 'hide';
     const blink = !this.awake && (clock + this.phase) % 3.4 < 0.11 ? 0.1 : 1;
@@ -340,6 +377,36 @@ export class Buddy {
     this.fold += ((hide ? 1 : 0) - this.fold) * (1 - Math.exp(-dt * 14));
     if (this.sprout) this.sprout.scale.set(1 + this.fold * 0.3, 1 - this.fold * 0.75, 1);
     if (this.sprout) this.sprout.rotation.z = Math.sin(clock * 5) * 0.12 + Math.sin(clock * 17) * 0.05 * Math.min(1, speed);
+  }
+
+  private perform(dt: number, clock: number): void {
+    const ease = 1 - Math.exp(-dt * 16);
+    this.sunk += (Number(this.trick === 'worm') - this.sunk) * ease;
+    this.hard += (Number(this.trick === 'peanut') - this.hard) * ease;
+    this.heat += (Number(this.trick === 'chili') - this.heat) * ease;
+    // Beras jadi butir polos, dan kacang menarik wajahnya ke dalam kulit.
+    this.face.visible = this.trick !== 'rice' && this.hard < 0.4;
+    this.model.scale.setScalar(BUILD * (1 + this.hard * 0.45));
+    this.tumble.position.y += this.hard * 0.04 - this.sunk * 0.42;
+    this.tumble.visible = this.sunk < 0.9;
+    if (this.sunk > 0.02 && !this.mound) this.root.add((this.mound = mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dirtMat)));
+    if (this.mound) {
+      this.mound.visible = this.sunk > 0.02;
+      this.mound.scale.set(0.26 * this.sunk, (0.13 + Math.sin(clock * 24) * 0.012) * this.sunk, 0.26 * this.sunk);
+    }
+    if (this.heat > 0.02 && !this.cloud) {
+      this.cloud = new THREE.Group();
+      for (let i = 0; i < 9; i++) this.cloud.add(mesh(ball, heatMat, 0, 0, 0, false));
+      this.root.add(this.cloud);
+    }
+    if (!this.cloud) return;
+    this.cloud.visible = this.heat > 0.02;
+    this.cloud.children.forEach((o, i) => {
+      const a = i * 0.7 + clock * 1.8;
+      const out = (0.45 + (i % 3) * 0.35) * this.heat;
+      o.position.set(Math.cos(a) * out, 0.25 + ((clock * 1.3 + i * 0.37) % 1) * 0.6, Math.sin(a) * out);
+      o.scale.setScalar((0.15 + (i % 2) * 0.08) * this.heat);
+    });
   }
 
   /** Tinggi pusat badan relatif ke root. */

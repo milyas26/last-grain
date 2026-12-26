@@ -83,8 +83,25 @@ Server diukur 42 detik di laptop, tiap ruangan berisi 10 bot yang tersambung lew
 
 Belum diukur di VPS dan lewat jaringan HP.
 
+Skill diukur dengan bot ngumpet yang memakai skillnya pada saat yang masuk akal. Menang dari 150 seed di hari 1 sampai 5 (halaman belakang):
+
+| Karakter | Reaksi 0,4 detik | Reaksi 0,55 detik | Jumlah dari 1500 |
+|---|---|---|---|
+| Tanpa skill | 136 112 68 37 29 | 139 103 64 22 3 | 713 |
+| Popcorn | 138 117 73 43 23 | 132 108 52 31 7 | 724 |
+| Beras | 141 119 93 55 28 | 131 103 53 13 6 | 742 |
+| Roti | 144 123 74 42 23 | 138 98 57 35 10 | 744 |
+| Jagung | 139 120 80 51 34 | 143 115 76 29 13 | 800 |
+| Kuaci | 143 118 71 51 28 | 147 127 76 45 8 | 814 |
+| Kacang | 146 130 94 61 46 | 141 111 71 28 5 | 833 |
+| Cabai | 150 128 93 60 29 | 148 122 80 45 10 | 865 |
+| Ulat | 143 126 96 65 33 | 143 128 88 49 17 | 888 |
+
+Ronde bersama dengan skill, nilai tengah 15 permainan: 2,3 menit untuk 2 pemain, 3,9 menit untuk 4, dan 5,5 menit untuk 10. Tanpa skill: 2,1, 3,6, dan 5,1 menit.
+
 ## Masih terbuka
 
+- Skill baru dimainkan bot dan dicoba di emulasi layar HP. Seru dan adilnya di tangan orang, juga bunyinya, belum dinilai.
 - Empat tempat dicek di browser laptop dan emulasi layar HP. Kelancarannya di HP asli belum diukur.
 - Menu bagikan bawaan HP dan pratinjau tautan di WhatsApp. Berkas dan tag pratinjaunya sudah benar di situs, tapi belum dicoba di aplikasinya.
 - Playtest orang: apakah tegang, adil, dan jelas tanpa dijelaskan.

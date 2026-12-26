@@ -4,14 +4,16 @@ import { COVER, CREW, CRUMBS, HEN, HZ, PLAYER, YARD } from '@ayam/game/config';
 import type { Food } from '@ayam/game/friends';
 import type { Hen } from '@ayam/game/hens';
 import type { PlaceName } from '@ayam/game/places';
-import { jumpAge, jumpHeight } from '@ayam/game/player';
+import { jumpAge, jumpHeight, leapHeight, skillOn } from '@ayam/game/player';
 import { createRng } from '@ayam/game/rng';
+import { SKILL } from '@ayam/game/skills';
+import type { Survivor } from '@ayam/game/survivor';
 import type { SimEvent, Simulation } from '@ayam/game/simulation';
 import { DANCE_BEAT, FEAST_BEAT } from '../platform/tunes';
 import { BITE, Chicken, type HenPose } from './chicken';
 import { dance } from './dance';
 import { CHAMPION, Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
-import { Buddy, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout } from './models';
+import { Buddy, decoyModel, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout } from './models';
 import { SCENERY } from './places';
 import type { Live } from './places/decor';
 import { bake } from './places/bake';
@@ -78,6 +80,8 @@ export class View {
   private food: Food = 'rice';
   /** Karakter yang sedang dipakai butir utama. */
   worn: Food = 'rice';
+  /** Umpan dari skill, menurut id. */
+  private readonly decoys = new Map<number, THREE.Group>();
   private readonly covers: THREE.Group[] = [];
   private readonly coverFade: number[] = [];
   private readonly hens: HenView[] = [];
@@ -250,6 +254,12 @@ export class View {
   }
 
   event(e: SimEvent, sim: Simulation): void {
+    if (e.type === 'skill' || e.type === 'block' || e.type === 'land') {
+      const { x, y } = e.who.body;
+      (e.who === sim.me ? this.hero : this.crew.get(e.who.id))?.poke(e.type === 'skill' ? 4 : -5);
+      this.burst(x, y, e.type === 'skill' ? 8 : 12, 2);
+      return;
+    }
     if ('who' in e && e.who !== sim.me) {
       const mate = this.crew.get(e.who.id);
       if (e.type === 'jump') mate?.poke(3.4);
@@ -329,6 +339,7 @@ export class View {
     this.drawFriends(sim, alpha, dt, clock, since, won);
     this.drawCrew(sim, alpha, dt, clock, since, won);
     this.moveCamera(sim, dt, clock, since, menu);
+    this.drawDecoys(sim, alpha);
     this.drawCovers(sim, alpha, dt, clock, menu);
     this.drawCrumbs(sim);
     this.drawBits(dt);
@@ -450,12 +461,41 @@ export class View {
     }
   }
 
+  private drawDecoys(sim: Simulation, alpha: number): void {
+    for (const [id, o] of this.decoys) {
+      if (sim.decoys.some((d) => d.id === id)) continue;
+      this.scene.remove(o);
+      this.decoys.delete(id);
+    }
+    for (const d of sim.decoys) {
+      let o = this.decoys.get(d.id);
+      if (!o) {
+        o = decoyModel(d.kind);
+        this.decoys.set(d.id, o);
+        this.scene.add(o);
+      }
+      const fly = clamp01((d.landAt - (sim.tick - 1 + alpha)) / SKILL.tossTime);
+      o.position.set(lerp(d.x, d.fromX, fly), 4 * 1.4 * fly * (1 - fly), lerp(d.y, d.fromY, fly));
+      o.rotation.set(fly * 9, d.id, 0);
+      o.scale.setScalar(clamp((d.until - sim.tick) / 20, 0.01, 1));
+    }
+  }
+
+  /** Perubahan rupa dan debu selama skill berjalan. Mengembalikan tinggi letupannya. */
+  private trick(b: Buddy, who: Survivor, sim: Simulation, alpha: number, dt: number): number {
+    const on = sim.result ? null : skillOn(who.body, sim.tick);
+    b.trick = on;
+    if ((on === 'corn' || on === 'worm') && Math.random() < dt * 14) this.burst(who.body.x, who.body.y, 1, 1.2);
+    return on === 'popcorn' ? leapHeight(who.body, sim.tick - 1 + alpha) : 0;
+  }
+
   private drawHero(sim: Simulation, alpha: number, dt: number, clock: number, since: number, menu: boolean, lost: boolean, won: boolean): void {
     const p = sim.player;
     const h = this.hero;
     h.crowned = this.champion && won && since > WON.party;
     this.dressHero((sim.shared ? this.cast.get(sim.me.id)?.food : null) ?? this.food);
     let lift = sim.result ? 0 : jumpHeight(jumpAge(p, sim.tick - 1 + alpha), sim.tick < p.flungUntil + 4 ? 1.7 : 1);
+    lift = Math.max(lift, this.trick(h, sim.me, sim, alpha, dt));
     if (won && since > WON.party) lift = this.leap(since - WON.party);
     if (this.wasLift > 0.01 && lift <= 0.01) h.poke(-4.5);
     this.wasLift = lift;
@@ -575,6 +615,7 @@ export class View {
       b.root.visible = w.alive;
       if (!w.alive) continue;
       let lift = jumpHeight(jumpAge(p, sim.tick - 1 + alpha), sim.tick < p.flungUntil + 4 ? 1.7 : 1);
+      lift = Math.max(lift, this.trick(b, w, sim, alpha, dt));
       const go = sim.result ? 0 : 1;
       if (won) {
         this.seat(++row, alive, since, b.root.position);
@@ -627,6 +668,11 @@ export class View {
         p.head.set(Math.sin(clock * 3) * 0.2, 1.9, 1.75);
         p.down = 0.9;
         p.kick = true;
+      } else if (h.state === 'flee') {
+        // Kepedasan: kepala menggeleng dengan paruh menganga.
+        p.head.set(Math.sin(clock * 21) * 0.45, 3.5, 1.7);
+        p.gape = 0.8;
+        p.snap = 16;
       } else if (h.state === 'chase') p.head.set(0, 3.1, 2);
       else if (h.state === 'aim' || h.state === 'strike' || (h.state === 'recover' && e < 14)) {
         const dx = h.tx - x;

@@ -1,5 +1,6 @@
 import { HEN } from '../src/config.ts';
 import type { Action } from '../src/player.ts';
+import { skillReady } from '../src/player.ts';
 import type { SimEvent, Simulation } from '../src/simulation.ts';
 import type { Survivor } from '../src/survivor.ts';
 
@@ -38,6 +39,29 @@ export function hider(s: Simulation, me = s.me): Action {
   return toward(s, best.x, best.y, p);
 }
 
+/** Seperti `hider`, ditambah skill pada saat yang masuk akal untuk karakternya. */
+export function skilled(s: Simulation, me = s.me): Action {
+  const p = me.body;
+  if (s.tick < p.skillUntil && p.food === 'rice') return IDLE;
+  const go = hider(s, me);
+  if (skillReady(p, s.tick) < 1 || me.mercy(s.tick)) return go;
+  const far = (h: { x: number; y: number }) => Math.hypot(h.x - p.x, h.y - p.y);
+  const hunters = s.hens.list.filter((h) => h.prey === me && h.alert >= 1);
+  const near = Math.min(99, ...hunters.map(far));
+  const aimed = hunters.some((h) => (h.state === 'aim' || h.state === 'strike') && Math.hypot(h.tx - p.x, h.ty - p.y) < 1.2);
+  const use = {
+    rice: near < 99 && near > 2.6 && !aimed,
+    bread: !me.cover && !hunters.length && s.hens.list.some((h) => h.state === 'walk' && far(h) < 6),
+    corn: near < 3.4,
+    peanut: aimed,
+    seed: near < 6,
+    popcorn: near < 3,
+    chili: near < 3.4,
+    worm: aimed || near < 2.6,
+  }[p.food];
+  return use ? { ...go, skill: true } : go;
+}
+
 /** Pemain gegabah: keliling terus tanpa ngumpet. */
 export function roamer(s: Simulation): Action {
   const th = Math.floor(s.tick / 90) * 2.1;
@@ -55,10 +79,10 @@ export function run(s: Simulation, act: (s: Simulation) => Action, until: (s: Si
 }
 
 /** Seperti `hider`, tapi bereaksi terlambat seperti orang. */
-export function late(delay: number): (s: Simulation, me?: Survivor) => Action {
+export function late(delay: number, bot = hider): (s: Simulation, me?: Survivor) => Action {
   const queue: Action[] = [];
   return (s, me) => {
-    queue.push(hider(s, me));
+    queue.push(bot(s, me));
     return queue.length > delay ? queue.shift()! : IDLE;
   };
 }
