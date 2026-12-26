@@ -182,6 +182,8 @@ function crown(): THREE.Group {
 export class Buddy {
   readonly root = new THREE.Group();
   mood: Mood = 'calm';
+  /** Jangan berkedip, untuk difoto. */
+  awake = false;
   waving = 0;
   private readonly tumble = new THREE.Group();
   private readonly face = new THREE.Group();
@@ -325,7 +327,7 @@ export class Buddy {
 
     const panic = this.mood === 'panic';
     const hide = this.mood === 'hide';
-    const blink = (clock + this.phase) % 3.4 < 0.11 ? 0.1 : 1;
+    const blink = !this.awake && (clock + this.phase) % 3.4 < 0.11 ? 0.1 : 1;
     for (const e of this.eyes) e.scale.set(panic ? 1.3 : 1.05, hide ? 0.09 : this.mood === 'happy' ? 0.3 : blink * (panic ? 1.35 : 1.05), 1);
     this.brows.forEach((b, i) => {
       b.position.y = panic ? 0.155 : 0.135;

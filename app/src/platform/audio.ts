@@ -208,6 +208,15 @@ export class Sfx {
     this.hiss(2600, 700, 0.09, 0.8, 0.8);
   }
 
+  /** Cekrek kamera: rana membuka, menutup, lalu filmnya diputar. */
+  shutter(): void {
+    this.hiss(5200, 2600, 0.045, 1.5, 0.7);
+    this.tone('square', 1500, 420, 0.03, 0.3);
+    this.hiss(3400, 1500, 0.06, 1.7, 0.7, 0.1);
+    this.tone('square', 900, 240, 0.04, 0.35, 0.1);
+    for (let i = 0; i < 5; i++) this.hiss(2600 + i * 180, 1900, 0.022, 0.7, 1.4, 0.2 + i * 0.034);
+  }
+
   burp(): void {
     this.tone('sawtooth', 128, 74, 0.34, 0.22);
     this.tone('square', 92, 62, 0.34, 0.12, 0.02);

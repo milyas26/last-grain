@@ -1,7 +1,8 @@
 import { compare, dailyNumber, dailyRound, fullOf, toScore, type Challenge, type Round } from '@ayam/game/challenge';
 import { PLAYER, roundOf } from '@ayam/game/config';
+import { drawCard, type Facts } from './card';
 import { line, type Moment } from './lines';
-import { Picker } from './picker';
+import { NAMES, Picker } from './picker';
 import { FRIENDS, type Food } from '@ayam/game/friends';
 import { jumpReady } from '@ayam/game/player';
 import type { Danger, Result, SimEvent, Simulation } from '@ayam/game/simulation';
@@ -107,6 +108,9 @@ export class Ui {
     board: this.el('board'),
   };
   private readonly shown = { left: -1, ready: -1, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
+  /** Kartu hasil siap bagikan. Null sampai gambarnya jadi. */
+  card: File | null = null;
+  private facts: Facts | null = null;
   /** Jumlah pemain sejak permainan bersama dimulai. */
   crewSize = 0;
   private dared = false;
@@ -216,11 +220,41 @@ export class Ui {
     (this.el('guide') as HTMLDialogElement).showModal();
   }
 
+  /** Sisa detik sebelum hari berikutnya dimulai sendiri. `null` kalau tidak ada. */
+  countdown(left: number | null): void {
+    const text = left === null ? '' : seconds(Math.max(1, Math.ceil(left)));
+    const el = this.el('again-left');
+    if (el.textContent === text) return;
+    el.hidden = !text;
+    el.textContent = text;
+  }
+
+  /** Susun kartu hasil dari foto adegannya, untuk layar dan untuk dibagikan. */
+  picture(photo: HTMLCanvasElement): void {
+    const { facts } = this;
+    if (!facts) return;
+    drawCard(photo, facts).toBlob((blob) => {
+      if (!blob || facts !== this.facts) return;
+      this.card = new File([blob], `awas-ayam-${facts.seconds}-detik.png`, { type: 'image/png' });
+      const img = this.el('card') as HTMLImageElement;
+      URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(blob);
+    }, 'image/png');
+  }
+
+  /** Keluarkan kartunya begitu gambarnya siap. True sekali saja, saat kartunya baru muncul. */
+  develop(): boolean {
+    const { classList } = this.el('result');
+    if (!this.card || classList.contains('snapped') || !(this.el('card') as HTMLImageElement).complete) return false;
+    classList.add('snapped');
+    return true;
+  }
+
   shared(outcome: Shared, text: string): void {
     if (outcome === 'failed') prompt('Salin teks ini:', text);
-    if (outcome !== 'copied') return;
-    this.el('share').textContent = 'Tersalin, tinggal tempel';
-    this.el('share-status').textContent = 'Hasil tersalin ke papan klip.';
+    if (outcome !== 'copied' && outcome !== 'saved') return;
+    this.el('share').textContent = outcome === 'saved' ? 'Kartu tersimpan' : 'Teks tersalin';
+    this.el('share-status').textContent = outcome === 'saved' ? 'Gambar kartu tersimpan di unduhan. Teks dan tautannya sudah tersalin.' : 'Hasil tersalin ke papan klip.';
   }
 
   startRound(): void {
@@ -292,39 +326,29 @@ export class Ui {
     const versus = this.el('versus');
     versus.hidden = !challenge;
     if (challenge) versus.textContent = versusText(r, challenge.score);
-    this.el('again').textContent = challenge || daily ? 'Coba lagi' : r.won ? `Lanjut hari ${r.day + 1}` : 'Coba lagi';
-    this.el('share').textContent = daily || challenge ? 'Bagikan hasil' : 'Tantang teman';
+    this.el('again-label').textContent = challenge || daily ? 'Coba lagi' : r.won ? `Lanjut hari ${r.day + 1}` : 'Coba lagi';
+    this.el('share').textContent = 'Bagikan kartu';
     this.el('share-status').textContent = '';
-    const trail = this.el('trail');
-    trail.setAttribute('aria-label', `Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}`);
-    trail.replaceChildren(
-      ...r.trail.map((mark) => {
-        const box = document.createElement('i');
-        box.dataset.mark = mark;
-        return box;
-      }),
-    );
     const best = this.store.best(relaxed ? 'relaxed' : 'normal');
-    const today = daily ? this.store.daily(daily) : null;
-    const rows: [string, string][] = [
-      daily ? ['Tantangan', `#${daily}`] : ['Hari', String(r.day)],
-      ...(today ? ([['Terbaik', today.time >= fullOf(r.day) ? 'Selamat' : seconds(today.time / 10)], ['Percobaan', String(today.tries)]] as [string, string][]) : []),
-      ...(daily || challenge ? [] : [[fresh ? 'Rekor baru' : relaxed ? 'Rekor santai' : 'Rekor', best.wins ? `Lolos hari ${best.day}` : seconds(best.time)] as [string, string]]),
-      ['Bertahan', seconds(r.time)],
-      ['Teman ikut', `${r.friends}/${FRIENDS.length}`],
-      ['Ketahuan', `${r.spotted} kali`],
-    ];
-    this.el('stats').replaceChildren(
-      ...rows.map(([label, value]) => {
-        const row = document.createElement('div');
-        const dt = document.createElement('dt');
-        const dd = document.createElement('dd');
-        dt.textContent = label;
-        dd.textContent = value;
-        row.append(dt, dd);
-        return row;
-      }),
-    );
+    const tried = daily ? this.store.daily(daily) : null;
+    const record = fresh ? 'Rekor baru!' : `Rekor ${best.wins ? `lolos hari ${best.day}` : seconds(best.time)}`;
+    this.facts = {
+      title: this.el('result-title').textContent!,
+      cause: this.el('result-cause').textContent!,
+      seconds: Math.floor(r.time),
+      won: r.won,
+      notes: [
+        `${daily ? `Tantangan #${daily}` : `Hari ${r.day}`}${relaxed ? ' santai' : ''}, jadi ${NAMES[this.voice()]}`,
+        `Ketahuan ${r.spotted} kali`,
+        r.friends ? `Bareng ${r.friends} teman` : daily ? `Percobaan ke-${tried?.tries ?? 1}` : challenge ? 'Tantangan teman' : record,
+      ],
+      trail: r.trail,
+    };
+    this.card = null;
+    this.el('card').removeAttribute('src');
+    this.el('result').classList.remove('snapped');
+    const { facts } = this;
+    this.el('card').setAttribute('alt', `Kartu hasil. ${facts.won ? 'Selamat sampai magrib' : 'Bertahan'}, ${facts.seconds} detik. ${facts.notes.join('. ')}. Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}.`);
   }
 
   /** Kata besar di adegan akhir. Teks kosong menghapusnya. */

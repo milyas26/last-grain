@@ -16,22 +16,24 @@ export function shareText(r: Result, round: Round, tries: number, base: string):
   ].join('\n');
 }
 
-export type Shared = 'sent' | 'copied' | 'cancelled' | 'failed';
+export type Shared = 'sent' | 'saved' | 'copied' | 'cancelled' | 'failed';
 
-/** Di HP membuka menu bagikan bawaan. Di laptop menyalin ke papan klip. */
-export async function share(text: string): Promise<Shared> {
+/** Di HP membuka menu bagikan bawaan berisi kartunya. Di laptop kartunya diunduh dan teksnya disalin. */
+export async function share(text: string, card: File | null = null): Promise<Shared> {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try {
-      await navigator.share({ text });
+      await navigator.share(card && navigator.canShare?.({ files: [card] }) ? { files: [card], text } : { text });
       return 'sent';
     } catch (error) {
       if ((error as DOMException).name === 'AbortError') return 'cancelled';
     }
   }
-  try {
-    await navigator.clipboard.writeText(text);
-    return 'copied';
-  } catch {
-    return 'failed';
+  const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+  if (card) {
+    const url = URL.createObjectURL(card);
+    Object.assign(document.createElement('a'), { href: url, download: card.name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return 'saved';
   }
+  return copied ? 'copied' : 'failed';
 }

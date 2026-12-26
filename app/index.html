@@ -125,18 +125,14 @@
 
       <section id="result" class="screen" hidden aria-labelledby="result-title">
         <div class="zone-a">
-          <h2 id="result-title"></h2>
-          <p id="result-cause" class="note"></p>
+          <h2 id="result-title" class="unseen"></h2>
+          <p id="result-cause" class="unseen"></p>
           <p id="versus" class="note" hidden></p>
+          <img id="card" width="1080" height="1350" alt="" />
         </div>
         <div class="zone-b">
-          <button id="again" class="primary">Main lagi</button>
-          <button id="share"></button>
-          <div id="report">
-            <p id="trail" role="img"></p>
-            <p class="key">Hijau ngumpet, oranye dikejar, merah kepatuk</p>
-            <dl id="stats"></dl>
-          </div>
+          <button id="again" class="primary"><span id="again-label">Main lagi</span> <span id="again-left" aria-hidden="true" hidden></span></button>
+          <button id="share">Bagikan kartu</button>
           <button id="home">Ke menu</button>
           <p id="share-status" class="unseen" role="status"></p>
         </div>

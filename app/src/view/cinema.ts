@@ -14,6 +14,9 @@ export const WON = { peek: 2.9, sure: 3.6, party: 4, end: 8 };
 /** Perayaan juara memakai babak pesta yang sama, mulai dari saat dia celingukan. */
 export const CHAMPION = { from: WON.peek, crowned: WON.party + 1.8, end: WON.party + 6, again: 3.4 };
 
+/** Foto di kartu hasil: `pose` detik yang difoto, terjepit di paruh atau di tengah konfeti. Diambil pada detik `at`, saat gambar berpindah sudut, supaya pose fotonya tidak kelihatan di adegannya. */
+export const POSE = { lost: { pose: 1.5, at: LOST.over }, won: { pose: WON.party + 2.3, at: WON.party + 2.3 } };
+
 export const endOf = (won: boolean) => (won ? WON : LOST).end;
 
 export interface Shot {

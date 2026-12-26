@@ -106,6 +106,8 @@ Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat p
 - **Umami:** kunjungan dicatat di `analytics.bikin.site`, dipasang di `app/index.html`. Hanya aktif di `ayam.hubbit.city`, dan kode ruangan di alamat tidak ikut terkirim. Supaya kunjunganmu sendiri tidak dihitung, jalankan `localStorage.setItem('umami.disabled', 1)` di console.
 - **Penghitung ronde sendiri:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
 
+Layar hasil menampilkan satu kartu: foto adegan akhirnya, lama bertahan, jejak ronde, dan alamat ayam.hubbit.city. "Bagikan kartu" membuka menu bagikan HP berisi gambar itu (1080x1350) dan teksnya. Di laptop gambarnya diunduh dan teksnya disalin. Di layar kartunya muncul seperti polaroid miring dengan bunyi cekrek, sedangkan gambar yang dibagikan tetap lurus. Kartunya digambar di `app/src/view/card.ts`, fotonya diambil `View.photo`.
+
 Aturan ronde dan tautan ada di `game/src/challenge.ts`, jejak kotak di `game/src/trail.ts`, teks bagikan di `app/src/platform/share.ts`. Gambar pratinjau tautan ada di `app/public/pratinjau.jpg`.
 
 Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/config.ts`, perilaku ayam di `game/src/hens.ts`, model ayam di `app/src/view/chicken.ts`, model lainnya di `app/src/view/models.ts`. Adegan akhir ronde: kamera dan waktunya di `app/src/view/cinema.ts`, suara dan teksnya di `app/src/platform/score.ts`.
@@ -124,6 +126,10 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/confi
 ## Karakter
 
 Daftarnya `FOODS` di `game/src/protocol.ts`, bentuk badannya di `app/src/view/models.ts`, dan namanya di `app/src/view/picker.ts`. Semua karakter seukuran dan bergerak sama. Di ruang tunggu, pergantian dikirim lewat pesan `wear`. Karakter baru perlu server dan situs ditayangkan bersama, server lebih dulu.
+
+## Lanjut ke hari berikutnya
+
+Di main sendiri, setelah selamat sampai magrib layar hasil menghitung mundur 15 detik lalu hari berikutnya mulai sendiri. Tombolnya bisa ditekan kalau tidak mau menunggu. Hitungannya berhenti selama membagikan hasil atau membuka jendela lain. Tantangan harian dan kiriman teman tidak punya hari berikutnya, jadi tidak dihitung mundur.
 
 ## Kalimat acak
 

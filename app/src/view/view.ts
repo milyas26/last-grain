@@ -90,6 +90,9 @@ export class View {
   /** Kamera mundur dan mendongak saat ayam berbahaya mendekat, 0 sampai 1. */
   private lift = 0;
   private lowQuality = false;
+  private blind = false;
+  /** Sedang difoto untuk kartu hasil. */
+  private posing = false;
   private readonly eye = new THREE.Vector3(0, 2, 8);
   private readonly look = new THREE.Vector3();
   private readonly m = new THREE.Matrix4();
@@ -322,7 +325,27 @@ export class View {
     this.drawBits(dt);
     this.drawStar(dt, clock, menu);
     this.drawSky(menu ? 0 : sim.time / sim.round, since, lost, won);
-    this.gl.render(this.scene, this.camera);
+    if (!this.blind) this.gl.render(this.scene, this.camera);
+  }
+
+  /** Foto satu detik dari adegan akhir. Harus disusul `draw` di frame yang sama, karena kanvasnya dipinjam. */
+  photo(sim: Simulation, since: number, w: number, h: number): HTMLCanvasElement {
+    this.gl.setPixelRatio(1);
+    this.gl.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    // Detik saat ayamnya tidak berkedip.
+    const clock = 1.9;
+    this.posing = this.blind = this.hero.awake = true;
+    // Posenya disusulkan dulu tanpa menggambar.
+    for (let i = 0; i < 15; i++) this.draw(sim, 1, 0.1, clock, since, false);
+    this.blind = false;
+    this.draw(sim, 1, 0, clock, since, false);
+    this.posing = this.hero.awake = false;
+    const copy = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    copy.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    this.resize();
+    return copy;
   }
 
   private project(v: THREE.Vector3): ScreenPoint {
@@ -411,6 +434,7 @@ export class View {
     const danger = menu ? 'open' : sim.danger;
     const glad = won && (since < WON.peek || since > WON.sure);
     h.mood = lost || danger === 'chase' || danger === 'suspect' ? 'panic' : glad ? 'happy' : danger === 'hidden' ? 'hide' : 'calm';
+    if (this.posing && won) h.mood = 'calm';
     if (menu && clock % 4 < dt) h.waving = 1.4;
     if (won && since > WON.party && h.waving < 0.2) h.waving = 1.4;
     // Meronta selama terjepit paruh, lalu jungkir balik di udara.
@@ -594,6 +618,8 @@ export class View {
         if (sim.result?.hen === h) {
           ({ x, z, dir } = this.loss);
           this.devour(since, p);
+          // Kepalanya tegak dan serong, supaya matanya kelihatan di foto.
+          if (this.posing) Object.assign(p, { down: 0.35, look: 0.8 * this.loss.side });
           bird.lump = since > LOST.snap && since < LOST.swallowed ? 1.05 - ((since - LOST.snap) / (LOST.swallowed - LOST.snap)) * 1.1 : 9;
         } else {
           p.head.set(0, 4.1, 1.35);
@@ -796,10 +822,15 @@ export class View {
     const { shot } = this;
     if (this.loss) {
       lossShot(since, this.loss, this.bite, this.heroAt, this.thrown, this.leftover.position, narrow, shot);
+      if (this.posing) shot.look.y += 0.07;
       this.focus.set(this.loss.x, 0, this.loss.z);
     } else {
       // Juara cuma sendirian, jadi kameranya boleh lebih dekat.
       winShot(since, this.stage!, this.wasLift, narrow && !this.champion, shot);
+      if (this.posing) {
+        shot.eye.lerp(shot.look, 0.42);
+        shot.look.y -= 0.02;
+      }
       if (this.aside && this.camera.aspect > 1) shot.look.x += 0.34;
       if (since < WON.peek) this.focus.set(SUNSET.x - 1.5, 0, SUNSET.z - 0.5);
       else this.focus.set(this.stage!.x, 0, this.stage!.z);

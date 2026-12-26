@@ -12,7 +12,8 @@ import { Input } from './platform/input';
 import { share, shareText } from './platform/share';
 import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
-import { endOf, LOST } from './view/cinema';
+import { PHOTO } from './view/card';
+import { endOf, LOST, POSE } from './view/cinema';
 import { portraits } from './view/portraits';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
@@ -61,6 +62,14 @@ let alpha = 1;
 let since = 0;
 let skipped = 0;
 let frozen = false;
+/** Kartu hasil ronde ini sudah difoto. */
+let pictured = false;
+/** Hitung mundur di layar hasil sebelum hari berikutnya dimulai sendiri. */
+const REST = 15;
+let rest = 0;
+/** Lembar bagikan terbuka atau jendela lain sedang di depan: hitung mundur menunggu. */
+let sharing = false;
+let away = false;
 
 const ui = new Ui(stage, store, {
   start: () => begin(challenge?.round ?? ordinary(firstDay())),
@@ -146,9 +155,11 @@ function ordinary(day: number): Round {
   return { daily: null, seed, day, relaxed: store.settings.relaxed };
 }
 
+const advances = (): boolean => !!sim.result?.won && !challenge && !round.daily;
+
 /** Tantangan diulang di halaman yang sama. Ronde biasa dapat halaman baru, dan lanjut hari kalau menang. */
 function again(): void {
-  begin(challenge || round.daily ? round : ordinary(sim.result?.won ? round.day + 1 : round.day));
+  begin(challenge || round.daily ? round : ordinary(advances() ? round.day + 1 : round.day));
 }
 
 function leaveChallenge(): void {
@@ -167,8 +178,9 @@ async function shareResult(): Promise<void> {
   if (!result) return;
   const tries = round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1;
   const text = shareText(result, round, tries, location.origin + location.pathname);
-  const outcome = await share(text);
-  if (outcome === 'sent' || outcome === 'copied') tally.add('bagikan', kind());
+  sharing = true;
+  const outcome = await share(text, ui.card).finally(() => (sharing = false));
+  if (outcome === 'sent' || outcome === 'saved' || outcome === 'copied') tally.add('bagikan', kind());
   ui.shared(outcome, text);
 }
 
@@ -194,6 +206,7 @@ function begin(next: Round): void {
   sfx.unlock();
   sim = newRound();
   since = 0;
+  pictured = false;
   flock.reset();
   view.begin();
   setState('playing');
@@ -222,6 +235,8 @@ function finish(): void {
   score.stop();
   setState('result');
   ui.show('result');
+  rest = REST;
+  ui.countdown(advances() ? rest : null);
 }
 
 /** Suara untuk satu kejadian. Di ronde bersama, hanya pemain yang diikuti kamera yang terdengar. */
@@ -312,9 +327,14 @@ function frame(now: number): void {
     }
   } else if (state === 'ending' || state === 'result') {
     since += dt;
+    if (state === 'result' && ui.develop()) sfx.shutter();
     if (state === 'ending') {
       score.update(since);
       if (since > endOf(sim.result!.won)) finish();
+    } else if (advances() && !sharing && !away && !document.querySelector('dialog[open]')) {
+      rest -= dt;
+      ui.countdown(rest);
+      if (rest <= 0) again();
     }
   }
   if (state === 'paused') {
@@ -323,6 +343,13 @@ function frame(now: number): void {
   } else {
     skipped = 0;
     clock += dt;
+  }
+  if (sim.result && !pictured) {
+    const { pose, at } = POSE[sim.result.won ? 'won' : 'lost'];
+    if (since >= at) {
+      pictured = true;
+      ui.picture(view.photo(sim, pose, PHOTO.w, PHOTO.h));
+    }
   }
   view.draw(sim, alpha, state === 'paused' ? 0 : dt, clock, since, state === 'menu');
   ui.overlay(dt, view.headOnScreen(), state === 'playing' ? view.threat(sim) : null);
@@ -368,7 +395,11 @@ addEventListener('keydown', (e) => {
     again();
   }
 });
-addEventListener('blur', pause);
+addEventListener('blur', () => {
+  away = true;
+  pause();
+});
+for (const type of ['focus', 'pointerdown', 'keydown']) addEventListener(type, () => (away = false));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pause();
