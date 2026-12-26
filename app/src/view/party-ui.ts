@@ -2,6 +2,7 @@ import { PLAYER } from '@ayam/game/config';
 import { NET, type Refusal, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
 import type { Picker } from './picker';
+import type { PlaceSwitch } from './place-switch';
 import type { ScreenPoint } from './view';
 
 export type RoomState = Extract<ServerMessage, { t: 'room' }>;
@@ -40,7 +41,7 @@ export class PartyUi {
   private crewShown = '';
   private restShown = '';
 
-  constructor(private readonly stage: HTMLElement, private readonly picker: Picker, actions: PartyActions) {
+  constructor(private readonly stage: HTMLElement, private readonly picker: Picker, private readonly places: PlaceSwitch, actions: PartyActions) {
     const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
     click('together', actions.open);
     click('create', () => actions.create(this.nick.value));
@@ -108,6 +109,8 @@ export class PartyUi {
   room(r: RoomState, you: number): void {
     const host = r.members.find((m) => m.id === r.host);
     const mine = r.host === you;
+    this.places.choose(r.place);
+    this.places.lock(!mine);
     const ready = r.members.filter((m) => m.on).length >= NET.minPlayers;
     this.el('lobby-title').textContent = r.code;
     this.el('lobby-note').textContent = !ready ? 'Kode ruanganmu. Ajak minimal satu teman.' : mine ? 'Semua sudah siap? Kamu yang mulai.' : `Nunggu ${host?.name} mulai.`;

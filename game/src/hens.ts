@@ -1,4 +1,5 @@
-import { COOP, COVER, DT, HEN, RELAXED, SOLIDS, ticks, YARD } from './config.ts';
+import { COVER, DT, HEN, RELAXED, ticks, YARD } from './config.ts';
+import type { Place, Solid } from './places.ts';
 import { confine, type Player } from './player.ts';
 import type { Simulation } from './simulation.ts';
 import type { Rng } from './rng.ts';
@@ -52,11 +53,11 @@ export type HenEvent =
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Jarak titik ke ruas garis, untuk memeriksa pandangan yang terhalang. */
-function clear(ax: number, ay: number, bx: number, by: number): boolean {
+function clear(solids: readonly Solid[], ax: number, ay: number, bx: number, by: number): boolean {
   const dx = bx - ax;
   const dy = by - ay;
   const len2 = dx * dx + dy * dy || 1;
-  return SOLIDS.every((s) => {
+  return solids.every((s) => {
     const t = Math.min(1, Math.max(0, ((s.x - ax) * dx + (s.y - ay) * dy) / len2));
     return Math.hypot(ax + dx * t - s.x, ay + dy * t - s.y) > s.r * 0.9;
   });
@@ -66,18 +67,20 @@ export class Hens {
   readonly list: Hen[] = [];
 
   private readonly rng: Rng;
+  private readonly place: Place;
   private readonly emit: (e: HenEvent) => void;
 
-  constructor(rng: Rng, emit: (e: HenEvent) => void) {
+  constructor(rng: Rng, place: Place, emit: (e: HenEvent) => void) {
     this.rng = rng;
+    this.place = place;
     this.emit = emit;
   }
 
   spawn(rooster: boolean, tick: number): void {
-    const { x, y } = COOP;
+    const { x, y } = this.place.coop;
     const h: Hen = {
       id: this.list.length, rooster, x, y, prevX: x, prevY: y, dir: Math.PI / 2, prevDir: Math.PI / 2, look: 0,
-      state: 'walk', since: tick, until: tick + ticks(9), tx: x - 2 - this.rng() * 5, ty: y + 3.5 + this.rng() * 2.5, alert: 0, cover: null, curious: false, lost: 0, speed: 0, prey: null,
+      state: 'walk', since: tick, until: tick + ticks(9), tx: x - Math.sign(x) * (2 + this.rng() * 5), ty: y + 3.5 + this.rng() * 2.5, alert: 0, cover: null, curious: false, lost: 0, speed: 0, prey: null,
     };
     this.list.push(h);
     this.emit({ type: 'enter', hen: h });
@@ -97,7 +100,7 @@ export class Hens {
     const d = Math.hypot(p.x - h.x, p.y - h.y);
     if (d > range) return false;
     if (Math.abs(wrap(Math.atan2(p.y - h.y, p.x - h.x) - h.dir - h.look)) > half) return false;
-    return clear(h.x, h.y, p.x, p.y);
+    return clear(this.place.solids, h.x, h.y, p.x, p.y);
   }
 
   /** Suara menarik ayam yang belum mengejar. */
@@ -130,7 +133,7 @@ export class Hens {
       h.speed = 0;
       this.notice(h, sim);
       this.act(h, sim, t);
-      confine(h, HEN.body);
+      confine(this.place.solids, h, HEN.body);
     }
     for (const a of this.list) {
       for (const b of this.list) {
@@ -375,7 +378,7 @@ export class Hens {
   private go(h: Hen, x: number, y: number, speed: number, rate: number): number {
     const d = Math.hypot(x - h.x, y - h.y);
     let to = Math.atan2(y - h.y, x - h.x);
-    for (const s of SOLIDS) {
+    for (const s of this.place.solids) {
       const sx = s.x - h.x;
       const sy = s.y - h.y;
       const sd = Math.hypot(sx, sy);

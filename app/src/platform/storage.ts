@@ -1,5 +1,6 @@
 import { compare, type Score } from '@ayam/game/challenge';
 import type { Food } from '@ayam/game/friends';
+import { PLACE_CHOICES, type PlaceChoice } from '@ayam/game/places';
 import { FOODS } from '@ayam/game/protocol';
 
 export interface Settings {
@@ -31,6 +32,7 @@ interface Saved {
   v: 1;
   settings: Settings;
   food: Food;
+  place: PlaceChoice;
   /** Rekor versi halaman belakang, terpisah dari rekor versi lama. */
   yard: Record<Mode, Best>;
   daily: Daily;
@@ -46,7 +48,7 @@ const KEY = 'last-grain';
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
+  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', place: 'halaman', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */
@@ -62,6 +64,7 @@ export class Store {
         if (typeof value === 'boolean') this.data.settings[k] = value;
       }
       if (raw.food && FOODS.includes(raw.food)) this.data.food = raw.food;
+      if (raw.place && PLACE_CHOICES.includes(raw.place)) this.data.place = raw.place;
       if (typeof raw.name === 'string') this.data.name = raw.name.slice(0, 40);
       if (typeof raw.nudged === 'number' && Number.isFinite(raw.nudged)) this.data.nudged = raw.nudged;
       for (const mode of ['normal', 'relaxed'] as const) {
@@ -89,6 +92,15 @@ export class Store {
 
   wear(food: Food): void {
     this.data.food = food;
+    this.save();
+  }
+
+  get place(): PlaceChoice {
+    return this.data.place;
+  }
+
+  travel(place: PlaceChoice): void {
+    this.data.place = place;
     this.save();
   }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { SOLIDS, YARD } from '@ayam/game/config';
+import { YARD } from '@ayam/game/config';
 import type { Hen } from '@ayam/game/hens';
+import type { Place } from '@ayam/game/places';
 import type { Simulation } from '@ayam/game/simulation';
 import { grassy } from './ground';
 
@@ -36,9 +37,9 @@ export interface LossPlan {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Seberapa jauh sebuah titik kamera menabrak pagar atau benda. 0 berarti bebas. */
-export function blocked(x: number, z: number, room = 0.5): number {
+export function blocked(place: Place, x: number, z: number, room = 0.5): number {
   let bad = Math.max(0, Math.abs(x) - YARD.w - 0.9) + Math.max(0, Math.abs(z) - YARD.h - 0.9);
-  for (const s of SOLIDS) bad += Math.max(0, s.r + room - Math.hypot(x - s.x, z - s.y));
+  for (const s of place.solids) bad += Math.max(0, s.r + room - Math.hypot(x - s.x, z - s.y));
   return bad;
 }
 
@@ -46,7 +47,7 @@ export function blocked(x: number, z: number, room = 0.5): number {
 export const LOSS_SPOTS = [[3.3, 1.4], [3.7, 1.9], [1.7, 2.8]] as const;
 export const LEAF_SPOTS = [[4.9, 1.5], [4, 1], [3.2, 0.5]] as const;
 
-export function planLoss(hen: Pick<Hen, 'x' | 'y' | 'dir'>): LossPlan {
+export function planLoss(place: Place, hen: Pick<Hen, 'x' | 'y' | 'dir'>): LossPlan {
   let best: LossPlan = { x: hen.x, z: hen.y, dir: hen.dir, side: 1 };
   let min = Infinity;
   for (let i = 0; i < 32; i++) {
@@ -55,7 +56,7 @@ export function planLoss(hen: Pick<Hen, 'x' | 'y' | 'dir'>): LossPlan {
       let cost = Math.abs(wrap(plan.dir - hen.dir)) * 0.05;
       for (const [f, s] of LOSS_SPOTS) {
         const p = fromHen(plan, f, s);
-        cost += blocked(p.x, p.z) * 10 + blocked((p.x + hen.x) / 2, (p.z + hen.y) / 2) * 5;
+        cost += blocked(place, p.x, p.z) * 10 + blocked(place, (p.x + hen.x) / 2, (p.z + hen.y) / 2) * 5;
       }
       if (cost < min) {
         min = cost;
@@ -67,17 +68,17 @@ export function planLoss(hen: Pick<Hen, 'x' | 'y' | 'dir'>): LossPlan {
 }
 
 /** Tempat babak daun: tanah gundul, supaya rumput tidak menutupi kamera yang rendah. */
-export function planLeaf(): LossPlan {
+export function planLeaf(place: Place): LossPlan {
   let best: LossPlan = { x: 0, z: 0, dir: 0, side: 1 };
   let min = Infinity;
   for (let x = -8; x <= 8; x++) {
     for (let z = -5; z <= 5; z++) {
       for (let i = 0; i < 16; i++) {
         const plan = { x, z, dir: (i / 16) * Math.PI * 2, side: 1 };
-        let cost = blocked(x, z, 1.3) * 10;
+        let cost = blocked(place, x, z, 1.3) * 10;
         for (const [f, s] of LEAF_SPOTS) {
           const p = fromHen(plan, f, s);
-          cost += blocked(p.x, p.z, 1) * 10 + grassy(p.x, p.z) * 3;
+          cost += blocked(place, p.x, p.z, 1) * 10 + grassy(place.name, p.x, p.z) * 3;
         }
         if (cost < min) {
           min = cost;
@@ -97,13 +98,14 @@ export function fromHen(p: LossPlan, forward: number, side: number, y = 0, out =
 
 /** Tempat pesta: lapang, dekat pemain, dan kamera bisa mengitarinya. */
 export function planWin(sim: Simulation): { x: number; z: number } {
+  const { place } = sim;
   let best = { x: 0, z: 0 };
   let min = Infinity;
   for (let x = -8; x <= 8; x++) {
     for (let z = -5; z <= 5; z++) {
-      let cost = Math.hypot(x - sim.player.x, z - sim.player.y) * 0.1 + blocked(x, z) * 20 + grassy(x, z + 1.2) * 2;
+      let cost = Math.hypot(x - sim.player.x, z - sim.player.y) * 0.1 + blocked(place, x, z) * 20 + grassy(place.name, x, z + 1.2) * 2;
       for (const az of [-0.5, 0, 0.5]) {
-        for (const far of [1.2, 2.2, 3.2]) cost += blocked(x + Math.sin(az) * far, z + Math.cos(az) * far, 1) * 20;
+        for (const far of [1.2, 2.2, 3.2]) cost += blocked(place, x + Math.sin(az) * far, z + Math.cos(az) * far, 1) * 20;
       }
       for (const c of sim.covers.list) cost += Math.max(0, c.r + 1.3 - Math.hypot(x - c.x, z - c.y)) * 3;
       for (let i = 0; i < sim.crumbs.x.length; i++) {

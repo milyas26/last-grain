@@ -1,6 +1,6 @@
 # Awas Ayam!
 
-Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, roti, jagung, kacang, kuaci, popcorn, cabai, atau ulat. Bertahan sampai magrib, saat ayam masuk kandang. Hari pertama 60 detik, tiap hari berikutnya tambah 15 detik.
+Game 3D di browser. Kamu makanan ayam: beras, roti, jagung, kacang, kuaci, popcorn, cabai, atau ulat. Bertahan sampai magrib di halaman belakang, sawah, pantai, atau pasar, saat ayam masuk kandang. Hari pertama 60 detik, tiap hari berikutnya tambah 15 detik.
 
 | Folder | Isi |
 |---|---|
@@ -30,7 +30,7 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 
 ## Aturan
 
-- **Ngumpet:** daun, tumpukan ranting, dan batok kelapa menutupimu dari pandangan. Batu, pohon, pot, ember, dan gembor menghalangi pandangan.
+- **Ngumpet:** daun, tumpukan ranting, dan batok kelapa menutupimu dari pandangan. Batu, pohon, dan benda besar lain menghalangi pandangan. Bentuknya berbeda di tiap tempat.
 - **Menyamar:** diam di tengah remah yang berserakan, kecuali ayamnya sangat dekat.
 - **Dikais:** ayam mengais tempat ngumpet sampai terlempar. Selama mengais dia tidak melihat, jadi itu saatnya pindah. Diam di satu tempat lebih dari 7 detik mengundang ayam terdekat.
 - **Dikejar:** lingkaran merah menandai titik patukan, dibidik ke depan arah larimu. Belok untuk lolos.
@@ -101,7 +101,7 @@ Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat p
 
 ## Tantangan dan bagikan
 
-- **Harian:** dibuka dari Pengaturan di beranda. Semua orang dapat halaman dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.
+- **Harian:** dibuka dari Pengaturan di beranda. Semua orang dapat tempat dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.
 - **Tautan teman:** `?lawan=h12-523-2` berarti tantangan nomor 12, bertahan 52,3 detik, 2 teman selamat. Ronde biasa memakai bentuk `s<seed>.<hari>-…`. Skor di tautan bisa dikarang, jadi jangan dipakai untuk papan peringkat.
 - **Umami:** kunjungan dicatat di `analytics.bikin.site`, dipasang di `app/index.html`. Hanya aktif di `ayam.hubbit.city`, dan kode ruangan di alamat tidak ikut terkirim. Supaya kunjunganmu sendiri tidak dihitung, jalankan `localStorage.setItem('umami.disabled', 1)` di console.
 - **Penghitung ronde sendiri:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
@@ -126,6 +126,23 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/confi
 ## Karakter
 
 Daftarnya `FOODS` di `game/src/protocol.ts`, bentuk badannya di `app/src/view/models.ts`, dan namanya di `app/src/view/picker.ts`. Semua karakter seukuran dan bergerak sama. Di ruang tunggu, pergantian dikirim lewat pesan `wear`. Karakter baru perlu server dan situs ditayangkan bersama, server lebih dulu.
+
+## Tempat
+
+| Tempat | Ngumpet di | Benda besar | Pintu ayam |
+|---|---|---|---|
+| Halaman belakang | daun kering, ranting, batok kelapa | pohon, pot, batu, gembor, ember | kanan |
+| Sawah | daun pisang, jerami, caping | gulungan jerami, orang-orangan sawah, karung, gentong, lesung | kiri |
+| Pantai | daun ketapang, rumput laut, kerang | pohon kelapa, perahu, payung, bola, istana pasir | kanan jauh |
+| Pasar | daun pisang dan kol, kangkung, koran | peti buah, karung, semangka, drum, jeriken, gentong | kiri jauh |
+
+Ukuran lapangan dan jumlah tempat ngumpet sama di semua tempat, jadi rekornya digabung. "Acak tiap hari" berkeliling keempatnya dulu sebelum mengulang.
+
+- Letak benda ada di `game/src/places.ts`, gambarnya di `app/src/view/places/`. Benda diam digabung oleh `bake.ts` supaya ringan di HP. Hiasan bersama dan yang bergerak (awan, binatang kecil, bendera, ombak) ada di `decor.ts`, dan diam kalau HP memakai mode kurangi gerakan.
+- Hiasan di dalam lapangan harus rata dengan tanah atau sangat kecil. Yang besar ditaruh di luar batas main (`YARD`), supaya tidak terlihat seperti tempat ngumpet.
+- Di beranda pilihannya disimpan. Di main bareng hanya tuan rumah yang memilih, di ruang tunggu atau di papan juara, lewat pesan `place`.
+- Tantangan harian berganti tempat tiap hari. Tautan teman menyimpan tempatnya sebagai satu huruf setelah hari (`w` sawah, `b` pantai, `m` pasar). Tanpa huruf berarti halaman belakang, jadi tautan lama tetap berlaku.
+- Tempat baru perlu server dan situs ditayangkan bersama, server lebih dulu. Bagian tengah kiri harus lapang, karena adegan magrib direkam di sana. `app/tests/cinema.test.ts` memeriksanya.
 
 ## Lanjut ke hari berikutnya
 

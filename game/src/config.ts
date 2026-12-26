@@ -30,28 +30,10 @@ export const PLAYER = {
 
 export const JUMP = { duration: 0.48, height: 0.5, boost: 1.35, cooldown: ticks(1.2), buffer: ticks(0.1) };
 
-export interface Solid {
-  kind: 'tree' | 'pot' | 'stone' | 'can' | 'bucket';
-  x: number;
-  y: number;
-  r: number;
-}
-/** Benda keras: menahan badan dan menghalangi pandangan ayam. */
-export const SOLIDS: Solid[] = [
-  { kind: 'tree', x: -8.6, y: -4.8, r: 1.35 },
-  { kind: 'pot', x: 6.6, y: 4.2, r: 1.1 },
-  { kind: 'stone', x: -5.2, y: 3.4, r: 0.85 },
-  { kind: 'stone', x: 1.8, y: -1.6, r: 0.75 },
-  { kind: 'can', x: 9.6, y: -1.2, r: 0.9 },
-  { kind: 'bucket', x: -2.4, y: -6.4, r: 1 },
-];
-/** Pintu kandang di pagar belakang. */
-export const COOP = { x: 6.4, y: -8.3 };
-
 export const COVER = {
-  leaf: { count: 10, r: 0.95, windup: 1.25 },
-  twigs: { count: 4, r: 0.9, windup: 1.6 },
-  shell: { count: 2, r: 0.8, windup: 2.2 },
+  leaf: { r: 0.95, windup: 1.25 },
+  twigs: { r: 0.9, windup: 1.6 },
+  shell: { r: 0.8, windup: 2.2 },
   gap: 2.3,
   fly: ticks(0.8),
   /** Terlalu lama di sekitar tempat yang sama mengundang ayam, tersembunyi atau tidak. */

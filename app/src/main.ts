@@ -1,3 +1,4 @@
+import { placeOf, type PlaceChoice } from '@ayam/game/places';
 import { dailyNumber, dailyRound, decode, toScore, type Round } from '@ayam/game/challenge';
 import type { Hen } from '@ayam/game/hens';
 import { Simulation, type SimEvent } from '@ayam/game/simulation';
@@ -54,6 +55,7 @@ function createView(): View {
 }
 
 let state: State = 'menu';
+let tour = 0;
 let round = challenge?.round ?? ordinary(firstDay());
 let sim = newRound();
 let last = 0;
@@ -72,7 +74,7 @@ let sharing = false;
 let away = false;
 
 const ui = new Ui(stage, store, {
-  start: () => begin(challenge?.round ?? ordinary(firstDay())),
+  start: () => begin(challenge ? round : { ...round, relaxed: store.settings.relaxed }),
   daily() {
     leaveChallenge();
     begin(dailyRound(today()));
@@ -82,8 +84,7 @@ const ui = new Ui(stage, store, {
   save: () => void saveCard(),
   menu() {
     leaveChallenge();
-    round = ordinary(firstDay());
-    sim = newRound();
+    settle(store.place);
     setState('menu');
     ui.show('menu');
   },
@@ -92,6 +93,13 @@ const ui = new Ui(stage, store, {
     view.wear(food);
     sfx.squeak();
     party?.wear(food);
+  },
+  place(place) {
+    if (state === 'party') return party!.travel(place);
+    store.travel(place);
+    ui.places.choose(place);
+    settle(place);
+    sfx.rustle();
   },
   pause: () => (state === 'party' ? party?.menu() : pause()),
   resume,
@@ -130,6 +138,7 @@ const party = serverUrl
   ? new Party({
       url: serverUrl, stage, store, view, ui, input, score, flock,
       sound: (e, on) => play(e, on),
+      scene: settle,
       enter() {
         sfx.unlock();
         leaveChallenge();
@@ -137,6 +146,7 @@ const party = serverUrl
       },
       exit() {
         view.wear(store.food);
+        settle(store.place);
         setState('menu');
         ui.show('menu');
       },
@@ -151,9 +161,17 @@ function firstDay(): number {
   return Math.max(1, Math.floor(Number(params.get('hari'))) || 1);
 }
 
-function ordinary(day: number): Round {
+function ordinary(day: number, choice = store.place): Round {
+  // Urutan tempat acak dikocok lagi tiap mulai dari awal.
+  if (day === firstDay()) tour = (Math.random() * 2 ** 32) >>> 0;
   const seed = fixedSeed !== null ? Number(fixedSeed) >>> 0 : (Math.random() * 2 ** 32) >>> 0;
-  return { daily: null, seed, day, relaxed: store.settings.relaxed };
+  return { daily: null, seed, day, relaxed: store.settings.relaxed, place: placeOf(choice, fixedSeed !== null ? seed : tour, day) };
+}
+
+/** Halaman baru di belakang beranda atau ruang tunggu. Yang terlihat di beranda itulah yang dimainkan. */
+function settle(place: PlaceChoice): void {
+  round = ordinary(firstDay(), place);
+  sim = newRound();
 }
 
 const advances = (): boolean => !!sim.result?.won && !challenge && !round.daily;

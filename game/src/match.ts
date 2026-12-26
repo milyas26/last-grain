@@ -1,4 +1,5 @@
 import { before, CREW, HZ } from './config.ts';
+import { placeOf, type PlaceChoice } from './places.ts';
 import type { Action } from './player.ts';
 import { Simulation } from './simulation.ts';
 
@@ -23,13 +24,15 @@ export class Match {
   sim: Simulation;
   private readonly seed: number;
   private readonly crew: readonly number[];
+  private readonly choice: PlaceChoice;
   private readonly gone = new Map<number, { day: number; time: number }>();
   private rested = 0;
 
-  constructor(seed: number, crew: readonly number[]) {
+  constructor(seed: number, crew: readonly number[], choice: PlaceChoice = 'halaman') {
     if (crew.length > CREW.max || new Set(crew).size !== crew.length) throw new Error('Daftar pemain tidak sah.');
     this.seed = seed;
     this.crew = [...crew];
+    this.choice = choice;
     this.sim = this.dawn();
   }
 
@@ -94,6 +97,6 @@ export class Match {
   /** Halaman baru tiap hari, nyawa penuh lagi. */
   private dawn(): Simulation {
     const seed = Math.imul(this.seed ^ Math.imul(this.day, 0x9e3779b1), 0x85ebca6b) >>> 0;
-    return new Simulation({ seed, day: this.day, crew: this.crew.filter((id) => !this.gone.has(id)) });
+    return new Simulation({ seed, day: this.day, place: placeOf(this.choice, this.seed, this.day), crew: this.crew.filter((id) => !this.gone.has(id)) });
   }
 }

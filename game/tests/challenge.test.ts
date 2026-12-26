@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { before, flock, roundOf } from '../src/config.ts';
 import { compare, dailyNumber, dailyRound, decode, encode, fullOf, toScore } from '../src/challenge.ts';
+import { PLACE_NAMES } from '../src/places.ts';
 import { Simulation } from '../src/simulation.ts';
 import { MARKS } from '../src/trail.ts';
 import { hider, roamer, run } from './bots.ts';
@@ -38,10 +39,11 @@ describe('lama hari', () => {
 describe('tautan tantangan', () => {
   it('bolak-balik tanpa berubah', () => {
     const daily = { round: dailyRound(12), score: { time: 523, friends: 2 } };
-    const plain = { round: { daily: null, seed: 2 ** 32 - 1, day: 14, relaxed: true }, score: { time: fullOf(14), friends: 5 } };
+    const plain = { round: { daily: null, seed: 2 ** 32 - 1, day: 14, relaxed: true, place: 'pasar' as const }, score: { time: fullOf(14), friends: 5 } };
     expect(encode(daily)).toBe('h12-523-2');
     expect(decode(encode(daily), 12)).toEqual(daily);
     expect(decode(encode(plain), 1)).toEqual(plain);
+    for (const place of PLACE_NAMES) expect(decode(encode({ ...plain, round: { ...plain.round, place } }), 1)!.round.place).toBe(place);
   });
 
   it('menolak yang ngawur', () => {
@@ -50,7 +52,7 @@ describe('tautan tantangan', () => {
 
   it('tautan dari saat semua hari masih 120 detik tetap bisa dibuka', () => {
     expect(decode('h12-1200-1', 12)!.score).toEqual({ time: 750, friends: 1 });
-    expect(decode('s1.1-400-0', 12)!.score.time).toBe(400);
+    expect(decode('s1.1-400-0', 12)).toMatchObject({ round: { place: 'halaman' }, score: { time: 400 } });
   });
 
   it('hanya yang selamat mendapat waktu penuh, dan teman jadi penentu seri', () => {

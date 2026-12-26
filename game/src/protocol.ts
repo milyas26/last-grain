@@ -1,5 +1,6 @@
 import { CREW, ticks } from './config.ts';
 import type { DayState, Snap, WireEvent } from './mirror.ts';
+import type { PlaceChoice } from './places.ts';
 import type { Phase, Standing } from './match.ts';
 
 /** Angka yang harus disepakati HP dan server. */
@@ -26,12 +27,14 @@ export const JUMP_BIT = 1;
 export const CALL_BIT = 2;
 
 export type ClientMessage =
-  | { t: 'create'; name: string; food: FoodName }
+  | { t: 'create'; name: string; food: FoodName; place: PlaceChoice }
   | { t: 'join'; code: string; name: string; food: FoodName }
   /** Masuk lagi ke tempat yang sama setelah terputus. */
   | { t: 'back'; code: string; key: string }
   /** Ganti karakter selama tidak sedang main. */
   | { t: 'wear'; food: FoodName }
+  /** Tuan rumah memilih tempat selama tidak sedang main. */
+  | { t: 'place'; place: PlaceChoice }
   | { t: 'start' }
   /** `seq` milik tombol pertama. Satu tombol per tick, berurutan. */
   | { t: 'input'; seq: number; a: Press[] }
@@ -53,7 +56,7 @@ export type Refusal = 'tidak-ada' | 'penuh' | 'server-penuh' | 'bukan-tuan-rumah
 export type ServerMessage =
   | { t: 'hello'; you: number; key: string }
   /** Dikirim utuh tiap kali ada yang berubah. */
-  | { t: 'room'; code: string; phase: RoomPhase; host: number; members: MemberInfo[]; rest: number; standings: (Standing & { name: string; food: FoodName })[] }
+  | { t: 'room'; code: string; phase: RoomPhase; host: number; place: PlaceChoice; members: MemberInfo[]; rest: number; standings: (Standing & { name: string; food: FoodName })[] }
   | ({ t: 'day' } & DayState)
   /** `ack` adalah seq tombol terakhir yang sudah dipakai server untuk penerimanya. */
   | ({ t: 'snap'; ack: number } & Snap)

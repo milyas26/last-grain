@@ -63,6 +63,21 @@ describe('ruangan', () => {
     expect(b.bot.room!.standings.find((s) => s.id === a.member.id)!.food).toBe('worm');
   });
 
+  it('tuan rumah memilih tempat, dan semua HP bermain di tempat yang sama', () => {
+    const room = new Room('BCDFG', 'pantai');
+    const [a, b] = [sit(room), sit(room)];
+    expect(b.bot.room!.place).toBe('pantai');
+    room.travel(b.member, 'pasar');
+    expect(b.bot.room!.place).toBe('pantai');
+    room.travel(a.member, 'sawah');
+    expect(b.bot.room!.place).toBe('sawah');
+    room.start(a.member);
+    room.travel(a.member, 'pasar');
+    room.tick();
+    expect(a.bot.room!.place).toBe('sawah');
+    for (const { bot } of [a, b]) expect(bot.sim!.place.name).toBe('sawah');
+  });
+
   it('tombol tiap HP menggerakkan butirnya sendiri, dan semua HP melihat posisi yang sama', () => {
     const { room, seats: [a, b] } = playing(2);
     const from = a.bot.sim!.survivors.map((w) => w.body.x);
@@ -179,12 +194,13 @@ describe('ruangan', () => {
 
 describe('pesan dari internet', () => {
   it('menolak yang ngawur', () => {
-    for (const bad of ['', '{', 'null', '[]', '1', '{}', '{"t":"x"}', '{"t":"join"}', '{"t":"back","code":"A"}', '{"t":"wear"}', '{"t":"wear","food":"batu"}', '{"t":"input","seq":1,"a":[]}', '{"t":"input","seq":-1,"a":[[0,0,0]]}', '{"t":"input","seq":1,"a":[[null,0,0]]}', '{"t":"input","seq":1,"a":[[0,0,0.5]]}', `{"t":"input","seq":1,"a":${JSON.stringify(Array(13).fill([0, 0, 0]))}}`, `{"t":"join","code":"${'A'.repeat(99)}"}`]) expect(parse(bad), bad).toBeNull();
+    for (const bad of ['', '{', 'null', '[]', '1', '{}', '{"t":"x"}', '{"t":"join"}', '{"t":"back","code":"A"}', '{"t":"wear"}', '{"t":"wear","food":"batu"}', '{"t":"place"}', '{"t":"place","place":"bulan"}', '{"t":"input","seq":1,"a":[]}', '{"t":"input","seq":-1,"a":[[0,0,0]]}', '{"t":"input","seq":1,"a":[[null,0,0]]}', '{"t":"input","seq":1,"a":[[0,0,0.5]]}', `{"t":"input","seq":1,"a":${JSON.stringify(Array(13).fill([0, 0, 0]))}}`, `{"t":"join","code":"${'A'.repeat(99)}"}`]) expect(parse(bad), bad).toBeNull();
   });
 
   it('merapikan nama, makanan, dan arah', () => {
     const name = (s: string) => (parse(JSON.stringify({ t: 'create', name: s, food: 'batu' })) as { name: string }).name;
-    expect(parse('{"t":"create","food":"batu"}')).toEqual({ t: 'create', name: '', food: 'rice' });
+    expect(parse('{"t":"create","food":"batu"}')).toEqual({ t: 'create', name: '', food: 'rice', place: 'halaman' });
+    expect(parse('{"t":"create","food":"rice","place":"acak"}')).toMatchObject({ place: 'acak' });
     expect(name('  Budi \n\u202e  Jagung ')).toBe('Budi Jagung');
     expect([...name('🌽'.repeat(40))]).toHaveLength(NET.nameMax);
     expect(parse('{"t":"input","seq":1,"a":[[99,-99,3]]}')).toEqual({ t: 'input', seq: 1, a: [[1, -1, 3]] });

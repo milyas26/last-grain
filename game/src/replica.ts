@@ -132,7 +132,7 @@ export class Replica {
     this.seq++;
     this.pending.push({ seq: this.seq, action });
     this.outbox.push([action.x, action.y, (action.jump ? JUMP_BIT : 0) | (action.call ? CALL_BIT : 0)]);
-    if (stepPlayer(this.own, action, this.seq)) sim.events.push({ type: 'jump', who: me });
+    if (stepPlayer(sim.place.solids, this.own, action, this.seq)) sim.events.push({ type: 'jump', who: me });
   }
 
   /** Mulai dari posisi menurut server, lalu ulangi tombol yang belum sampai di sana. */
@@ -145,7 +145,7 @@ export class Replica {
     const d = ack - (s.k - 1);
     this.own = { x, y, prevX: x, prevY: y, vx, vy, jumpTick: jumpTick + d, bufferUntil: bufferUntil + d, flungUntil: flungUntil + d };
     this.pending = this.pending.filter((p) => p.seq > ack);
-    for (const p of this.pending) stepPlayer(this.own, p.action, p.seq);
+    for (const p of this.pending) stepPlayer(this.sim!.place.solids, this.own, p.action, p.seq);
     this.shift = { x: before.x - this.own.x, y: before.y - this.own.y };
     if (Math.hypot(this.shift.x, this.shift.y) > LEAP) this.shift = { x: 0, y: 0 };
   }

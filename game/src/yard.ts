@@ -1,4 +1,5 @@
-import { COOP, COVER, CRUMBS, PLAYER, SOLIDS, YARD } from './config.ts';
+import { COVER, CRUMBS, PLAYER, YARD } from './config.ts';
+import type { Place, Solid } from './places.ts';
 import type { Rng } from './rng.ts';
 
 export type CoverKind = 'leaf' | 'twigs' | 'shell';
@@ -21,11 +22,13 @@ export class Covers {
   readonly list: Cover[] = [];
 
   private readonly rng: Rng;
+  private readonly spot: Place;
 
-  constructor(rng: Rng) {
+  constructor(rng: Rng, spot: Place) {
     this.rng = rng;
+    this.spot = spot;
     for (const kind of ['leaf', 'twigs', 'shell'] as const) {
-      for (let i = 0; i < COVER[kind].count; i++) {
+      for (let i = 0; i < spot.covers[kind]; i++) {
         const c: Cover = { id: this.list.length, kind, x: 0, y: 0, r: COVER[kind].r, angle: rng() * Math.PI * 2, fromX: 0, fromY: 0, landAt: -9999 };
         // Daun pertama selalu dekat tempat mulai.
         if (c.id === 0) Object.assign(c, { x: PLAYER.startX + 1.2, y: PLAYER.startY - 1.5 });
@@ -66,8 +69,8 @@ export class Covers {
       const nx = reach > YARD.w ? (this.rng() * 2 - 1) * (YARD.w - 1.2) : x + Math.cos(a) * d;
       const ny = reach > YARD.w ? (this.rng() * 2 - 1) * (YARD.h - 1.2) : y + Math.sin(a) * d;
       if (Math.abs(nx) > YARD.w - 1.1 || Math.abs(ny) > YARD.h - 1.1) continue;
-      if (Math.hypot(nx - COOP.x, ny - COOP.y) < 2.6) continue;
-      if (SOLIDS.some((s) => Math.hypot(nx - s.x, ny - s.y) < s.r + c.r + 0.35)) continue;
+      if (Math.hypot(nx - this.spot.coop.x, ny - this.spot.coop.y) < 2.6) continue;
+      if (this.spot.solids.some((s) => Math.hypot(nx - s.x, ny - s.y) < s.r + c.r + 0.35)) continue;
       const gap = i < 50 ? COVER.gap : 1.9;
       if (this.list.some((o) => o !== c && Math.hypot(nx - o.x, ny - o.y) < gap)) continue;
       c.x = nx;
@@ -86,8 +89,8 @@ export class Crumbs {
   readonly clusters: { x: number; y: number }[] = [];
   version = 0;
 
-  constructor(rng: Rng) {
-    const free = (x: number, y: number, pad: number) => Math.abs(x) < YARD.w - pad && Math.abs(y) < YARD.h - pad && !SOLIDS.some((s) => Math.hypot(x - s.x, y - s.y) < s.r + pad);
+  constructor(rng: Rng, solids: readonly Solid[]) {
+    const free = (x: number, y: number, pad: number) => Math.abs(x) < YARD.w - pad && Math.abs(y) < YARD.h - pad && !solids.some((s) => Math.hypot(x - s.x, y - s.y) < s.r + pad);
     const spot = (pad: number) => {
       let x = 0;
       let y = 0;

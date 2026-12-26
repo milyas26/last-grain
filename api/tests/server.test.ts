@@ -21,7 +21,7 @@ afterEach(() => server.close());
 it('bikin ruangan, ajak teman, main, putus, lalu masuk lagi lewat sambungan sungguhan', async () => {
   const url = await open();
   const a = await connect(url);
-  a.bot.send({ t: 'create', name: 'Ani', food: 'corn' });
+  a.bot.send({ t: 'create', name: 'Ani', food: 'corn', place: 'halaman' });
   await until(() => a.bot.room);
   const { code } = a.bot.room!;
   expect(code).toMatch(/^[B-DF-HJ-NP-TV-XZ2-9]{5}$/);
@@ -53,9 +53,9 @@ it('menolak situs lain, kode yang salah, dan sambungan yang kebanyakan', async (
   await expect(connect(url)).rejects.toThrow();
   a.bot.send({ t: 'join', code: 'ZZZZZ', name: '', food: 'rice' });
   await until(() => a.bot.refusals[0] === 'tidak-ada');
-  a.bot.send({ t: 'create', name: '', food: 'rice' });
+  a.bot.send({ t: 'create', name: '', food: 'rice', place: 'halaman' });
   await until(() => a.bot.room);
-  for (let i = 0; i < 9; i++) if (b.socket.readyState === 1) b.bot.send({ t: 'create', name: '', food: 'rice' });
+  for (let i = 0; i < 9; i++) if (b.socket.readyState === 1) b.bot.send({ t: 'create', name: '', food: 'rice', place: 'halaman' });
   await until(() => b.socket.readyState === 3);
   expect(b.bot.refusals[0]).toBe('server-penuh');
   // Tempatnya kosong lagi setelah yang satu diputus.
@@ -66,7 +66,7 @@ it('memutus yang membanjiri, tanpa mengganggu yang lain', async () => {
   const url = await open();
   const a = await connect(url);
   const b = await connect(url);
-  a.bot.send({ t: 'create', name: '', food: 'rice' });
+  a.bot.send({ t: 'create', name: '', food: 'rice', place: 'halaman' });
   for (let i = 0; i < 400; i++) b.bot.send({ t: 'ping', n: i });
   await until(() => b.socket.readyState === 3);
   await until(() => a.bot.room);

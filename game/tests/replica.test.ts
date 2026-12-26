@@ -12,7 +12,7 @@ const copy = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 /** Server dan HP dengan jaringan buatan. `lag` dan `jitter` dalam tick sekali jalan. */
 function wire(lag: number, jitter: number) {
   const rng = createRng(5);
-  const match = new Match(3, [1, 2]);
+  const match = new Match(3, [1, 2], 'sawah');
   const { sim } = match;
   const phone = new Replica();
   phone.hello(1);

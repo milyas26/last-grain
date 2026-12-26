@@ -2,6 +2,7 @@ import { CALL_COOLDOWN, COVER, CRUMBS, DUSK, flock, fury, HEN, HZ, PLAYER, PREP,
 import { Friends, type Friend } from './friends.ts';
 import { Hens, type Hen, type HenEvent } from './hens.ts';
 import { confine, stepPlayer, type Action, type Player } from './player.ts';
+import { PLACES, type Place, type PlaceName, type Solid } from './places.ts';
 import { createRng } from './rng.ts';
 import { Survivor } from './survivor.ts';
 import type { Mark } from './trail.ts';
@@ -39,6 +40,7 @@ export type Danger = 'hidden' | 'open' | 'suspect' | 'chase' | 'over';
 export interface SimOptions {
   seed: number;
   day?: number;
+  place?: PlaceName;
   relaxed?: boolean;
   /** ID pemain untuk ronde bersama. Tanpa ini, satu pemain ditemani makanan lain. */
   crew?: readonly number[];
@@ -46,10 +48,11 @@ export interface SimOptions {
   invincible?: boolean;
 }
 
-/** Satu hari di halaman, dari pagi sampai magrib atau sampai tidak ada yang tersisa. */
+/** Satu hari di satu tempat, dari pagi sampai magrib atau sampai tidak ada yang tersisa. */
 export class Simulation {
   readonly seed: number;
   readonly day: number;
+  readonly place: Place;
   /** Lama hari ini dalam detik. */
   readonly round: number;
   readonly relaxed: boolean;
@@ -73,6 +76,7 @@ export class Simulation {
   constructor(o: SimOptions) {
     this.seed = o.seed;
     this.day = o.day ?? 1;
+    this.place = PLACES[o.place ?? 'halaman'];
     this.round = roundOf(this.day);
     this.relaxed = o.relaxed ?? false;
     this.invincible = o.invincible ?? false;
@@ -83,12 +87,12 @@ export class Simulation {
     this.me = this.survivors[0];
     this.fury = fury(this.day, this.shared);
     this.arrivals = flock(this.day, this.shared ? crew.length : 0);
-    if (this.shared) this.survivors.forEach((who, i) => gather(who.body, i, crew.length));
+    if (this.shared) this.survivors.forEach((who, i) => gather(this.place.solids, who.body, i, crew.length));
     // RNG terpisah supaya gerak pemain tidak mengubah susunan halaman.
-    this.covers = new Covers(createRng(o.seed));
-    this.crumbs = new Crumbs(createRng(o.seed ^ 0xbea4));
-    this.friends = new Friends(createRng(o.seed ^ 0x5eed), this.shared ? [] : this.covers.list);
-    this.hens = new Hens(createRng(o.seed ^ 0x1539), (e) => {
+    this.covers = new Covers(createRng(o.seed), this.place);
+    this.crumbs = new Crumbs(createRng(o.seed ^ 0xbea4), this.place.solids);
+    this.friends = new Friends(createRng(o.seed ^ 0x5eed), this.shared ? [] : this.covers.list, this.place.solids);
+    this.hens = new Hens(createRng(o.seed ^ 0x1539), this.place, (e) => {
       if (e.type === 'spot' && e.hen.prey) e.hen.prey.spotted++;
       this.events.push(e);
     });
@@ -208,7 +212,7 @@ export class Simulation {
 
   private act(who: Survivor, action: Action, t: number): void {
     const p = who.body;
-    if (stepPlayer(p, action, t)) this.events.push({ type: 'jump', who });
+    if (stepPlayer(this.place.solids, p, action, t)) this.events.push({ type: 'jump', who });
 
     const cover = this.covers.at(p.x, p.y, t);
     if (cover !== who.cover) {
@@ -254,13 +258,13 @@ export class Simulation {
 }
 
 /** Titik mulai ronde bersama: melingkar supaya butirnya tidak bertumpuk. */
-function gather(p: Player, i: number, n: number): void {
+function gather(solids: readonly Solid[], p: Player, i: number, n: number): void {
   if (n < 2) return;
   const a = (i / n) * Math.PI * 2;
   const r = 0.25 + n * 0.06;
   p.x = PLAYER.startX + Math.cos(a) * r;
   p.y = PLAYER.startY + Math.sin(a) * r;
-  confine(p, PLAYER.r);
+  confine(solids, p, PLAYER.r);
   p.prevX = p.x;
   p.prevY = p.y;
 }

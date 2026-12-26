@@ -107,6 +107,8 @@ export async function rooms(server: FastifyInstance, o: SocketOptions): Promise<
           return seat?.room.press(seat.member, m.seq, m.a);
         case 'wear':
           return seat?.room.wear(seat.member, m.food);
+        case 'place':
+          return seat?.room.travel(seat.member, m.place);
         case 'start': {
           const why = seat ? seat.room.start(seat.member) : 'pesan-salah';
           return why ? no(why) : undefined;

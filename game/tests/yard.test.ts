@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COVER, CRUMBS, HEN, HZ, PLAYER, roundOf, SOLIDS, YARD } from '../src/config.ts';
+import { COVER, CRUMBS, HEN, HZ, PLAYER, roundOf, YARD } from '../src/config.ts';
 import type { Hen } from '../src/hens.ts';
+import { PLACE_NAMES, placeOf, PLACES } from '../src/places.ts';
 import { Simulation } from '../src/simulation.ts';
 import { hider, IDLE, late, roamer, run } from './bots.ts';
 
@@ -19,12 +20,13 @@ function face(distance: number, seed = 1): { s: Simulation; h: Hen } {
 }
 
 describe('halaman', () => {
-  it('tempat ngumpet dan remah tersebar di dalam pagar, bebas dari benda keras', () => {
+  it.each(PLACE_NAMES)('tempat ngumpet dan remah tersebar di dalam pagar, bebas dari benda keras: %s', (place) => {
+    expect(Object.values(PLACES[place].covers).reduce((a, b) => a + b)).toBe(16);
     for (const seed of SEEDS) {
-      const s = new Simulation({ seed });
+      const s = new Simulation({ seed, place });
       for (const c of s.covers.list) {
         expect(Math.abs(c.x) + c.r).toBeLessThan(YARD.w);
-        for (const o of SOLIDS) expect(Math.hypot(c.x - o.x, c.y - o.y)).toBeGreaterThan(o.r);
+        for (const o of s.place.solids) expect(Math.hypot(c.x - o.x, c.y - o.y)).toBeGreaterThan(o.r);
         for (const o of s.covers.list) if (o !== c) expect(Math.hypot(c.x - o.x, c.y - o.y)).toBeGreaterThan(1.5);
       }
       const near = Math.min(...s.covers.list.map((c) => Math.hypot(c.x - PLAYER.startX, c.y - PLAYER.startY)));
@@ -39,6 +41,18 @@ describe('halaman', () => {
       return [log.map((e) => e.type).join(), s.player.x, s.hens.list.map((h) => h.x)];
     };
     expect(go()).toEqual(go());
+  });
+});
+
+describe('pilihan tempat', () => {
+  it('yang dipilih tetap sama tiap hari, yang acak berkeliling semua tempat dulu', () => {
+    for (const seed of SEEDS) {
+      const days = [1, 2, 3, 4, 5, 6, 7, 8].map((day) => placeOf('acak', seed, day));
+      expect(new Set(days.slice(0, 4)).size).toBe(4);
+      expect(days.slice(4)).toEqual(days.slice(0, 4));
+      expect(placeOf('pasar', seed, 3)).toBe('pasar');
+    }
+    expect(new Set(SEEDS.map((seed) => placeOf('acak', seed, 1))).size).toBe(4);
   });
 });
 
@@ -62,7 +76,7 @@ describe('ayam', () => {
     s.me.cover = null;
     h.dir = Math.PI / 2;
     expect(s.hens.sees(h, s.me, s.tick)).toBe(false);
-    const rock = SOLIDS.find((o) => o.kind === 'stone')!;
+    const rock = s.place.solids.find((o) => o.kind === 'stone')!;
     Object.assign(s.player, { x: rock.x, y: rock.y - rock.r - 0.3 });
     Object.assign(h, { x: rock.x, y: rock.y + 3, dir: -Math.PI / 2 });
     expect(s.hens.sees(h, s.me, s.tick)).toBe(false);
@@ -139,10 +153,10 @@ describe('ayam', () => {
 });
 
 describe('keseimbangan', () => {
-  it('yang ngumpet dan pindah selamat, yang diam atau keluyuran tidak', () => {
+  it.each(PLACE_NAMES)('yang ngumpet dan pindah selamat, yang diam atau keluyuran tidak: %s', (place) => {
     for (const day of [1, 2, 3]) {
       const wins = (bot: typeof hider) => SEEDS.filter((seed) => {
-        const s = new Simulation({ seed, day });
+        const s = new Simulation({ seed, day, place });
         run(s, bot);
         return s.result!.won;
       }).length;
@@ -153,9 +167,9 @@ describe('keseimbangan', () => {
     }
   }, 30000);
 
-  it('reaksi lambat biasanya lolos hari pertama, lalu makin susah', () => {
+  it.each(PLACE_NAMES)('reaksi lambat biasanya lolos hari pertama, lalu makin susah: %s', (place) => {
     const [first, third, fifth] = [1, 3, 5].map((day) => SEEDS.filter((seed) => {
-      const s = new Simulation({ seed, day });
+      const s = new Simulation({ seed, day, place });
       run(s, late(24));
       return s.result!.won;
     }).length);

@@ -1,8 +1,10 @@
+import type { PlaceChoice } from '@ayam/game/places';
 import { compare, dailyNumber, dailyRound, fullOf, toScore, type Challenge, type Round } from '@ayam/game/challenge';
 import { PLAYER, roundOf } from '@ayam/game/config';
 import { drawCard, type Facts } from './card';
 import { line, type Moment } from './lines';
 import { NAMES, Picker } from './picker';
+import { AT, PlaceSwitch } from './place-switch';
 import { FRIENDS, type Food } from '@ayam/game/friends';
 import { jumpReady } from '@ayam/game/player';
 import type { Danger, Result, SimEvent, Simulation } from '@ayam/game/simulation';
@@ -28,6 +30,7 @@ export interface UiActions {
   install(): void;
   later(): void;
   food(food: Food): void;
+  place(place: PlaceChoice): void;
   setting(key: Toggle, value: boolean): void;
 }
 
@@ -116,6 +119,7 @@ export class Ui {
   crewSize = 0;
   private dared = false;
   readonly picker: Picker;
+  readonly places: PlaceSwitch;
   private messageUntil = 0;
   /** Karakter yang sedang bicara. */
   voice: () => Food = () => this.store.food;
@@ -139,6 +143,7 @@ export class Ui {
     click('restart', actions.again);
     click('home', actions.menu);
     this.picker = new Picker(actions.food);
+    this.places = new PlaceSwitch(actions.place);
     click('pause', actions.pause);
     click('resume', actions.resume);
     click('skip', actions.skip);
@@ -194,7 +199,7 @@ export class Ui {
     line.hidden = !c;
     if (c) {
       const friends = c.score.friends ? `, ${c.score.friends} teman selamat` : '';
-      line.textContent = `Temanmu ${lasted(c.score.time, c.round.day)}${friends}. Kalahin di halaman yang sama!`;
+      line.textContent = `Temanmu ${lasted(c.score.time, c.round.day)}${friends}. Kalahin di ${AT[c.round.place]} yang sama!`;
     }
     this.el('play').textContent = c ? 'Terima tantangan' : 'Main';
     this.el('plain').hidden = !c;
@@ -348,7 +353,7 @@ export class Ui {
       seconds: Math.floor(r.time),
       won: r.won,
       notes: [
-        `${daily ? `Tantangan #${daily}` : `Hari ${r.day}`}${relaxed ? ' santai' : ''}, jadi ${NAMES[this.voice()]}`,
+        `${daily ? `Tantangan #${daily}` : `Hari ${r.day}`}${relaxed ? ' santai' : ''} di ${AT[round.place]}, jadi ${NAMES[this.voice()]}`,
         `Ketahuan ${r.spotted} kali`,
         r.friends ? `Bareng ${r.friends} teman` : daily ? `Percobaan ke-${tried?.tries ?? 1}` : challenge ? 'Tantangan teman' : record,
       ],
@@ -426,5 +431,7 @@ export class Ui {
     const d = this.store.daily(n);
     this.el('daily').textContent = d ? `Harian #${n}: ${d.time >= fullOf(dailyRound(n).day) ? 'selamat' : seconds(d.time / 10)}` : `Tantangan harian #${n}`;
     this.picker.choose(this.store.food);
+    this.places.choose(this.store.place);
+    this.places.lock(false);
   }
 }

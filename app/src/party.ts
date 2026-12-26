@@ -1,6 +1,7 @@
 import type { Food } from '@ayam/game/friends';
 import { HZ } from '@ayam/game/config';
 import { dayOf, openDay, putSnap, snapOf } from '@ayam/game/mirror';
+import type { PlaceChoice } from '@ayam/game/places';
 import type { ClientMessage, ServerMessage } from '@ayam/game/protocol';
 import { Replica } from '@ayam/game/replica';
 import type { SimEvent, Simulation } from '@ayam/game/simulation';
@@ -30,6 +31,8 @@ export interface PartyParts {
   score: Score;
   flock: Flock;
   sound(e: SimEvent, sim: Simulation): void;
+  /** Ganti pemandangan di belakang ruang tunggu. */
+  scene(place: PlaceChoice): void;
   /** Masuk dan keluar dari mode main bareng. */
   enter(): void;
   exit(): void;
@@ -49,9 +52,9 @@ export class Party {
   private still: Simulation | null = null;
 
   constructor(private readonly p: PartyParts) {
-    this.ui = new PartyUi(p.stage, p.ui.picker, {
+    this.ui = new PartyUi(p.stage, p.ui.picker, p.ui.places, {
       open: () => this.open(''),
-      create: (name) => this.connect({ t: 'create', name, food: p.store.food }, name),
+      create: (name) => this.connect({ t: 'create', name, food: p.store.food, place: p.store.place }, name),
       join: (code, name) => this.connect({ t: 'join', code, name, food: p.store.food }, name),
       back: () => this.quit(),
       invite: () => void this.invite(),
@@ -78,6 +81,11 @@ export class Party {
   /** Ganti karakter di ruang tunggu. Pemain lain langsung melihatnya. */
   wear(food: Food): void {
     if (this.stage === 'lobby') this.link?.send({ t: 'wear', food });
+  }
+
+  /** Tuan rumah memilih tempat. Tulisannya berubah setelah server mengabari semua orang. */
+  travel(place: PlaceChoice): void {
+    if (this.stage === 'lobby' || this.stage === 'board') this.link?.send({ t: 'place', place });
   }
 
   /** Gambar karakter baru siap: isi daftar pemain yang sudah terlanjur tampil. */
@@ -192,6 +200,7 @@ export class Party {
 
   private update(r: RoomState): void {
     const fresh = !this.room;
+    if (fresh || this.room!.place !== r.place) this.p.scene(r.place);
     this.room = r;
     this.p.view.invite(new Map<number, Cast>([...r.standings, ...r.members].map((m) => [m.id, m])));
     this.ui.room(r, this.replica.you);

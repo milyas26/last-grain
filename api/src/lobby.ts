@@ -26,7 +26,7 @@ export class Lobby {
     let room: Room | undefined;
     if (m.t === 'create') {
       if (this.rooms.size >= this.maxRooms) return 'server-penuh';
-      room = new Room(this.freeCode());
+      room = new Room(this.freeCode(), m.place);
     } else room = this.rooms.get(m.code);
     if (!room) return 'tidak-ada';
     const member = m.t === 'back' ? room.back(m.key, peer) : room.join(m.name, m.food, peer);

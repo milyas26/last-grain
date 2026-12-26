@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { HZ } from '@ayam/game/config';
 import { Match } from '@ayam/game/match';
 import { dayOf, eatenSince, eventsOf, snapOf } from '@ayam/game/mirror';
+import type { PlaceChoice } from '@ayam/game/places';
 import type { Action } from '@ayam/game/player';
 import { CALL_BIT, JUMP_BIT, NET, type FoodName, type Press, type Refusal, type RoomPhase, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
@@ -39,6 +40,7 @@ export class Room {
   readonly code: string;
   readonly members: Member[] = [];
   private host = 0;
+  private place: PlaceChoice;
   private match: Match | null = null;
   /** Nama tetap ada di papan urutan walau orangnya sudah pergi. */
   private crew = new Map<number, { name: string; food: FoodName }>();
@@ -47,8 +49,9 @@ export class Room {
   private phaseSent: RoomPhase = 'lobby';
   private eaten = new Uint8Array(0);
 
-  constructor(code: string) {
+  constructor(code: string, place: PlaceChoice = 'halaman') {
     this.code = code;
+    this.place = place;
   }
 
   get phase(): RoomPhase {
@@ -107,13 +110,20 @@ export class Room {
     this.announce();
   }
 
+  /** Tuan rumah memilih tempat untuk permainan berikutnya. */
+  travel(member: Member, place: PlaceChoice): void {
+    if (member.id !== this.host || this.phase === 'day' || this.phase === 'rest' || place === this.place) return;
+    this.place = place;
+    this.announce();
+  }
+
   start(member: Member): Refusal | null {
     if (member.id !== this.host) return 'bukan-tuan-rumah';
     if (this.phase === 'day' || this.phase === 'rest') return 'sedang-main';
     const ready = this.members.filter((m) => m.peer);
     if (ready.length < NET.minPlayers) return 'kurang-orang';
     this.crew = new Map(ready.map((m) => [m.id, { name: m.name, food: m.food }]));
-    this.match = new Match(randomInt(2 ** 32), [...this.crew.keys()]);
+    this.match = new Match(randomInt(2 ** 32), [...this.crew.keys()], this.place);
     this.announce();
     return null;
   }
@@ -226,6 +236,7 @@ export class Room {
       code: this.code,
       phase: this.phase,
       host: this.host,
+      place: this.place,
       members: this.members.map((m) => ({ id: m.id, name: m.name, food: m.food, on: !!m.peer })),
       rest: this.match ? Math.round(this.match.restLeft * HZ) : 0,
       standings: this.match?.standings().map((s) => ({ ...s, ...this.crew.get(s.id)! })) ?? [],

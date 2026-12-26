@@ -34,7 +34,7 @@ const LINES = {
   safe: ['Selamat!', 'Aman!', 'Fiuh!', 'Masih hidup!', 'Aku utuh!', 'Lega!', 'Yes, pulang dia!', 'Nggak nyangka!', 'Napas dulu!', 'Lolos!'],
   cheer: ['Horeee!', 'Besok lagi ya!', 'Masih utuh!', 'Pesta, pesta!', 'Goyang dulu!', 'Merdeka!', 'Ayamnya zonk!', 'Kita hebat!', 'Yuhuuu!', 'Tidur nyenyak nih!', 'Siapa yang jago?', 'Asyiiik!'],
   alone: ['Tinggal aku?', 'Yang lain mana?', 'Kok sepi?', 'Halo, teman-teman?', 'Cuma aku nih?', 'Eh, sendirian?', 'Aku yang terakhir?', 'Pada ke mana?'],
-  champion: ['Aku menang!', 'Juaranya aku!', 'Mana pialanya?', 'Minggir, juara lewat!', 'Raja halaman!', 'Tepuk tangan dong!', 'Foto dulu, foto!', 'Makasih, semuanya!', 'Aku legenda!', 'Hadiahnya apa?'],
+  champion: ['Aku menang!', 'Juaranya aku!', 'Mana pialanya?', 'Minggir, juara lewat!', 'Raja ngumpet!', 'Tepuk tangan dong!', 'Foto dulu, foto!', 'Makasih, semuanya!', 'Aku legenda!', 'Hadiahnya apa?'],
   again: ['Nggak ketelan!', 'Masih lengkap!', 'Ayam aja kalah!', 'Coba lagi, Yam!', 'Lincah kan?', 'Rahasianya ngumpet!', 'Siapa berani?', 'Belum pernah seutuh ini!'],
 
   /** Judul hasil. Kalahnya dibagi menurut lama bertahan. */
@@ -44,7 +44,7 @@ const LINES = {
   /** Selamat bersama semua teman, selamat tapi sempat ketahuan, dan tidak pernah ketahuan. */
   everyone: ['Selamat semua!', 'Rombongan utuh!', 'Nggak ada yang tertinggal!', 'Satu piring, selamat semua!', 'Ayam pulang gigit jari.', 'Paket lengkap!', 'Ketua rombongan terbaik.', 'Semua hadir, semua utuh!'],
   spotted: ['Selamat sampai magrib.', 'Lecet dikit, yang penting utuh.', 'Ayamnya kalah lari.', 'Licin juga kamu.', 'Nyaris, tapi selamat.', 'Ayam pulang lapar.', 'Batal jadi pakan.', 'Ayamnya zonk hari ini.', 'Jantung aman?', 'Besok ayamnya bawa kacamata.'],
-  unseen: ['Ayam nggak pernah tahu.', 'Kamu ini hantu, ya?', 'Ninja halaman belakang.', 'Ngumpet tingkat master.', 'Ayamnya kira kamu kerikil.', 'Sunyi, senyap, selamat.', 'Siapa? Nggak ada siapa-siapa.', 'Ayam: "Perasaan tadi ada."', 'Menghilang secara profesional.', 'Daun aja nggak sadar.'],
+  unseen: ['Ayam nggak pernah tahu.', 'Kamu ini hantu, ya?', 'Ninja kelas camilan.', 'Ngumpet tingkat master.', 'Ayamnya kira kamu kerikil.', 'Sunyi, senyap, selamat.', 'Siapa? Nggak ada siapa-siapa.', 'Ayam: "Perasaan tadi ada."', 'Menghilang secara profesional.', 'Daun aja nggak sadar.'],
 
   /** Penjelasan di bawah judul. */
   byHen: ['Kamu ditelan ayam.', 'Kamu ditelan ayam, tanpa dikunyah.', 'Kamu sekarang bagian dari ayam.', 'Ayam menelanmu, lalu joget.', 'Ditelan ayam. Ayamnya bilang makasih.', 'Kamu masuk ke ayam. Jalan keluarnya jauh.', 'Ditelan ayam. Besok mungkin jadi telur.', 'Paruh ayam lebih cepat dari kamu.', 'Ayam menang, kamu dimakan.', 'Ditelan ayam bulat-bulat.', 'Ayamnya nggak minta izin dulu.', 'Perut ayam: gelap, hangat, ramai.'],

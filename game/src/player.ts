@@ -1,4 +1,5 @@
-import { DT, HZ, JUMP, PLAYER, SOLIDS, YARD } from './config.ts';
+import { DT, HZ, JUMP, PLAYER, YARD } from './config.ts';
+import type { Solid } from './places.ts';
 
 export interface Action {
   x: number;
@@ -38,9 +39,9 @@ export function jumpHeight(age: number, boost = 1): number {
 export const jumpReady = (p: Player, tick: number) => Math.min(1, Math.max(0, (tick - p.jumpTick) / JUMP.cooldown));
 
 /** Tahan benda bundar di dalam pagar dan di luar benda keras. Mengembalikan true kalau terdorong. */
-export function confine(p: { x: number; y: number }, r: number): boolean {
+export function confine(solids: readonly Solid[], p: { x: number; y: number }, r: number): boolean {
   let pushed = false;
-  for (const s of SOLIDS) {
+  for (const s of solids) {
     const dx = p.x - s.x;
     const dy = p.y - s.y;
     const d = Math.hypot(dx, dy) || 1e-6;
@@ -58,7 +59,7 @@ export function confine(p: { x: number; y: number }, r: number): boolean {
 }
 
 /** Mengembalikan true pada tick lepas landas. */
-export function stepPlayer(p: Player, a: Action, tick: number): boolean {
+export function stepPlayer(solids: readonly Solid[], p: Player, a: Action, tick: number): boolean {
   p.prevX = p.x;
   p.prevY = p.y;
   const len = Math.hypot(a.x, a.y);
@@ -73,7 +74,7 @@ export function stepPlayer(p: Player, a: Action, tick: number): boolean {
   p.vy += dvy * f;
   p.x += p.vx * DT;
   p.y += p.vy * DT;
-  if (confine(p, PLAYER.r)) {
+  if (confine(solids, p, PLAYER.r)) {
     p.vx = (p.x - p.prevX) * HZ;
     p.vy = (p.y - p.prevY) * HZ;
   }

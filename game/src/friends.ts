@@ -1,5 +1,6 @@
 import { DT, FRIEND, PLAYER } from './config.ts';
 import { confine, type Player } from './player.ts';
+import type { Solid } from './places.ts';
 import type { FoodName } from './protocol.ts';
 import type { Rng } from './rng.ts';
 import type { Cover } from './yard.ts';
@@ -24,16 +25,18 @@ const JUMP_LAG = 3;
 export class Friends {
   readonly list: Friend[] = [];
   private readonly line: Friend[] = [];
+  private readonly solids: readonly Solid[];
 
   /** `covers` kosong berarti ronde bersama, tanpa teman yang perlu dijemput. */
-  constructor(rng: Rng, covers: readonly Cover[]) {
+  constructor(rng: Rng, covers: readonly Cover[], solids: readonly Solid[]) {
+    this.solids = solids;
     if (!covers.length) return;
     const far = covers.filter((c) => Math.hypot(c.x - PLAYER.startX, c.y - PLAYER.startY) > 3.5);
     FRIENDS.forEach(([name, food], id) => {
       const [c] = far.splice(Math.floor(rng() * far.length), 1);
       const a = rng() * Math.PI * 2;
       const p = { x: c.x + Math.cos(a) * 0.5, y: c.y + Math.sin(a) * 0.5 };
-      confine(p, PLAYER.r);
+      confine(solids, p, PLAYER.r);
       this.list.push({ id, name, food, ...p, prevX: p.x, prevY: p.y, state: 'idle', jumpTick: -9999 });
     });
   }
@@ -61,7 +64,7 @@ export class Friends {
       const go = Math.max(0, Math.min(d - FRIEND.gap, FRIEND.speed * DT));
       f.x += (dx / d) * go;
       f.y += (dy / d) * go;
-      confine(f, PLAYER.r);
+      confine(this.solids, f, PLAYER.r);
       lead = f;
     });
     return joined;

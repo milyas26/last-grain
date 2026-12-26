@@ -100,7 +100,17 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #guide .dots path { stroke-width: 4.5; }
 #menu-only { display: grid; gap: 10px; margin-bottom: 8px; }
 /* Pilihan karakter: satu papan, satu baris. Hanya yang terpilih yang diberi warna. Di HP barisnya digeser. */
-.foods { flex: none; padding: 6px; border-radius: 10px; background: var(--plate); pointer-events: auto; }
+.kit, #board .places { flex: none; min-width: 0; border-radius: 10px; background: var(--plate); pointer-events: auto; }
+.foods { padding: 6px; }
+/* Pilihan tempat menempel di papan yang sama. Di beranda, pemandangan di belakangnya langsung ikut berganti. */
+.places { display: flex; align-items: center; min-height: 44px; font-size: 14px; }
+.kit .places { border-top: 2px dashed rgb(23 59 54 / 0.35); }
+.places p { flex: 1; text-align: center; white-space: nowrap; }
+.places strong { font: 800 20px/1.1 var(--sign); }
+.places button { flex: none; width: 52px; height: 44px; min-height: 44px; border-color: transparent; background: none; box-shadow: none; }
+.places button:hover { background: #fff; }
+.places button:focus-visible { outline-offset: -3px; }
+#menu.dared .places, #board .places.locked { display: none; }
 .foods p { padding: 0 6px 3px; font-size: 14px; }
 .foods div { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); }
 .foods label { position: relative; display: block; }
@@ -238,10 +248,16 @@ dialog .small { margin-bottom: 8px; }
   .landscape #gaze-text { font-size: 18px; }
   .landscape #message { max-width: 44vw; font-size: 15px; }
 }
+/* HP pendek: beri ruang supaya karakternya tidak tertutup papan. */
+@media (max-height: 680px) {
+  .portrait .foods p { display: none; }
+  .portrait #menu-record:has(~ #nudge:not([hidden])) { display: none; }
+}
 /* HP posisi rebah: kolomnya dilebarkan supaya semua tombol tetap di layar. */
 @media (max-height: 460px) {
   .landscape #form .zone-b, .landscape #lobby .zone-b, .landscape #board .zone-b { width: 44vw; gap: 6px; }
-  .landscape #menu .zone-b { width: 40vw; gap: 6px; }
+  .landscape #menu .zone-b { width: 40vw; gap: 6px; justify-content: flex-end; }
+  .landscape .foods p { display: none; }
   /* Tidak cukup tempat untuk rekor dan saran memasang sekaligus. */
   .landscape #menu-record:has(~ #nudge:not([hidden])) { display: none; }
   .landscape #crew { gap: 1px; }
@@ -252,12 +268,13 @@ dialog .small { margin-bottom: 8px; }
 /* Safari rebah dengan bilah tab: tinggi halaman tinggal sekitar 260 piksel, jadi tombolnya dijajarkan. */
 @media (max-height: 330px) {
   .landscape :is(#menu, #form, #board) .zone-b { display: grid; grid-template-columns: 1fr 1fr; align-content: center; width: 46vw; gap: 6px; }
-  .landscape :is(.foods, #form-back, #members, #ranks, #menu-record, #nudge) { grid-column: 1 / -1; }
+  .landscape :is(.kit, #board .places, #form-back, #members, #ranks, #menu-record, #nudge) { grid-column: 1 / -1; }
   .landscape #menu .zone-b { align-content: end; }
+  .landscape #menu-record { display: none; }
   .landscape #members { gap: 1px 14px; padding-block: 4px; font-size: 14px; line-height: 20px; }
   .landscape .foods { padding-block: 3px; }
-  .landscape .foods p { display: none; }
   .landscape #nudge { position: static; width: auto; transform: none; }
+  .landscape #board button { min-height: 44px; }
   .landscape #ranks { padding-block: 4px; font-size: 13px; line-height: 1.1; }
   #guide { width: min(700px, calc(100vw - 24px)); padding: 10px 18px; }
   #guide ol { gap: 2px; margin: 0 0 4px; }

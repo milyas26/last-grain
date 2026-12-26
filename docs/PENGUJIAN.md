@@ -64,6 +64,16 @@ Dua ukuran di atas dibuat saat semua hari sama panjang. Sekarang hari pertama 60
 
 Ronde bersama sampai tinggal satu, nilai tengah 9 permainan: 2,3 menit untuk 2 pemain, 3,6 menit untuk 4, dan 5,1 menit untuk 10.
 
+Empat tempat diukur dengan cara yang sama. Menang dari 60 seed di hari 1 sampai 5:
+
+| Reaksi | Halaman | Sawah | Pantai | Pasar |
+|---|---|---|---|---|
+| 0,25 detik | 60 60 60 57 55 | 60 60 60 56 54 | 60 59 58 53 51 | 60 60 60 57 46 |
+| 0,4 detik | 52 40 19 20 12 | 55 46 32 20 12 | 55 39 27 14 5 | 55 38 20 20 11 |
+| 0,55 detik | 56 41 26 6 3 | 55 40 16 12 2 | 55 41 16 9 3 | 55 48 19 13 1 |
+
+Panggilan gambar terbanyak saat main, 1280x720 dengan dua ayam: halaman 340, sawah 350, pantai 331, pasar 363. Segitiganya 426, 526, 436, dan 532 ribu. Versi satu peta sebelumnya 424 panggilan dan 499 ribu segitiga.
+
 Server diukur 42 detik di laptop, tiap ruangan berisi 10 bot yang tersambung lewat WebSocket:
 
 | Ruangan | Bot | CPU (satu inti) | Memori | Data turun per HP | Jeda kabar p99 |
@@ -75,6 +85,7 @@ Belum diukur di VPS dan lewat jaringan HP.
 
 ## Masih terbuka
 
+- Empat tempat dicek di browser laptop dan emulasi layar HP. Kelancarannya di HP asli belum diukur.
 - Menu bagikan bawaan HP dan pratinjau tautan di WhatsApp. Berkas dan tag pratinjaunya sudah benar di situs, tapi belum dicoba di aplikasinya.
 - Playtest orang: apakah tegang, adil, dan jelas tanpa dijelaskan.
 - HP fisik, Safari, dan laptop dengan grafis terintegrasi.

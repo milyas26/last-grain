@@ -1,4 +1,4 @@
-import { HEN, SOLIDS } from '../src/config.ts';
+import { HEN } from '../src/config.ts';
 import type { Action } from '../src/player.ts';
 import type { SimEvent, Simulation } from '../src/simulation.ts';
 import type { Survivor } from '../src/survivor.ts';
@@ -10,7 +10,7 @@ const hot = (s: Simulation, id: number) => s.hens.list.some((h) => h.cover?.id =
 /** Arah ke tujuan yang memutari benda keras. */
 export function toward(s: Simulation, x: number, y: number, p = s.player): Action {
   let a = Math.atan2(y - p.y, x - p.x);
-  for (const o of SOLIDS) {
+  for (const o of s.place.solids) {
     const d = Math.hypot(o.x - p.x, o.y - p.y);
     if (d > o.r + 0.8) continue;
     const off = Math.atan2(Math.sin(Math.atan2(o.y - p.y, o.x - p.x) - a), Math.cos(Math.atan2(o.y - p.y, o.x - p.x) - a));

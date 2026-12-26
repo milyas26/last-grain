@@ -1,22 +1,26 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { COVER, CREW, CRUMBS, HEN, HZ, PLAYER, SOLIDS, YARD } from '@ayam/game/config';
+import { COVER, CREW, CRUMBS, HEN, HZ, PLAYER, YARD } from '@ayam/game/config';
 import type { Food } from '@ayam/game/friends';
 import type { Hen } from '@ayam/game/hens';
+import type { PlaceName } from '@ayam/game/places';
 import { jumpAge, jumpHeight } from '@ayam/game/player';
+import { createRng } from '@ayam/game/rng';
 import type { SimEvent, Simulation } from '@ayam/game/simulation';
 import { DANCE_BEAT } from '../platform/tunes';
 import { BITE, Chicken, type HenPose } from './chicken';
 import { dance } from './dance';
 import { CHAMPION, Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
-import { Buddy, cover, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout, yard } from './models';
+import { Buddy, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout } from './models';
+import { SCENERY } from './places';
+import type { Live } from './places/decor';
+import { bake } from './places/bake';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 const clamp01 = (v: number) => clamp(v, 0, 1);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
-const DAY_SKY = new THREE.Color(0xa9dcea);
 const DUSK_SKY = new THREE.Color(0xf2a565);
 const EMBER_SKY = new THREE.Color(0xee8a4e);
 const NIGHT_SKY = new THREE.Color(0x6a648f);
@@ -60,7 +64,12 @@ export class View {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.05, 90);
   private readonly sun = new THREE.DirectionalLight(DAY_SUN, 2.7);
-  private readonly sky = new THREE.Color(DAY_SKY);
+  private readonly daySky = new THREE.Color();
+  private readonly sky = new THREE.Color();
+  /** Latar yang pernah dipakai disimpan, supaya pindah tempat tidak tersendat dua kali. */
+  private readonly scenery = new Map<PlaceName, { still: THREE.Group; live: Live }>();
+  private live: Live | null = null;
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly hero = new Buddy(true, 'rice');
   private readonly friends: Buddy[] = [];
   /** Pemain lain di ronde bersama, menurut id. */
@@ -146,7 +155,7 @@ export class View {
     this.sun.shadow.camera.updateProjectionMatrix();
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
-    this.scene.add(this.sun, this.sun.target, yard(), this.hero.root, this.pointer, this.star.root);
+    this.scene.add(this.sun, this.sun.target, this.hero.root, this.pointer, this.star.root);
 
     const crumbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
     this.crumbs = new THREE.InstancedMesh(riceGeometry(8, 6), crumbMat, CRUMBS.total);
@@ -304,10 +313,10 @@ export class View {
     if (sim !== this.current) this.adopt(sim);
     const lost = !!sim.result && !sim.result.won;
     const won = !!sim.result?.won;
-    if (lost && since > LOST.cut) this.loss ??= planLoss(sim.result!.hen!);
+    if (lost && since > LOST.cut) this.loss ??= planLoss(sim.place, sim.result!.hen!);
     if (this.loss && since > LOST.dance && !this.moved) {
       this.moved = true;
-      this.loss = planLeaf();
+      this.loss = planLeaf(sim.place);
       fromHen(this.loss, 1.2, 0, 3.6, this.thrown);
     }
     if (won && !this.stage) {
@@ -324,6 +333,7 @@ export class View {
     this.drawCrumbs(sim);
     this.drawBits(dt);
     this.drawStar(dt, clock, menu);
+    if (!this.calm.matches) this.live?.move(clock);
     this.drawSky(menu ? 0 : sim.time / sim.round, since, lost, won);
     if (!this.blind) this.gl.render(this.scene, this.camera);
   }
@@ -355,8 +365,23 @@ export class View {
     return { x, y, visible: v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 };
   }
 
+  private travel({ name, solids, coop }: Simulation['place']): void {
+    const look = SCENERY[name];
+    let set = this.scenery.get(name);
+    if (!set) {
+      set = { still: bake(look.build(createRng(77), solids, coop.x)), live: look.live(createRng(78)) };
+      this.scenery.set(name, set);
+      this.scene.add(set.still, set.live.root);
+    }
+    for (const o of this.scenery.values()) o.still.visible = o.live.root.visible = o === set;
+    this.live = set.live;
+    this.daySky.set(look.sky);
+    (this.bits.material as THREE.MeshStandardMaterial).color.set(look.dirt);
+  }
+
   private adopt(sim: Simulation): void {
     this.current = sim;
+    this.travel(sim.place);
     this.loss = this.stage = null;
     this.tossing = this.snapped = this.moved = false;
     this.leftover.visible = this.flakes.mesh.visible = this.dusk.root.visible = false;
@@ -374,7 +399,7 @@ export class View {
     }
     this.covers.length = this.coverFade.length = 0;
     for (const c of sim.covers.list) {
-      const o = cover(c.kind, c.r, c.id);
+      const o = bake(SCENERY[sim.place.name].covers[c.kind](c.r, c.id));
       this.covers.push(o);
       this.coverFade.push(1);
       this.scene.add(o);
@@ -800,7 +825,7 @@ export class View {
     const ember = won && !this.champion ? smoothstep(since, 0, WON.peek) : 0;
     const night = won && !this.champion ? smoothstep(since, WON.party, WON.end) : 0;
     const sad = lost ? smoothstep(since, LOST.snap, LOST.dance) * (0.75 - smoothstep(since, LOST.dance, LOST.landed) * 0.4) : 0;
-    this.sky.lerpColors(DAY_SKY, DUSK_SKY, k).lerp(EMBER_SKY, ember).lerp(NIGHT_SKY, night).lerp(SAD_SKY, sad);
+    this.sky.lerpColors(this.daySky, DUSK_SKY, k).lerp(EMBER_SKY, ember).lerp(NIGHT_SKY, night).lerp(SAD_SKY, sad);
     (this.scene.fog as THREE.Fog).color.copy(this.sky);
     this.sun.color.lerpColors(DAY_SUN, DUSK_SUN, k);
     this.sun.intensity = lerp(2.7, 2.1, k) * (1 - night * 0.45) * (1 - sad * 0.4);
@@ -887,12 +912,12 @@ export class View {
     goal.x = clamp(goal.x, -w, w);
     goal.z = clamp(goal.z, -h, h);
     goal.y += cut * 0.7;
-    for (const s of SOLIDS) {
+    for (const s of sim.place.solids) {
       const dx = goal.x - s.x;
       const dz = goal.z - s.y;
       const d = Math.hypot(dx, dz) || 1e-3;
       const r = s.r + 0.45;
-      if (d >= r || (s.kind === 'stone' && goal.y > 1.3)) continue;
+      if (d >= r || (s.low && goal.y > 1.3)) continue;
       goal.x = s.x + (dx / d) * r;
       goal.z = s.y + (dz / d) * r;
     }

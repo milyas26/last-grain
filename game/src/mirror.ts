@@ -1,4 +1,5 @@
 import type { Hen, HenState } from './hens.ts';
+import type { PlaceName } from './places.ts';
 import { Simulation, type SimEvent } from './simulation.ts';
 import type { Cover } from './yard.ts';
 
@@ -6,6 +7,7 @@ import type { Cover } from './yard.ts';
 export interface DayState {
   seed: number;
   day: number;
+  place: PlaceName;
   crew: number[];
   covers: WireCover[];
   eaten: number[];
@@ -50,6 +52,7 @@ export function eatenSince(sim: Simulation, known: Uint8Array): number[] {
 export const dayOf = (sim: Simulation): DayState => ({
   seed: sim.seed,
   day: sim.day,
+  place: sim.place.name,
   crew: sim.survivors.map((w) => w.id),
   covers: sim.covers.list.map(coverOf),
   eaten: eatenSince(sim, new Uint8Array(sim.crumbs.eaten.length)),
@@ -86,7 +89,7 @@ function putCover(sim: Simulation, [id, x, y, angle, fromX, fromY, landAt]: Wire
 
 /** Halaman tiruan di HP. Tidak pernah dilangkahkan, hanya diisi dari kabar server. */
 export function openDay(s: DayState): Simulation {
-  const sim = new Simulation({ seed: s.seed, day: s.day, crew: s.crew });
+  const sim = new Simulation({ seed: s.seed, day: s.day, place: s.place, crew: s.crew });
   s.covers.forEach((c) => putCover(sim, c));
   putEaten(sim, s.eaten);
   return sim;
