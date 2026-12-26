@@ -101,7 +101,7 @@ Ronde bersama dengan skill, nilai tengah 15 permainan: 2,3 menit untuk 2 pemain,
 
 ## Masih terbuka
 
-- Suara antar pemain diuji antar tiga browser di laptop dengan mikrofon tiruan, termasuk lewat internet di situs asli. Belum dicoba di HP asli. Server suaranya di laptop: 104 MB saat kosong, 446 MB dengan 20 ruangan berisi 10 orang, tanpa paket hilang.
+- Suara antar pemain diuji antar tiga browser di laptop dengan mikrofon tiruan, termasuk lewat internet di situs asli. Mikrofon Safari diuji di simulator iPhone (iOS 17.2) dengan mic laptop: ketuk ikon mic selagi disiapkan, headphone mati lalu nyala, masuk ruangan kedua kali, selama main, dan pindah aplikasi. Perbaikan untuk iPhone belum dicoba di HP asli. Server suaranya di laptop: 104 MB saat kosong, 446 MB dengan 20 ruangan berisi 10 orang, tanpa paket hilang.
 - Efek cahaya (lampu, tepi, bayangan halus) tidak menambah waktu gambar yang terukur di laptop. Di HP asli belum diukur.
 - Bahan permukaan dari Blender dicek di browser laptop dan ukuran layar HP. Kelancaran dan lama unduhnya di HP asli belum diukur.
 - Cuaca dicek di browser laptop dan ukuran layar HP. Kelancaran hujan dan salju di HP asli, juga bunyinya, belum dinilai.

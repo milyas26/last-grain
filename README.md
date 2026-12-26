@@ -100,7 +100,7 @@ Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat p
 Pemain di satu ruangan bisa saling bicara, dari ruang tunggu sampai papan juara, lewat [LiveKit](https://livekit.io), server suara yang berjalan terpisah dari server game. Tombolnya hanya muncul kalau server game diberi `VOICE_URL`, `VOICE_KEY`, dan `VOICE_SECRET`.
 
 - HP meminta izin lewat pesan `voice`, dan server game membalas dengan izin dua menit untuk mikrofon saja (`api/src/voice.ts`).
-- Mikrofon mati sampai tombolnya ditahan, atau ikon mic diketuk supaya nyala terus. Pindah aplikasi mematikannya. Ikon headphone berhenti menerima suara dan melepas mikrofon. Di laptop: M untuk mic, N untuk suara teman. Paling banyak tiga orang bicara bersamaan, dijaga di HP (`app/src/platform/talk.ts`).
+- Mikrofon mati sampai tombolnya ditahan, atau ikon mic diketuk supaya nyala terus. Pindah aplikasi mematikannya. Ikon headphone berhenti menerima suara dan membisukan mikrofon. Mikrofon diminta sekali per ruangan dan baru dilepas saat keluar: di Safari iPhone, permintaan kedua atau penggantian di tengah ruangan membuatnya mengirim sunyi. Di laptop: M untuk mic, N untuk suara teman. Paling banyak tiga orang bicara bersamaan, dijaga di HP (`app/src/platform/talk.ts`).
 - Di ruang tunggu, ketuk nama pemain untuk membisukannya di HP sendiri.
 - Yang sudah ditelan tetap bisa bicara selama menonton.
 - Musik, hujan, dan angin turun jadi setengah selama mic atau suara teman menyala, dan seperlima saat ada yang bicara. Ayam pemburu tetap penuh.

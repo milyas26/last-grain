@@ -39,7 +39,9 @@ export class Talk {
   private tail = 0;
   private patience = 0;
   private notice = 0;
+  /** Mic diminta menyala begitu siap. */
   private eager = false;
+  private plugging: Promise<void> | null = null;
   private heard = -HUSH;
   /** Bertambah tiap mulai dan berhenti, supaya sambungan yang telat selesai tidak dipakai. */
   private turn = 0;
@@ -93,14 +95,21 @@ export class Talk {
       this.state = 'on';
       this.changed();
       await this.plug();
-      if (!stale() && this.eager && this.mic) this.toggle();
     } catch {
       if (!stale()) this.fail();
     }
   }
 
-  /** Minta mikrofon. Tanpa mikrofon tetap bisa mendengarkan. */
-  private async plug(): Promise<void> {
+  /** Minta mikrofon, satu permintaan saja: di iPhone, permintaan kedua membuat semua mic halaman ini mengirim sunyi. */
+  private plug(): Promise<void> {
+    const job = (this.plugging ??= this.request().finally(() => {
+      if (this.plugging === job) this.plugging = null;
+    }));
+    return job;
+  }
+
+  /** Tanpa mikrofon tetap bisa mendengarkan. */
+  private async request(): Promise<void> {
     const { room, turn } = this;
     if (!room || this.mic) return;
     const { createLocalAudioTrack } = await import('livekit-client');
@@ -118,7 +127,10 @@ export class Talk {
       if (turn !== this.turn) return mic.stop();
       this.mic = mic;
     }
-    this.changed();
+    const open = this.eager && !!mic;
+    this.eager = false;
+    if (open) this.toggle();
+    else this.changed();
   }
 
   get ready(): boolean {
@@ -153,6 +165,7 @@ export class Talk {
   toggle(): void {
     if (this.open) return this.shut();
     if (!this.mic) {
+      this.eager = true;
       void this.plug().catch(() => this.fail());
       return;
     }
@@ -167,7 +180,7 @@ export class Talk {
     this.changed();
   }
 
-  /** Ikon speaker. Mati berarti tidak menerima suara, dan mikrofonnya ikut dilepas. */
+  /** Ikon speaker. Mati berarti tidak menerima suara, dan mikrofonnya ikut dibisukan. */
   deafen(): void {
     this.deaf = !this.deaf;
     this.room?.remoteParticipants.forEach((p) => p.trackPublications.forEach((t) => t.setSubscribed(!this.deaf)));
@@ -177,10 +190,9 @@ export class Talk {
 
   private shut(): void {
     clearTimeout(this.tail);
-    this.live = this.open = false;
-    const { mic } = this;
-    // Track yang dihentikan diminta lagi oleh LiveKit saat mic dinyalakan.
-    void mic?.mute().then(() => this.deaf && !this.live && mic.mediaStreamTrack.stop());
+    this.live = this.open = this.eager = false;
+    // Cukup dibisukan. Kalau dilepas di tengah ruangan, mic penggantinya mengirim sunyi di iPhone.
+    void this.mic?.mute();
     this.changed();
   }
 
@@ -224,6 +236,8 @@ const now = performance.now();
     clearTimeout(this.notice);
     const { room, mic } = this;
     this.room = this.mic = null;
+    this.plugging = null;
+    this.eager = false;
     this.live = this.open = this.deaf = false;
     this.heard = -HUSH;
     this.trouble = null;
