@@ -18,6 +18,7 @@ import { SCENERY } from './places';
 import { CLOUDS, type Live } from './places/decor';
 import { bake } from './places/bake';
 import { type Air, forecastOf } from './forecast';
+import { halos, light, Soles } from './glow';
 import { outdoor, Weather } from './weather';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
@@ -35,6 +36,8 @@ const GREY_CLOUD = new THREE.Color(0x8c98a3);
 const WHITE = new THREE.Color(0xffffff);
 const DAY_SUN = new THREE.Color(0xfff1d6);
 const DUSK_SUN = new THREE.Color(0xff9a4a);
+const DAY_RIM = new THREE.Color(0.62, 0.6, 0.5);
+const DUSK_RIM = new THREE.Color(1, 0.55, 0.24);
 const CALM = new THREE.Color(0xfff27a);
 const WARY = new THREE.Color(0xffb01f);
 const MAD = new THREE.Color(0xe03a22);
@@ -129,6 +132,7 @@ export class View {
   private readonly flakes = new Flakes(110);
   private readonly dusk = new Dusk();
   private readonly weather = new Weather();
+  private readonly soles = new Soles(64);
   private clouds: THREE.MeshStandardMaterial | null = null;
   /** Cuaca yang sedang terlihat. */
   air: Air = { sky: 'cerah', cloud: 0, rain: 0, snow: 0, wet: 0, white: 0 };
@@ -163,7 +167,7 @@ export class View {
 
     this.leftover.scale.setScalar(0.85);
     this.leftover.visible = false;
-    this.scene.add(this.skylight, this.flakes.mesh, this.dusk.root, this.leftover, this.weather.root);
+    this.scene.add(this.skylight, this.flakes.mesh, this.dusk.root, this.leftover, this.weather.root, this.soles.mesh);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
@@ -352,6 +356,7 @@ export class View {
     this.moveCamera(sim, dt, clock, since, menu);
     this.drawDecoys(sim, alpha);
     this.drawCovers(sim, alpha, dt, clock, menu);
+    this.drawSoles(sim, lost);
     this.drawCrumbs(sim);
     this.drawBits(dt);
     this.drawStar(dt, clock, menu);
@@ -396,7 +401,10 @@ export class View {
     const look = SCENERY[name];
     let set = this.scenery.get(name);
     if (!set) {
-      set = { still: outdoor(bake(look.build(createRng(77), solids, coop.x))), live: look.live(createRng(78)) };
+      const raw = look.build(createRng(77), solids, coop.x);
+      set = { still: outdoor(bake(raw)), live: look.live(createRng(78)) };
+      const shine = halos(raw);
+      if (shine) set.still.add(shine);
       this.scenery.set(name, set);
       this.scene.add(set.still, set.live.root);
     }
@@ -827,6 +835,21 @@ export class View {
     });
   }
 
+  /** Tanpa bayangan matahari di HP lambat, bayangan halusnya dipertebal. */
+  private drawSoles(sim: Simulation, lost: boolean): void {
+    const { soles } = this;
+    const k = this.lowQuality ? 1.5 : 1;
+    soles.begin();
+    for (const s of sim.place.solids) soles.put(s.x, s.y, s.r * 1.55, s.r * 1.55, 0, 0.5 * k);
+    this.covers.forEach((o, i) => {
+      const { r, kind } = sim.covers.list[i];
+      if (o.visible) soles.put(o.position.x, o.position.z, r * (kind === 'shell' ? 1.4 : 1.6), r * (kind === 'leaf' ? 1.2 : 1.4), o.rotation.y, 0.42 * k * clamp01(1 - o.position.y * 1.5));
+    });
+    if (!lost) soles.put(this.heroAt.x, this.heroAt.z, 0.42, 0.42, 0, 0.5 * k * clamp01(1 - this.wasLift * 1.2));
+    for (const b of [...this.friends, ...this.crew.values()]) if (b.root.visible) soles.put(b.root.position.x, b.root.position.z, 0.4, 0.4, 0, 0.4 * k);
+    soles.end();
+  }
+
   private drawCrumbs(sim: Simulation): void {
     const { angle, eaten, version } = sim.crumbs;
     const fresh = version !== this.crumbVersion;
@@ -903,7 +926,10 @@ export class View {
     (this.scene.fog as THREE.Fog).color.copy(this.sky);
     this.sun.color.lerpColors(DAY_SUN, DUSK_SUN, k);
     this.sun.intensity = lerp(2.7, 2.1, k) * (1 - night * 0.45) * (1 - sad * 0.4) * (1 - cloud * 0.62);
-    this.skylight.intensity = 1.1 - ember * 0.25 - night * 0.1 + cloud * 0.45;
+    this.skylight.intensity = 1.1 - k * 0.3 - ember * 0.25 - night * 0.1 + cloud * 0.45;
+    // Lampu menyala menjelang magrib, dan sebagian saat langit gelap.
+    light.lamp.value = Math.max(smoothstep(day, 0.45, 0.85), cloud * 0.55);
+    light.rim.value.lerpColors(DAY_RIM, DUSK_RIM, k).multiplyScalar(1 - cloud * 0.35);
     this.clouds?.color.lerpColors(WHITE, GREY_CLOUD, cloud);
     if (this.clouds) this.clouds.emissiveIntensity = 0.25 * (1 - cloud * 0.8);
     const at = this.loss || this.stage ? this.focus : this.heroAt;

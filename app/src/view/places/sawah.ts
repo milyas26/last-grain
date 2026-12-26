@@ -6,7 +6,7 @@ import { grassy } from '../ground';
 import { canvasTexture, mesh, std } from '../models';
 import { grainFlat, grainUp, mud as mudSkin, veins, weave } from '../surfaces';
 import { bushes, butterflyWing, clouds, flowers, painted, paint, parade, strung, together, tracks, winged } from './decor';
-import { around, beyond, boulder, coop, ground, jar, leafGeometry, many, palm, pick, rails, RIM, sack, scatter, tube, tufts, two, type Scenery } from './kit';
+import { fenceLights, lantern, around, beyond, boulder, coop, ground, jar, leafGeometry, many, palm, pick, rails, RIM, sack, scatter, tube, tufts, two, type Scenery } from './kit';
 
 const STRAW = 0xe2bd5e;
 const BAMBOO = 0xb9a552;
@@ -170,6 +170,7 @@ function extras(g: THREE.Group, rng: Rng): void {
   for (const x of [-2.6, 2.6]) for (const z of [-1.8, 1.8]) hut.add(mesh(new THREE.CylinderGeometry(0.17, 0.2, 7.4, 9), wood, x, 3.7, z, false));
   hut.add(mesh(new THREE.BoxGeometry(6.2, 0.3, 4.6), std(0xb08a55, 0.9, { ...grainFlat }), 0, 3.2, 0, false), mesh(new THREE.ConeGeometry(5.6, 3.3, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.8), straw, 0, 8.6, 0, false));
   for (const y of [4.2, 4.9]) hut.add(mesh(new THREE.BoxGeometry(5.4, 0.12, 0.12), wood, 0, y, 1.8, false));
+  hut.add(lantern(0, 5.6, 2.2));
   hut.position.set(8.4, 0, -18.5);
   hut.rotation.y = -0.25;
   g.add(hut);
@@ -226,6 +227,7 @@ function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
     beyond(0x9dbb58, -0.06),
   );
   extras(g, rng);
+  g.add(fenceLights(coopX, 1.75));
   // Gunung dan bukit di kejauhan, ditutup kabut.
   for (const [x, z, r, h, c] of [[-26, -44, 22, 21, 0x6d93a0], [6, -50, 27, 26, 0x5f8797], [34, -42, 18, 15, 0x7da19b], [-46, -14, 14, 9, 0x86aa80], [45, 6, 16, 9, 0x86aa80]] as const) {
     g.add(mesh(new THREE.ConeGeometry(r, h, 20, 4), std(c, 1), x, h / 2 - 1, z, false));

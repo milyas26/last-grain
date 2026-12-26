@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
+import { halo, LAMP, PANE } from '../glow';
 import { canvasTexture, mesh, std } from '../models';
 import { grainFlat, grainUp, planksUp, sand as sandSkin, veins, weave } from '../surfaces';
 import { bushes, clouds, moving, painted, paint, parade, sign, strung, together, tracks, winged } from './decor';
-import { around, beyond, boulder, coop, ground, leafGeometry, many, palm, pick, rails, RIM, scatter, tube, tufts, two, type Scenery } from './kit';
+import { around, beyond, boulder, coop, fenceLights, ground, leafGeometry, many, palm, pick, rails, RIM, scatter, tube, tufts, two, type Scenery } from './kit';
 
 /** Lautnya di sebelah kiri, tempat matahari tenggelam. */
 const SHORE = -RIM.w - 2.6;
@@ -237,7 +238,7 @@ function extras(g: THREE.Group, rng: Rng): void {
     const hut = new THREE.Group();
     const wall = std(tint, 0.9, { ...planksUp });
     const trim = std(0xfff6e2, 0.8);
-    hut.add(mesh(new THREE.BoxGeometry(4.6, 5, 4), wall, 0, 3.4, 0, false), mesh(new THREE.BoxGeometry(5.6, 0.3, 6.4), wood, 0, 0.9, 1, false), mesh(new THREE.BoxGeometry(1.5, 3, 0.14), std(0x2f7f8a, 0.8, { ...grainUp }), -0.9, 2.5, 2.05, false), mesh(new THREE.BoxGeometry(1.4, 1.4, 0.14), trim, 1.1, 3.4, 2.05, false), mesh(new THREE.BoxGeometry(1.1, 1.1, 0.16), std(0x4a6f7a, 0.2), 1.1, 3.4, 2.08, false));
+    hut.add(mesh(new THREE.BoxGeometry(4.6, 5, 4), wall, 0, 3.4, 0, false), mesh(new THREE.BoxGeometry(5.6, 0.3, 6.4), wood, 0, 0.9, 1, false), mesh(new THREE.BoxGeometry(1.5, 3, 0.14), std(0x2f7f8a, 0.8, { ...grainUp }), -0.9, 2.5, 2.05, false), mesh(new THREE.BoxGeometry(1.4, 1.4, 0.14), trim, 1.1, 3.4, 2.05, false), mesh(new THREE.BoxGeometry(1.1, 1.1, 0.16), std(0x4a6f7a, 0.2, { emissive: PANE, emissiveIntensity: 0.9 }), 1.1, 3.4, 2.08, false), halo(1.1, 3.4, 2.3, 2.2));
     for (const s of [-1, 1]) {
       const roof = mesh(new THREE.BoxGeometry(3.5, 0.22, 5.6), std(n % 2 ? 0xb5533c : 0xfff6e2, 0.9, { ...grainFlat }), s * 1.35, 6.9, 0.5, false);
       roof.rotation.z = -s * 0.68;
@@ -250,7 +251,7 @@ function extras(g: THREE.Group, rng: Rng): void {
   });
   // Mercusuar di pulau.
   for (let i = 0; i < 5; i++) g.add(mesh(new THREE.CylinderGeometry(1.75 - i * 0.17, 1.92 - i * 0.17, 2.2, 18), std(i % 2 ? 0xe4533b : 0xfff6e2, 0.7), -47, 4.6 + i * 2.2, -21, false));
-  g.add(mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.3, 14), std(0xffe9a8, 0.4, { emissive: 0xffc861, emissiveIntensity: 0.8 }), -47, 15.2, -21, false), mesh(new THREE.ConeGeometry(1.35, 1.3, 16), std(0x2f4f5a, 0.7), -47, 16.5, -21, false), mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.2, 16), std(0x2f4f5a, 0.7), -47, 14.5, -21, false));
+  g.add(mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.3, 14), std(0xffe9a8, 0.4, { emissive: LAMP, emissiveIntensity: 1.8 }), -47, 15.2, -21, false), halo(-47, 15.2, -21, 7), mesh(new THREE.ConeGeometry(1.35, 1.3, 16), std(0x2f4f5a, 0.7), -47, 16.5, -21, false), mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.2, 16), std(0x2f4f5a, 0.7), -47, 14.5, -21, false));
 }
 
 function crab(): THREE.BufferGeometry {
@@ -283,6 +284,7 @@ function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
     coop(coopX, { wall: 0x4aa7ad, trim: 0xfff6e2, roof: 0xe4694a, ramp: 0xc9a878 }),
   );
   extras(g, rng);
+  g.add(fenceLights(coopX, 1.6));
   for (const [x, z, tall] of [[-10, -17, 11], [0, -19, 13], [17, -16, 12], [20, 3, 11], [18, 13, 12], [3, 17, 11]] as const) {
     const tree = palm(tall, 1.6 + rng(), rng, 1.3);
     tree.position.set(x, 0.6, z);

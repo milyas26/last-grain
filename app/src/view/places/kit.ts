@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { YARD } from '@ayam/game/config';
 import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
+import { halo, LAMP } from '../glow';
 import { mesh, std } from '../models';
 import { grainFlat, grainUp, planksFlat, planksUp, soil, stone, weave, type Surface } from '../surfaces';
 import type { Live } from './decor';
@@ -112,7 +113,7 @@ BLADE.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
 
 /** Rumpun rumput. `spot` memilih letak dan tinggi satu rumpun, atau null kalau letaknya tidak cocok. */
 export function tufts(rng: Rng, n: number, hue: readonly [number, number, number], spot: () => { x: number; z: number; tall: number; wide?: number } | null): THREE.InstancedMesh {
-  const m = new THREE.InstancedMesh(BLADE, std(0xffffff, 0.8, two), n);
+  const m = new THREE.InstancedMesh(BLADE, std(0xffffff, 0.8, { ...two, userData: { thin: true } }), n);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
   for (let i = 0; i < n; ) {
@@ -174,6 +175,34 @@ export interface CoopLook {
   ramp: number;
 }
 
+/** Lentera gantung yang menyala menjelang magrib. */
+export function lantern(x: number, y: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const iron = std(0x3a3330, 0.6);
+  g.add(
+    mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.36, 10), std(0xffe9a8, 0.4, { emissive: LAMP, emissiveIntensity: 1.6 }), 0, 0, 0, false),
+    mesh(new THREE.ConeGeometry(0.24, 0.17, 10), iron, 0, 0.27, 0, false), mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 10), iron, 0, -0.21, 0, false),
+    mesh(new THREE.TorusGeometry(0.09, 0.018, 6, 14), iron, 0, 0.43, 0, false), mesh(new THREE.BoxGeometry(0.05, 0.05, 0.42), iron, 0, 0.53, -0.18, false),
+    halo(0, 0, 0, 1.5),
+  );
+  g.position.set(x, y, z);
+  return g;
+}
+
+/** Lentera di pagar belakang dan samping, dengan cahaya jatuh di tanah. */
+export function fenceLights(coopX: number, y: number): THREE.Group {
+  const g = new THREE.Group();
+  const { w, h } = RIM;
+  const spots = [-9.4, -3.2, 3, 9.6].filter((x) => Math.abs(x - coopX) > GAP + 1.4).map((x) => [x, -h + 0.42, 0]);
+  spots.push([-w + 0.42, -1.5, Math.PI / 2], [w - 0.42, 3.4, -Math.PI / 2]);
+  for (const [x, z, turn] of spots) {
+    const l = lantern(x, y, z);
+    l.rotation.y = turn;
+    g.add(l, halo(x + Math.sin(turn) * 1.3, 0.05, z + Math.cos(turn) * 1.3, 3, true));
+  }
+  return g;
+}
+
 /** Rumah tempat ayam keluar. */
 export function coop(x: number, look: CoopLook): THREE.Group {
   const g = new THREE.Group();
@@ -212,6 +241,8 @@ export function coop(x: number, look: CoopLook): THREE.Group {
     mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 22), trim, 0, 5.75, 1.62), mesh(new THREE.CircleGeometry(0.4, 20), std(0x2c1a14, 1), 0, 5.75, 1.6, false),
     mesh(new THREE.BoxGeometry(3.4, 1.7, 0.2), wall, 0, 5.8, 1.45),
   );
+  for (const s of [-1, 1]) g.add(lantern(s * 2.3, 3.7, 1.95));
+  g.add(halo(0, 0.05, 3.6, 4.2, true));
   return g;
 }
 
@@ -288,8 +319,8 @@ export function palm(tall: number, lean: number, rng: Rng, fat = 1): THREE.Group
   }
   trunk.computeVertexNormals();
   g.add(mesh(trunk, wood));
-  const frond = std(0x5f9a3c, 0.75, two);
-  const pale = std(0x7fb04a, 0.75, two);
+  const frond = std(0x5f9a3c, 0.75, { ...two, userData: { thin: true } });
+  const pale = std(0x7fb04a, 0.75, { ...two, userData: { thin: true } });
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 + rng() * 0.3;
     const len = (2.6 + rng() * 0.7) * fat;

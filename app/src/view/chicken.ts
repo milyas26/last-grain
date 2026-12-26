@@ -3,6 +3,7 @@ import type { Dance } from './dance';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '@ayam/game/rng';
 import { canvasTexture, mesh, std } from './models';
+import { edge } from './glow';
 
 /** Pose yang diminta tampilan untuk satu frame. Titik kepala dalam koordinat badan, +Z depan. */
 export interface HenPose {
@@ -261,6 +262,7 @@ const pupil = std(0x0c0b0b, 0.08);
 function sift(m: THREE.Material, left: { value: number }): void {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.sieve = left;
+    edge(shader);
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `uniform float sieve;
 float sift2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }

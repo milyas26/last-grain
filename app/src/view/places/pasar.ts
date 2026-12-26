@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
+import { halo, LAMP, PANE } from '../glow';
 import { canvasTexture, mesh, std } from '../models';
 import { grainFlat, grainUp, paving as pavingSkin, planksUp, veins, weave } from '../surfaces';
 import { bushes, clouds, flowerpot, moving, painted, paint, parade, sign, strung, together, tracks, winged } from './decor';
@@ -311,7 +312,7 @@ function shop(w: number, h: number, wall: number, name: string, n: number): THRE
   const count = Math.max(2, Math.round(w / 5));
   for (let i = 0; i < count; i++) {
     const x = -w / 2 + ((i + 0.5) / count) * w;
-    g.add(mesh(new THREE.BoxGeometry(2.2, 2.8, 0.2), trim, x, h - 3, 4, false), mesh(new THREE.BoxGeometry(1.8, 2.4, 0.24), std(0x46606a, 0.2), x, h - 3, 4, false), mesh(new THREE.BoxGeometry(0.12, 2.4, 0.3), trim, x, h - 3, 4, false));
+    g.add(mesh(new THREE.BoxGeometry(2.2, 2.8, 0.2), trim, x, h - 3, 4, false), mesh(new THREE.BoxGeometry(1.8, 2.4, 0.24), std(0x46606a, 0.2, (i + n) % 3 ? { emissive: PANE, emissiveIntensity: 0.9 } : {}), x, h - 3, 4, false), mesh(new THREE.BoxGeometry(0.12, 2.4, 0.3), trim, x, h - 3, 4, false));
     for (const s of [-1, 1]) {
       const leaf = mesh(new THREE.BoxGeometry(1, 2.7, 0.12), shutter, x + s * 1.55, h - 3, 4.2, false);
       leaf.rotation.y = -s * 0.35;
@@ -353,7 +354,9 @@ function lights(): THREE.Group {
     g.add(tube(points, 0.035, cord));
     points.forEach(([x, y, at]) => bulbs.push({ at: [x, y - 0.22, at] }));
   }
-  g.add(many(new THREE.SphereGeometry(0.17, 12, 10), std(0xffe9a8, 0.4, { emissive: 0xffc861, emissiveIntensity: 0.9 }), bulbs, false));
+  g.add(many(new THREE.SphereGeometry(0.17, 12, 10), std(0xffe9a8, 0.4, { emissive: LAMP, emissiveIntensity: 1.8 }), bulbs, false), ...bulbs.map(({ at: [x, y, z] }) => halo(x, y, z, 1.1)));
+  // Cahaya bohlam yang jatuh di lantai pasar.
+  g.add(...bulbs.filter((_, i) => i % 3 === 1).map(({ at: [x, , z] }) => halo(x, 0.05, z, 3.4, true)));
   return g;
 }
 

@@ -179,6 +179,15 @@ Tanah, pasir, lumpur, paving, kayu, papan, kulit pohon, batu, daun, goni, kulit 
 
 Tanpa nama, semua bahan dibuat ulang. `app/src/view/surfaces.ts` memasangnya ke benda dan menyamakan besar teksturnya. Gambar baru diunduh saat petanya dibuka, sekitar 1 MB per peta, dan permukaannya polos kalau unduhannya gagal.
 
+## Cahaya
+
+`app/src/view/glow.ts` berisi empat efek ringan tanpa proses satu layar penuh:
+
+- cahaya di tepi karakter dan ayam (`edge`),
+- pendar lampu dan cahayanya di tanah (`halo`), menyala menjelang magrib dan sebagian saat mendung,
+- bayangan halus di bawah benda (`Soles`), dipertebal di HP lambat yang bayangan mataharinya dimatikan,
+- daun tembus cahaya, untuk bahan bertanda `thin` atau bertekstur daun (di `weather.ts`).
+
 ## Cuaca
 
 Tiap hari cuacanya diacak: cerah, mendung, hujan, atau salju, dan bisa berganti di tengah hari. Hujan dan salju selalu didahului mendung. Aturannya di `app/src/view/forecast.ts` dan hanya bergantung pada seed ronde, jadi semua pemain main bareng melihat cuaca yang sama tanpa data tambahan dari server. Cuaca hanya tampilan dan suara, tidak mengubah gerak pemain atau ayam.

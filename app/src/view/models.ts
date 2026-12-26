@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Food } from '@ayam/game/friends';
+import { edge } from './glow';
 import { crust, shell, wake, type Surface } from './surfaces';
 
 export const INK = 0x173b36;
@@ -248,6 +249,7 @@ export class Buddy {
     model.scale.setScalar(BUILD);
     const size = GRAIN.clone().divideScalar(BUILD);
     this.skin = mesh(bodies.rice.geo, std(0xffffff, 0.45, { vertexColors: true }));
+    (this.skin.material as THREE.Material).onBeforeCompile = edge;
     this.skin.scale.copy(size);
     this.line = mesh(bodies.rice.geo, outlineMat, 0, 0, 0, false);
     this.line.scale.copy(size).addScalar(hero ? 0.026 : 0.017);

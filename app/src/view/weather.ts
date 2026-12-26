@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Air } from './forecast';
+import { light } from './glow';
+import { veins } from './surfaces';
 
 const DROPS = 1000;
 const FLAKES = 800;
@@ -13,7 +15,7 @@ const NOISE = `float patchy(vec2 p) {
 }`;
 
 function soak(shader: THREE.WebGLProgramParametersWithUniforms): void {
-  Object.assign(shader.uniforms, { uWet: shared.wet, uWhite: shared.white });
+  Object.assign(shader.uniforms, { uWet: shared.wet, uWhite: shared.white, uLamp: light.lamp });
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;\nvarying float vUp;')
     .replace('#include <fog_vertex>', `#include <fog_vertex>
@@ -34,7 +36,7 @@ function soak(shader: THREE.WebGLProgramParametersWithUniforms): void {
       vSpot = (modelMatrix * spot).xyz;
       vUp = normalize(mat3(modelMatrix) * up).y;`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nuniform float uWet;\nuniform float uWhite;\nvarying vec3 vSpot;\nvarying float vUp;\n${NOISE}`)
+    .replace('#include <common>', `#include <common>\nuniform float uWet;\nuniform float uWhite;\nuniform float uLamp;\nvarying vec3 vSpot;\nvarying float vUp;\n${NOISE}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       float top = smoothstep(0.25, 0.75, vUp);
       float rough = patchy(vSpot.xz) * 0.6 + patchy(vSpot.xz * 3.7) * 0.4;
@@ -47,13 +49,30 @@ function soak(shader: THREE.WebGLProgramParametersWithUniforms): void {
       diffuseColor.rgb *= 1.0 - uWet * (0.22 + 0.2 * top);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.67, 0.76, 0.88), snowy);`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, 0.16, puddle * (1.0 - snowy));`);
+      roughnessFactor = mix(roughnessFactor, 0.16, puddle * (1.0 - snowy));`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      #ifdef LAMP
+        totalEmissiveRadiance *= uLamp;
+      #endif`)
+    // Daun tipis: matahari dari sisi seberang menembus dan menghangatkan warnanya.
+    .replace('#include <opaque_fragment>', `#if defined(THIN) && NUM_DIR_LIGHTS > 0
+        vec3 ray = directionalLights[0].direction;
+        float through = saturate(dot(-normal, ray)) * 0.5 + pow(saturate(dot(-normalize(vViewPosition), ray)), 3.0) * 0.6;
+        outgoingLight += diffuseColor.rgb * directionalLights[0].color * vec3(1.15, 1.0, 0.5) * RECIPROCAL_PI * through * (1.0 - snowy);
+      #endif
+      #include <opaque_fragment>`);
 }
 
 /** Buat benda diam bisa basah dan tertutup salju di sisi atasnya. Permukaan air dilewati. */
 export function outdoor<T extends THREE.Object3D>(root: T): T {
   root.traverse((o) => {
-    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && o.material.roughness > 0.3) o.material.onBeforeCompile = soak;
+    if (!(o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial)) return;
+    const mat = o.material;
+    const lamp = mat.emissive.getHex() > 0;
+    if (mat.roughness <= 0.3 && !lamp) return;
+    if (lamp) mat.defines = { ...mat.defines, LAMP: '' };
+    if (mat.userData.thin || mat.map === veins.map) mat.defines = { ...mat.defines, THIN: '' };
+    mat.onBeforeCompile = soak;
   });
   return root;
 }

@@ -3,10 +3,11 @@ import { YARD } from '@ayam/game/config';
 import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
 import { grassy } from '../ground';
+import { halo, LAMP, PANE } from '../glow';
 import { canvasTexture, mesh, std } from '../models';
 import { bark as barkSkin, grainFlat, grainUp, soil as soilSkin, stone, veins } from '../surfaces';
 import { bushes, butterflies, clouds, flowerpot, flowers, mushrooms, painted, paint, parade, together, tracks } from './decor';
-import { around, boulder, coop, ground, leafGeometry, many, pick, scatter, tube, RIM, tufts, two, type Scenery } from './kit';
+import { around, boulder, coop, fenceLights, ground, leafGeometry, many, pick, scatter, tube, RIM, tufts, two, type Scenery } from './kit';
 
 const LEAF_TINTS = [0xc8752c, 0xd99a35, 0xa9552a, 0x9a9a3c, 0xb8432a];
 const bark = std(0x8a6244, 1, { ...barkSkin });
@@ -210,17 +211,18 @@ function extras(g: THREE.Group, rng: Rng, coopX: number): void {
     g.add(bushes(rng, [-1.8, -0.6, 0.6, 1.8].map((k) => ({ at: [x + k, 6.5, -22.8] as const, size: 0.62, tint: 0x5f9a42 })), 0.3));
     for (let i = 0; i < 12; i++) g.add(mesh(new THREE.IcosahedronGeometry(0.17, 1), std(pick(rng, [0xe8577a, 0xfff6e2, 0xf5c23a]), 0.7), x - 2.3 + i * 0.42, 6.9 + rng() * 0.4, -22.3 + rng() * 0.3, false));
   }
-  g.add(mesh(new THREE.BoxGeometry(4, 9, 0.4), std(0x7a4a2c, 0.8, { ...grainUp }), -21, 4.5, -23.3, false), mesh(new THREE.SphereGeometry(0.5, 14, 10), std(0xffe9a8, 0.5, { emissive: 0xffc861, emissiveIntensity: 0.7 }), -17.8, 8.6, -23, false));
+  g.add(mesh(new THREE.BoxGeometry(4, 9, 0.4), std(0x7a4a2c, 0.8, { ...grainUp }), -21, 4.5, -23.3, false), mesh(new THREE.SphereGeometry(0.5, 14, 10), std(0xffe9a8, 0.5, { emissive: LAMP, emissiveIntensity: 1.6 }), -17.8, 8.6, -23, false), halo(-17.8, 8.6, -22.6, 3.4));
 }
 
 function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
   const g = new THREE.Group();
   g.add(soil(), meadow(rng), litter(rng), solids(rng, list), fence(rng, coopX), coop(coopX, { wall: 0xb8492f, trim: 0xf3e6cc, roof: 0x6d4a3a, ramp: 0xa87c50 }), laundry());
   extras(g, rng, coopX);
+  g.add(fenceLights(coopX, 2.3));
   const wall = mesh(new THREE.BoxGeometry(46, 16, 1), std(0xf0dcb4, 0.9), 0, 8, -24, false);
   g.add(wall);
   for (const x of [-12, 2, 14]) {
-    g.add(mesh(new THREE.BoxGeometry(5, 5.6, 0.4), std(0x3f8f8a, 0.7), x, 9, -23.4, false), mesh(new THREE.BoxGeometry(4.2, 4.8, 0.5), std(0x4a5f66, 0.2), x, 9, -23.35, false));
+    g.add(mesh(new THREE.BoxGeometry(5, 5.6, 0.4), std(0x3f8f8a, 0.7), x, 9, -23.4, false), mesh(new THREE.BoxGeometry(4.2, 4.8, 0.5), std(0x4a5f66, 0.2, { emissive: PANE, emissiveIntensity: 0.9 }), x, 9, -23.35, false), halo(x, 9, -22.8, 5));
   }
   const hedge: { at: readonly [number, number, number]; size: number; tint: number }[] = [];
   for (let i = 0; i < 16; i++) {
