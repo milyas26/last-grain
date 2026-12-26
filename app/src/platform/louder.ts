@@ -1,8 +1,7 @@
-/** Pengeras suara teman. Di HP Android, selama mic dipakai, suara teman keluar jauh lebih pelan. */
-const BOOST = 4;
+import { loudness } from './gate';
 
-/** Safari sudah cukup keras tanpa pengeras, dan paling rewel soal suara, jadi jalurnya baru dibelokkan kalau volumenya diubah. */
-const SAFARI = 'GestureEvent' in globalThis;
+/** Pengeras suara teman. Kiriman dari HP pelan dan mendem, apalagi selama mic dipakai. */
+const BOOST = 5;
 
 interface Voice {
   track: MediaStreamTrack;
@@ -10,28 +9,47 @@ interface Voice {
   source: MediaStreamAudioSourceNode | null;
 }
 
+interface Desk {
+  ctx: AudioContext;
+  entry: AudioNode;
+  ear: AnalyserNode;
+  tape: Float32Array<ArrayBuffer>;
+  knob: GainNode;
+}
+
 export class Louder {
-  private ctx: AudioContext | null = null;
-  private entry: AudioNode | null = null;
-  private knob: GainNode | null = null;
+  private desk: Desk | null = null;
   private loud = 1;
+  private aside = 1;
   private readonly voices = new Map<HTMLAudioElement, Voice>();
 
   /** Volume dari pengaturan, 1 berarti biasa. */
-  get volume(): number {
-    return this.loud;
+  set volume(value: number) {
+    this.loud = value;
+    this.turn();
   }
 
-  set volume(value: number) {
-    if (value === this.loud) return;
-    this.loud = value;
-    if (this.ctx) this.knob?.gain.setTargetAtTime(value, this.ctx.currentTime, 0.03);
-    for (const [el, voice] of this.voices) this.route(el, voice);
+  /** Pengali sementara selama kita sendiri yang bicara. */
+  set duck(value: number) {
+    if (value === this.aside) return;
+    this.aside = value;
+    this.turn();
+  }
+
+  /** Keras suara teman yang sedang keluar dari speaker. */
+  level(): number {
+    return this.desk && this.voices.size ? loudness(this.desk.ear, this.desk.tape) : 0;
   }
 
   add(el: HTMLAudioElement, track: MediaStreamTrack, hushed: boolean): void {
     const voice: Voice = { track, hushed, source: null };
     this.voices.set(el, voice);
+    try {
+      voice.source = this.open().ctx.createMediaStreamSource(new MediaStream([track]));
+    } catch {
+      // Tanpa pengeras, pemutar biasa yang bersuara.
+    }
+    this.wake();
     this.route(el, voice);
   }
 
@@ -47,33 +65,62 @@ export class Louder {
     this.voices.delete(el);
   }
 
+  /** Setelah mic menyala, iPhone memutar jalur suara yang sudah terbuka dengan volume kecil sampai jalurnya dihidupkan ulang. */
+  refresh(): void {
+    const ctx = this.desk?.ctx;
+    if (ctx) void ctx.suspend().then(() => ctx.resume()).catch(() => {});
+  }
+
   close(): void {
-    const { ctx } = this;
-    this.ctx = this.entry = this.knob = null;
+    const { desk } = this;
+    this.desk = null;
+    this.aside = 1;
     this.voices.clear();
-    if (ctx) void ctx.close().catch(() => {});
+    if (desk) void desk.ctx.close().catch(() => {});
+  }
+
+  private turn(): void {
+    if (this.desk) this.desk.knob.gain.setTargetAtTime(this.loud * this.aside, this.desk.ctx.currentTime, 0.03);
+    this.wake();
+  }
+
+  private wake(): void {
+    const ctx = this.desk?.ctx;
+    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
   }
 
   /** Pemutar aslinya tetap jalan tanpa suara, karena Chrome butuh itu supaya suaranya mengalir. Selama pengeras belum jalan, dia yang bersuara. */
   private route(el: HTMLAudioElement, voice: Voice): void {
-    try {
-      if (!voice.source && (!SAFARI || this.loud !== 1)) {
-        voice.source = this.open().createMediaStreamSource(new MediaStream([voice.track]));
-      }
-      if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
-      voice.source?.disconnect();
-      if (!voice.hushed) voice.source?.connect(this.entry!);
-    } catch {
-      voice.source = null;
-    }
-    el.muted = voice.hushed || (!!voice.source && this.ctx?.state === 'running');
+    voice.source?.disconnect();
+    if (!voice.hushed && this.desk) voice.source?.connect(this.desk.entry);
+    this.hand(el, voice);
   }
 
-  private open(): AudioContext {
-    if (this.ctx) return this.ctx;
+  private hand(el: HTMLAudioElement, voice: Voice): void {
+    el.muted = voice.hushed || (!!voice.source && this.desk?.ctx.state === 'running');
+  }
+
+  private open(): Desk {
+    if (this.desk) return this.desk;
     const ctx = new AudioContext();
+    // Buang gemuruh dan angkat huruf mati, supaya kata-katanya jelas di speaker kecil.
+    const low = ctx.createBiquadFilter();
+    low.type = 'highpass';
+    low.frequency.value = 130;
+    const crisp = ctx.createBiquadFilter();
+    crisp.type = 'highshelf';
+    crisp.frequency.value = 2200;
+    crisp.gain.value = 6;
+    const gain = ctx.createGain();
+    gain.gain.value = BOOST;
+    // Yang pelan naik banyak, yang sudah keras naik sedikit dan tidak pecah.
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -24;
+    limit.ratio.value = 8;
+    limit.knee.value = 6;
+    limit.release.value = 0.2;
     const knob = ctx.createGain();
-    knob.gain.value = this.loud;
+    knob.gain.value = this.loud * this.aside;
     // Penjaga terakhir, supaya 200% tidak pecah.
     const guard = ctx.createDynamicsCompressor();
     guard.threshold.value = -6;
@@ -81,26 +128,15 @@ export class Louder {
     guard.ratio.value = 20;
     guard.attack.value = 0.002;
     guard.release.value = 0.15;
-    knob.connect(guard).connect(ctx.destination);
-    this.entry = knob;
-    if (!SAFARI) {
-      const gain = ctx.createGain();
-      gain.gain.value = BOOST;
-      // Yang pelan naik banyak, yang sudah keras naik sedikit dan tidak pecah.
-      const limit = ctx.createDynamicsCompressor();
-      limit.threshold.value = -24;
-      limit.ratio.value = 8;
-      limit.knee.value = 6;
-      limit.release.value = 0.2;
-      gain.connect(limit).connect(knob);
-      this.entry = gain;
-    }
+    low.connect(crisp).connect(gain).connect(limit).connect(knob).connect(guard).connect(ctx.destination);
+    const ear = ctx.createAnalyser();
+    ear.fftSize = 2048;
+    guard.connect(ear);
+    this.desk = { ctx, entry: low, ear, tape: new Float32Array(ear.fftSize), knob };
     ctx.addEventListener('statechange', () => {
-      if (this.ctx !== ctx) return;
-      for (const [el, voice] of this.voices) el.muted = voice.hushed || (!!voice.source && ctx.state === 'running');
+      if (this.desk?.ctx !== ctx) return;
+      for (const [el, voice] of this.voices) this.hand(el, voice);
     });
-    this.ctx = ctx;
-    this.knob = knob;
-    return ctx;
+    return this.desk;
   }
 }

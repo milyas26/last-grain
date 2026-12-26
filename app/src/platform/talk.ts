@@ -1,4 +1,5 @@
 import type { LocalAudioTrack, Room } from 'livekit-client';
+import { Gate } from './gate';
 import { Louder } from './louder';
 
 export type TalkState = 'off' | 'joining' | 'on';
@@ -8,6 +9,11 @@ export type TalkTrouble = 'mic' | 'server' | 'full' | null;
 /** Lebih dari ini suaranya tumpang tindih dan tidak ada yang kedengaran. */
 export const MAX_SPEAKERS = 3;
 const BITRATE = 32_000;
+/**
+ * Di Android, peredam gema bawaan memindahkan semua suara ke jalur telepon yang pelan dan mendem, jadi diganti pengatur giliran.
+ * Di iPhone justru harus menyala: tanpa itu suaranya keluar dari speaker telinga.
+ */
+const ANDROID = /Android/.test(navigator.userAgent);
 /** Ekor setelah tombol dilepas, supaya suku kata terakhir tidak terpotong. */
 const TAIL = 180;
 const PATIENCE = 12_000;
@@ -34,6 +40,9 @@ export class Talk {
   deaf = false;
   private room: Room | null = null;
   private mic: LocalAudioTrack | null = null;
+  /** Mic asli Android, di belakang pengatur giliran. */
+  private raw: LocalAudioTrack | null = null;
+  private gate: Gate | null = null;
   private readonly muted = new Set<number>();
   /** Pemutar suara tiap pemain. */
   private readonly players = new Map<number, HTMLAudioElement>();
@@ -114,9 +123,16 @@ export class Talk {
   private async request(): Promise<void> {
     const { room, turn } = this;
     if (!room || this.mic) return;
-    const { createLocalAudioTrack } = await import('livekit-client');
-    const mic = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }).catch(() => null);
-    if (turn !== this.turn || this.mic) return mic?.stop();
+    const lk = await import('livekit-client');
+    const raw = await lk.createLocalAudioTrack({ echoCancellation: !ANDROID, noiseSuppression: true, autoGainControl: true, channelCount: 1 }).catch(() => null);
+    if (turn !== this.turn || this.mic) return raw?.stop();
+    let mic = raw;
+    if (raw && ANDROID) {
+      this.raw = raw;
+      this.gate = new Gate(raw.mediaStreamTrack, this.louder, () => ({ live: this.live, held: this.live && !this.open }));
+      mic = new lk.LocalAudioTrack(this.gate.track, undefined, true);
+      mic.source = lk.Track.Source.Microphone;
+    }
     this.trouble = mic ? null : 'mic';
     if (mic) {
       await mic.mute();
@@ -128,6 +144,7 @@ export class Talk {
       }
       if (turn !== this.turn) return mic.stop();
       this.mic = mic;
+      this.louder.refresh();
     }
     const open = this.eager && !!mic;
     this.eager = false;
@@ -249,6 +266,9 @@ const now = performance.now();
     this.heard = -HUSH;
     this.trouble = null;
     mic?.stop();
+    this.gate?.close();
+    this.raw?.stop();
+    this.gate = this.raw = null;
     for (const id of [...this.players.keys()]) this.silence(id);
     this.louder.close();
     void room?.disconnect();

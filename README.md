@@ -103,9 +103,10 @@ Pemain di satu ruangan bisa saling bicara, dari ruang tunggu sampai papan juara,
 - Mikrofon mati sampai tombolnya ditahan, atau ikon mic diketuk supaya nyala terus. Pindah aplikasi mematikannya. Ikon headphone berhenti menerima suara dan membisukan mikrofon. Mikrofon diminta sekali per ruangan dan baru dilepas saat keluar: di Safari iPhone, permintaan kedua atau penggantian di tengah ruangan membuatnya mengirim sunyi. Di laptop: M untuk mic, N untuk suara teman. Paling banyak tiga orang bicara bersamaan, dijaga di HP (`app/src/platform/talk.ts`).
 - Di ruang tunggu, ketuk nama pemain untuk membisukannya di HP sendiri.
 - Yang sudah ditelan tetap bisa bicara selama menonton.
-- Di luar Safari, suara teman dikeraskan dengan pembatas supaya tidak pecah (`app/src/platform/louder.ts`), karena di HP Android keluarnya pelan selama mic dipakai.
+- Suara teman dijernihkan dan dikeraskan dengan pembatas supaya tidak pecah (`app/src/platform/louder.ts`).
+- Supaya keluar dari loudspeaker, mic di Android diminta tanpa peredam gema bawaan. Kalau diminta, Chrome memindahkan semua suara ke jalur telepon yang pelan dan mendem. Gantinya pengatur giliran di `app/src/platform/gate.ts`: selama teman bicara mic ditutup, selama kita bicara suara teman dipelankan. Di iPhone peredamnya harus tetap menyala, karena tanpa itu suaranya keluar dari speaker telinga.
 - Suara dikirim paling besar 32 kbps per orang yang bicara, dan berhenti saat diam.
-- Volume "Suara teman" dan "Musik dan suasana" bisa diatur 0 sampai 200% di Pengaturan, dari beranda, jeda, ruang tunggu, atau jendela yang muncul saat menekan jeda di main bareng. Di Safari, jalur suaranya baru dibelokkan ke pengeras kalau volumenya diubah.
+- Volume "Suara teman" dan "Musik dan suasana" bisa diatur 0 sampai 200% di Pengaturan, dari beranda, jeda, ruang tunggu, atau jendela yang muncul saat menekan jeda di main bareng.
 - Musik, hujan, dan angin turun jadi setengah selama mic atau suara teman menyala, dan seperlima saat ada yang bicara. Ayam pemburu tetap penuh.
 
 Mencoba di laptop, sekali saja membangun LiveKit (perlu Go):
