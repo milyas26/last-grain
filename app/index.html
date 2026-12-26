@@ -26,10 +26,20 @@
     <title>Awas Ayam!</title>
     <link rel="stylesheet" href="/src/style.css" />
     <!-- Hanya di situs aslinya, dan tanpa isi setelah tanda tanya: di sana ada kode ruangan. -->
-    <script defer src="https://analytics.bikin.site/script.js" data-website-id="21766b39-273b-4ea7-ad03-2e75d71a0f30" data-domains="ayam.hubbit.city" data-exclude-search="true"></script>
+    <script async src="https://analytics.bikin.site/script.js" data-website-id="21766b39-273b-4ea7-ad03-2e75d71a0f30" data-domains="ayam.hubbit.city" data-exclude-search="true"></script>
   </head>
   <body>
-    <main id="stage">
+    <main id="stage" class="booting">
+      <!-- Tata letak dipasang sebelum skrip game selesai diunduh, supaya isi beranda tidak menumpuk di pojok. Batasnya sama dengan relayout() di main.ts. -->
+      <script>
+        (() => {
+          const stage = document.getElementById('stage');
+          stage.classList.add(stage.clientHeight > stage.clientWidth * 1.05 ? 'portrait' : 'landscape');
+          addEventListener('error', (e) => {
+            if (e.target.type === 'module') document.getElementById('loading').textContent = 'Gamenya gagal dimuat. Cek internet, lalu muat ulang halaman ini.';
+          }, true);
+        })();
+      </script>
       <canvas id="world" role="img" aria-label="Remah makanan kecil di halaman belakang yang dijaga ayam raksasa"></canvas>
       <div id="tags" aria-hidden="true"></div>
       <div id="bubble" hidden aria-hidden="true"></div>
@@ -53,6 +63,7 @@
             <button id="nudge-no" class="icon" aria-label="Nanti saja"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </div>
         </div>
+        <p id="loading" class="note" role="status">Menyiapkan halaman belakang...</p>
         <div class="corner">
           <button class="icon open-settings" aria-label="Pengaturan">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 7h8M17 7h4M3 17h4M13 17h8M17 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M13 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0" /></svg>

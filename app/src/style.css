@@ -72,6 +72,10 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #lives i.gone { background: transparent; border-style: dashed; opacity: 0.55; }
 #menu.dared #together { display: none; }
 /* Judul turun sedikit supaya tidak menabrak tombol pengaturan di pojok. */
+/* Tombol baru muncul setelah bisa ditekan. */
+#loading { display: none; position: absolute; left: 50%; bottom: calc(var(--b) + 24px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); text-align: center; }
+.booting #loading { display: block; }
+.booting #menu .zone-b, .booting #menu .corner { visibility: hidden; }
 .portrait #menu .zone-a { top: calc(var(--t) + 60px); }
 /* Saran memasang, sekali tutup hilang seminggu. */
 #nudge { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--plate); font-size: 14px; line-height: 1.25; pointer-events: auto; }

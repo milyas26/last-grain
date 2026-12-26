@@ -44,6 +44,7 @@ function createView(): View {
   } catch (error) {
     document.querySelector('#menu .note')!.textContent = 'Browser ini tidak bisa menampilkan 3D. Aktifkan akselerasi grafis atau coba browser lain.';
     document.querySelector('#menu .zone-b')!.remove();
+    stage.classList.remove('booting');
     throw error;
   }
 }
@@ -342,6 +343,7 @@ applySettings();
 view.wear(store.food);
 relayout();
 ui.challenge(challenge);
+stage.classList.remove('booting');
 ui.show('menu');
 party?.resume(params.get('ruang'));
 tally.visit(!!challenge);
