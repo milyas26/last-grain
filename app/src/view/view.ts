@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { COVER, CRUMBS, HEN, HZ, PLAYER, ROUND, SOLIDS, YARD } from '@ayam/game/config';
+import { COVER, CREW, CRUMBS, HEN, HZ, PLAYER, ROUND, SOLIDS, YARD } from '@ayam/game/config';
 import type { Food } from '@ayam/game/friends';
 import type { Hen } from '@ayam/game/hens';
 import { jumpAge, jumpHeight } from '@ayam/game/player';
@@ -24,7 +24,7 @@ const DUSK_SUN = new THREE.Color(0xff9a4a);
 const CALM = new THREE.Color(0xfff27a);
 const WARY = new THREE.Color(0xffb01f);
 const MAD = new THREE.Color(0xe03a22);
-const MAX_HENS = 5;
+const MAX_HENS = CREW.hens;
 
 interface HenView {
   bird: Chicken;
@@ -34,6 +34,12 @@ interface HenView {
   ask: THREE.Sprite;
   shout: THREE.Sprite;
   fade: number;
+}
+
+/** Pemain di ronde bersama. */
+export interface Cast {
+  name: string;
+  food: Food;
 }
 
 export interface ScreenPoint {
@@ -55,6 +61,11 @@ export class View {
   private readonly sky = new THREE.Color(DAY_SKY);
   private readonly hero = new Buddy(true, 'rice');
   private readonly friends: Buddy[] = [];
+  /** Pemain lain di ronde bersama, menurut id. */
+  private readonly crew = new Map<number, Buddy>();
+  private cast: ReadonlyMap<number, Cast> = new Map();
+  private food: Food = 'rice';
+  private worn: Food = 'rice';
   private readonly covers: THREE.Group[] = [];
   private readonly coverFade: number[] = [];
   private readonly hens: HenView[] = [];
@@ -162,8 +173,21 @@ export class View {
   }
 
   wear(food: Food): void {
-    this.hero.wear(food);
+    this.food = food;
+    this.dressHero(food);
     this.hero.poke(4);
+  }
+
+  /** Siapa saja yang main bareng, supaya butirnya memakai makanan pilihannya. */
+  invite(cast: ReadonlyMap<number, Cast>): void {
+    this.cast = cast;
+    for (const [id, b] of this.crew) b.wear(cast.get(id)?.food ?? 'rice');
+  }
+
+  private dressHero(food: Food): void {
+    if (food === this.worn) return;
+    this.worn = food;
+    this.hero.wear(food);
   }
 
   setLowQuality(low: boolean): void {
@@ -205,6 +229,14 @@ export class View {
   }
 
   event(e: SimEvent, sim: Simulation): void {
+    if ('who' in e && e.who !== sim.me) {
+      const mate = this.crew.get(e.who.id);
+      if (e.type === 'jump') mate?.poke(3.4);
+      else if (e.type === 'hurt') mate?.poke(6);
+      else if (e.type === 'call' && mate) mate.waving = 0.9;
+      else if (e.type === 'eaten') this.burst(e.who.body.x, e.who.body.y, 14, 3);
+      return;
+    }
     if (e.type === 'jump') this.hero.poke(3.4);
     else if (e.type === 'call') this.hero.waving = 0.9;
     else if (e.type === 'hide') this.hero.poke(-2.5);
@@ -226,6 +258,12 @@ export class View {
   /** Posisi layar di atas kepala pemain, untuk balon kata. */
   headOnScreen(): ScreenPoint {
     return this.project(this.v.copy(this.heroAt).setY(this.heroAt.y + 0.42));
+  }
+
+  /** Posisi layar di atas kepala pemain lain yang masih hidup, untuk papan nama. */
+  tags(sim: Simulation): { id: number; at: ScreenPoint }[] {
+    if (sim.result) return [];
+    return sim.survivors.filter((w) => w !== sim.me && w.alive && this.crew.has(w.id)).map((w) => ({ id: w.id, at: this.project(this.v.copy(this.crew.get(w.id)!.root.position).setY(0.55)) }));
   }
 
   /** Arah ayam berbahaya terdekat yang di luar layar, sebagai sudut layar. */
@@ -268,8 +306,9 @@ export class View {
     this.drawHens(sim, alpha, dt, clock, since, won);
     if (lost) this.swallow(sim, since);
     this.drawFriends(sim, alpha, dt, clock, since, won);
+    this.drawCrew(sim, alpha, dt, clock, since, won);
     this.moveCamera(sim, dt, clock, since, menu);
-    this.drawCovers(sim, alpha, dt, clock);
+    this.drawCovers(sim, alpha, dt, clock, menu);
     this.drawCrumbs(sim);
     this.drawBits(dt);
     this.drawStar(dt, clock, menu);
@@ -308,14 +347,15 @@ export class View {
       this.coverFade.push(1);
       this.scene.add(o);
     }
-    if (!this.friends.length) {
+    if (!this.friends.length && !sim.shared) {
       for (const f of sim.friends.list) {
         const b = new Buddy(false, f.food);
         this.friends.push(b);
         this.scene.add(b.root);
       }
     }
-    for (const b of this.friends) b.root.visible = true;
+    for (const b of this.friends) b.root.visible = !sim.shared;
+    for (const b of this.crew.values()) b.root.visible = false;
     for (const h of this.hens) {
       if (h.bird !== this.star) this.scene.remove(h.bird.root);
       h.bird = this.star;
@@ -353,6 +393,7 @@ export class View {
   private drawHero(sim: Simulation, alpha: number, dt: number, clock: number, since: number, menu: boolean, lost: boolean, won: boolean): void {
     const p = sim.player;
     const h = this.hero;
+    this.dressHero((sim.shared ? this.cast.get(sim.me.id)?.food : null) ?? this.food);
     let lift = sim.result ? 0 : jumpHeight(jumpAge(p, sim.tick - 1 + alpha), sim.tick < p.flungUntil + 4 ? 1.7 : 1);
     if (won && since > WON.party) lift = this.leap(since - WON.party);
     if (this.wasLift > 0.01 && lift <= 0.01) h.poke(-4.5);
@@ -459,9 +500,51 @@ export class View {
     });
   }
 
+  private drawCrew(sim: Simulation, alpha: number, dt: number, clock: number, since: number, won: boolean): void {
+    if (!sim.shared) return;
+    const mates = sim.survivors.filter((w) => w !== sim.me);
+    const alive = mates.filter((w) => w.alive).length;
+    this.crewAt(sim.me.id).root.visible = false;
+    let row = 0;
+    for (const w of mates) {
+      const b = this.crewAt(w.id);
+      const p = w.body;
+      b.root.visible = w.alive;
+      if (!w.alive) continue;
+      let lift = jumpHeight(jumpAge(p, sim.tick - 1 + alpha), sim.tick < p.flungUntil + 4 ? 1.7 : 1);
+      const go = sim.result ? 0 : 1;
+      if (won) {
+        this.seat(++row, alive, since, b.root.position);
+        b.root.visible = since < WON.peek || since > WON.party - 0.1;
+        const beat = (since - WON.party + row * 0.37) % 1.9;
+        lift = since > WON.party + 1 && beat < 0.5 ? Math.sin((beat / 0.5) * Math.PI) * 0.32 : 0;
+        if (since > WON.party && b.waving < 0.2) b.waving = 1.2;
+      } else {
+        b.root.position.set(lerp(p.prevX, p.x, alpha), 0, lerp(p.prevY, p.y, alpha));
+        b.root.visible = !w.mercy(sim.tick) || clock % 0.2 < 0.13;
+        // Jangan menghalangi kamera adegan ditelan.
+        if (this.loss) b.root.visible = offLine(p.x, p.y, this.shot.eye, this.focus) > 0.5;
+      }
+      const danger = sim.dangerOf(w);
+      b.mood = won ? 'happy' : danger === 'chase' || danger === 'suspect' ? 'panic' : danger === 'hidden' ? 'hide' : 'calm';
+      b.update(dt, clock, p.vx * go, p.vy * go, lift, 0, this.viewYaw + (won && since < WON.peek ? Math.PI : 0));
+    }
+  }
+
+  private crewAt(id: number): Buddy {
+    let b = this.crew.get(id);
+    if (!b) {
+      b = new Buddy(false, this.cast.get(id)?.food ?? 'rice');
+      this.crew.set(id, b);
+      this.scene.add(b.root);
+    }
+    return b;
+  }
+
   private drawHens(sim: Simulation, alpha: number, dt: number, clock: number, since: number, won: boolean): void {
     for (const h of sim.hens.list) {
       const view = this.hens[h.id];
+      if (view.bird === this.star) this.dress(h);
       const { bird } = view;
       let dir = h.prevDir + wrap(h.dir - h.prevDir) * alpha;
       let x = lerp(h.prevX, h.x, alpha);
@@ -585,7 +668,7 @@ export class View {
     }
   }
 
-  private drawCovers(sim: Simulation, alpha: number, dt: number, clock: number): void {
+  private drawCovers(sim: Simulation, alpha: number, dt: number, clock: number, menu: boolean): void {
     const t = sim.tick - 1 + alpha;
     sim.covers.list.forEach((c, i) => {
       const o = this.covers[i];
@@ -597,8 +680,9 @@ export class View {
       o.rotation.set(Math.sin(clock * 31) * 0.09 * w + (1 - fly) * 7, c.angle + Math.sin(clock * 23) * 0.12 * w, Math.sin(clock * 27) * 0.08 * w);
       const mine = sim.cover === c && !sim.result;
       this.coverFade[i] += ((mine ? 0.42 : 1) - this.coverFade[i]) * damp(12, dt);
-      // Adegan akhir: singkirkan yang menghalangi kamera.
-      o.visible = !(this.loss || this.stage) || offLine(c.x, c.y, this.shot.eye, this.focus) > c.r + 0.35;
+      // Menu dan adegan akhir: singkirkan yang menghalangi kamera.
+      if (menu) o.visible = offLine(c.x, c.y, this.eye, this.heroAt) > c.r + 0.2;
+      else o.visible = !(this.loss || this.stage) || offLine(c.x, c.y, this.shot.eye, this.focus) > c.r + 0.35;
       const see = this.coverFade[i] < 0.99;
       o.traverse((m) => {
         if (!(m instanceof THREE.Mesh)) return;

@@ -76,6 +76,15 @@ describe('ruangan', () => {
     expect(a.member.queue).toHaveLength(NET.queue - 3);
   });
 
+  it('berhenti kalau HP lama tidak mengirim tombol', () => {
+    const { room, seats: [a] } = playing(2);
+    room.press(a.member, 1, [[1, 0, 0]]);
+    run(room, 12);
+    expect(a.bot.sim!.survivors[0].body.vx).toBeGreaterThan(1);
+    run(room, 60);
+    expect(a.bot.sim!.survivors[0].body.vx).toBe(0);
+  });
+
   it('yang terputus bisa masuk lagi ke butirnya, dan sambungan lamanya diputus', () => {
     const { room, seats: [a, b] } = playing(2);
     run(room, 300, [a, b]);
@@ -100,6 +109,9 @@ describe('ruangan', () => {
     const { room, seats: [a, b, c] } = playing(3);
     room.detach(a.member, a.peer);
     expect(b.bot.room!.host).toBe(b.member.id);
+    const back = sit(room, '', a.bot.key);
+    expect(b.bot.room!.host).toBe(a.member.id);
+    room.detach(a.member, back.peer);
     run(room, NET.hold, [b, c]);
     expect(b.bot.room!.members.map((m) => m.id)).toEqual([2, 3]);
     expect(b.bot.room!.standings.at(-1)).toMatchObject({ id: 1, name: 'Bot 1', alive: false });

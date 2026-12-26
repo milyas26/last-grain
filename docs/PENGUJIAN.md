@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 56 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 62 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 

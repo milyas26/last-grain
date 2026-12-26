@@ -8,7 +8,7 @@ import type { Shared } from '../platform/share';
 import type { ScreenPoint } from './view';
 import type { Best, Store, Toggle } from '../platform/storage';
 
-export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'result';
+export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'result' | 'form' | 'lobby' | 'board';
 
 export interface UiActions {
   start(): void;
@@ -77,8 +77,13 @@ export class Ui {
     paused: this.el('paused'),
     ending: this.el('ending'),
     result: this.el('result'),
+    form: this.el('form'),
+    lobby: this.el('lobby'),
+    board: this.el('board'),
   };
   private readonly shown = { left: -1, ready: -1, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
+  /** Jumlah pemain sejak permainan bersama dimulai. */
+  crewSize = 0;
   private dared = false;
   private messageUntil = 0;
   private bubbleLeft = 0;
@@ -123,12 +128,12 @@ export class Ui {
     for (const [key, el] of Object.entries(this.screens)) el.hidden = key !== name;
     if (name !== 'hud') delete this.stage.dataset.gaze;
     this.shown.gaze = '';
-    const focus = { menu: 'play', hud: null, paused: 'resume', ending: null, result: 'again' }[name];
-    if (name === 'ending' || name === 'result') {
+    const focus = { menu: 'play', hud: null, paused: 'resume', ending: null, result: 'again', form: 'nick', lobby: 'invite', board: 'rematch' }[name];
+    if (name !== 'hud') {
       this.caption('');
       this.bubbleLeft = 0;
     }
-    if (focus) this.el(focus).focus({ preventScroll: true });
+    if (focus && !(name === 'form' && this.stage.classList.contains('touch'))) this.el(focus).focus({ preventScroll: true });
     else (document.activeElement as HTMLElement | null)?.blur();
     if (name === 'menu') this.syncRecord();
   }
@@ -181,7 +186,7 @@ export class Ui {
       this.el('lives').setAttribute('aria-label', `Nyawa ${sim.lives} dari ${PLAYER.lives}`);
       [...this.el('lives').children].forEach((el, i) => el.classList.toggle('gone', i >= sim.lives));
     }
-    const friends = `${sim.friends.following}/${FRIENDS.length}`;
+    const friends = sim.shared ? `${sim.survivors.filter((w) => w.alive).length}/${this.crewSize}` : `${sim.friends.following}/${FRIENDS.length}`;
     if (s.friends !== friends) {
       s.friends = friends;
       this.el('friends').textContent = friends;
@@ -206,6 +211,7 @@ export class Ui {
   }
 
   event(e: SimEvent, sim: Simulation): void {
+    if ('who' in e && e.who !== sim.me) return;
     const now = sim.time;
     if (e.type === 'enter') {
       if (e.hen.rooster) this.say(TEXT.rooster, now + 2.5);
@@ -214,7 +220,9 @@ export class Ui {
       if (e.cover === sim.cover) this.say(TEXT.mine, now + 1.6);
     } else if (e.type === 'stale') this.say(TEXT.stale, now + 2.5);
     else if (e.type === 'dusk') this.say(TEXT.dusk, now + 3);
-    else if (e.type === 'spot') this.speak('Aaa!');
+    else if (e.type === 'spot') {
+      if (!sim.shared || e.hen.prey === sim.me) this.speak('Aaa!');
+    }
     else if (e.type === 'hurt') this.speak(sim.lives === 1 ? 'Aduh! Satu lagi habis!' : 'Aduh!');
     else if (e.type === 'join') this.speak(`Ayo, ${e.friend.name}!`);
     else if (e.type === 'lost') this.say(`${e.friend.name} dimakan ayam.`, now + 2);
@@ -292,7 +300,8 @@ export class Ui {
     arrow.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${threat}rad)`;
   }
 
-  private say(text: string, until: number): void {
+  /** Pesan singkat di tengah permainan. `until` dalam detik ronde. */
+  say(text: string, until: number): void {
     this.messageUntil = until;
     if (this.shown.message === text) return;
     this.shown.message = text;

@@ -129,6 +129,7 @@ export function putEvents(sim: Simulation, events: readonly WireEvent[]): void {
     if (e.hen !== undefined && !hen) continue;
     if (e.type === 'eaten' && who) who.hen = hen ?? null;
     if (e.type === 'spot' && hen?.prey) hen.prey.spotted++;
-    sim.events.push({ type: e.type, hen: hen ?? null, who, cover, heard: e.heard } as SimEvent);
+    // Hanya isi yang memang ada, karena pembacanya memeriksa dengan `'who' in e`.
+    sim.events.push({ type: e.type, ...((hen || e.type === 'eaten') && { hen: hen ?? null }), ...(who && { who }), ...(cover && { cover }), ...(e.heard !== undefined && { heard: e.heard }) } as SimEvent);
   }
 }

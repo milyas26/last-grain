@@ -1,7 +1,8 @@
 import { dailyNumber, dailyRound, decode, toScore, type Round } from '@ayam/game/challenge';
 import type { Hen } from '@ayam/game/hens';
-import { Simulation } from '@ayam/game/simulation';
+import { Simulation, type SimEvent } from '@ayam/game/simulation';
 import { FixedStepper } from '@ayam/game/stepper';
+import { Party } from './party';
 import { Sfx } from './platform/audio';
 import { Flock } from './platform/flock';
 import { Score } from './platform/score';
@@ -14,7 +15,7 @@ import { Quality } from './view/quality';
 import { Ui } from './view/ui';
 import { View } from './view/view';
 
-type State = 'menu' | 'playing' | 'paused' | 'ending' | 'result';
+type State = 'menu' | 'playing' | 'paused' | 'ending' | 'result' | 'party';
 
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
@@ -73,9 +74,9 @@ const ui = new Ui(stage, store, {
     store.wear(food);
     view.wear(food);
   },
-  pause,
+  pause: () => (state === 'party' ? party?.menu() : pause()),
   resume,
-  skip: finish,
+  skip: () => (state === 'party' ? party?.skip() : finish()),
   setting(key, value) {
     store.set(key, value);
     applySettings();
@@ -83,6 +84,25 @@ const ui = new Ui(stage, store, {
 });
 
 const score = new Score(sfx, flock, ui);
+
+/** Alamat server main bareng. Kosong berarti tombolnya tidak ditampilkan. */
+const serverUrl: string | undefined = import.meta.env.VITE_SERVER_URL || (import.meta.env.DEV ? `ws://${location.hostname}:3000/main` : undefined);
+const party = serverUrl
+  ? new Party({
+      url: serverUrl, stage, store, view, ui, input, score, flock,
+      sound: (e, on) => play(e, on),
+      enter() {
+        sfx.unlock();
+        leaveChallenge();
+        setState('party');
+      },
+      exit() {
+        view.wear(store.food);
+        setState('menu');
+        ui.show('menu');
+      },
+    })
+  : null;
 
 function newRound(): Simulation {
   return new Simulation({ ...round, invincible: debug && params.has('kebal') });
@@ -174,30 +194,33 @@ function finish(): void {
   ui.show('result');
 }
 
-const at = (h: Hen) => flock.spot(h, sim, view.yaw);
+/** Suara untuk satu kejadian. Di ronde bersama, hanya pemain yang diikuti kamera yang terdengar. */
+function play(e: SimEvent, on: Simulation): void {
+  const at = (h: Hen) => flock.spot(h, on, view.yaw);
+  if (e.type === 'eaten') sfx.gulp();
+  if ('who' in e && e.who !== on.me) return;
+  if (e.type === 'jump') sfx.jump();
+  else if (e.type === 'call') sfx.squeak();
+  else if (e.type === 'join') sfx.join();
+  else if (e.type === 'hide' || e.type === 'toss') sfx.rustle();
+  else if (e.type === 'enter') flock.say(e.hen.rooster ? 'crow' : 'cluck', e.hen, on, view.yaw, 0.9);
+  else if (e.type === 'suspect') flock.say('wonder', e.hen, on, view.yaw, 0.8);
+  else if (e.type === 'spot') {
+    flock.say('petok', e.hen, on, view.yaw, 1, 0.1);
+    sfx.flap(at(e.hen));
+  } else if (e.type === 'rustle') sfx.scratch(at(e.hen));
+  else if (e.type === 'peck') sfx.peck(at(e.hen));
+  else if (e.type === 'hurt') sfx.hurt();
+  else if (e.type === 'dusk') sfx.dusk();
+}
 
 function handleEvents(): void {
   if (sim.events.length === 0) return;
   for (const e of sim.events) {
     ui.event(e, sim);
     view.event(e, sim);
-    if (e.type === 'jump') sfx.jump();
-    else if (e.type === 'call') sfx.squeak();
-    else if (e.type === 'join') sfx.join();
-    else if (e.type === 'hide' || e.type === 'toss') sfx.rustle();
-    else if (e.type === 'enter') {
-      flock.say(e.hen.rooster ? 'crow' : 'cluck', e.hen, sim, view.yaw, 0.9);
-    } else if (e.type === 'suspect') flock.say('wonder', e.hen, sim, view.yaw, 0.8);
-    else if (e.type === 'spot') {
-      flock.say('petok', e.hen, sim, view.yaw, 1, 0.1);
-      sfx.flap(at(e.hen));
-    }
-    else if (e.type === 'rustle') {
-      sfx.scratch(at(e.hen));
-    } else if (e.type === 'peck') sfx.peck(at(e.hen));
-    else if (e.type === 'hurt') sfx.hurt();
-    else if (e.type === 'dusk') sfx.dusk();
-    else if (e.type === 'result') {
+    play(e, sim);
+    if (e.type === 'result') {
       const { result } = e;
       // Ronde harian dan kiriman teman bukan bagian dari urutan hari, jadi tidak mengubah rekor biasa.
       const fresh = !debug && !challenge && !round.daily && store.record(sim.relaxed ? 'relaxed' : 'normal', result.day, result.time, result.won, result.friends);
@@ -221,6 +244,15 @@ function frame(now: number): void {
 
   if (frozen) {
     view.draw(sim, 1, 0, clock, since, false);
+    return;
+  }
+  if (state === 'party') {
+    if (quality.sample(ms)) view.setLowQuality(true);
+    clock += dt;
+    if (!party!.frame(dt, clock)) {
+      view.draw(sim, 1, dt, clock, 0, true);
+      ui.overlay(dt, view.headOnScreen(), null);
+    }
     return;
   }
   if (state === 'playing') {
@@ -266,9 +298,10 @@ function relayout(): void {
 input.onTouch = ui.touch;
 input.onLook = (dx, dy) => view.drag(dx, dy, clock);
 addEventListener('keydown', (e) => {
-  if (e.repeat || ui.dialog.open) return;
+  if (e.repeat || ui.dialog.open || party?.ui.dialog.open) return;
   if (e.code === 'Escape') {
-    if (state === 'playing') pause();
+    if (state === 'party') party!.menu();
+    else if (state === 'playing') pause();
     else if (state === 'paused') resume();
     else finish();
   } else if (e.code === 'Enter' && state === 'ending') {
@@ -290,12 +323,14 @@ view.wear(store.food);
 relayout();
 ui.challenge(challenge);
 ui.show('menu');
+party?.resume(params.get('ruang'));
 tally.visit(!!challenge);
 if (debug) {
   Object.assign(window, {
     lastGrain: {
       get sim() { return sim; },
       get state() { return state; },
+      party,
       quality,
       sfx,
       view,

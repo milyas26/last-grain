@@ -41,7 +41,7 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 
 ## Aturan ronde bersama
 
-Sudah jalan di server, tapi belum ada tampilannya di `app/`. `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
+Dimainkan lewat tombol "Main bareng". `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
 
 - Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 10 detik, lalu halaman baru dengan nyawa penuh.
 - Yang ditelan jadi penonton sampai selesai. Permainan tamat saat pemain terakhir ditelan, dan urutannya dari lamanya bertahan.
@@ -61,8 +61,18 @@ HP menyambung ke `/main` lewat WebSocket. Bentuk pesannya ada di `game/src/proto
 | Variabel | Guna | Bawaan |
 |---|---|---|
 | `HOST`, `PORT` | Alamat server | `127.0.0.1`, `3000` |
-| `ORIGINS` | Situs yang boleh menyambung, dipisah koma | `https://ayam.hubbit.city` dan localhost |
+| `ORIGINS` | Situs yang boleh menyambung, dipisah koma | `https://ayam.hubbit.city`. Localhost selalu boleh |
 | `TRUST_PROXY` | Isi `1` hanya kalau server ada di belakang Caddy dan tidak bisa dibuka langsung | mati |
+
+### Mencoba di laptop
+
+Jalankan `npm run dev:api` dan `npm run dev` di dua terminal, lalu buka game di dua jendela browser. Untuk mengisi ruangan dengan teman bot:
+
+```bash
+npm run bots -- KODE 4
+```
+
+Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat pengembangan, dan lewat `VITE_SERVER_URL=wss://alamat-server/main` saat build. `game/src/replica.ts` mengatur gerakannya di HP: butir sendiri langsung mengikuti tombol, yang lain diputar sekitar 0,1 detik terlambat supaya mulus. Alur layarnya ada di `app/src/party.ts`.
 
 ## Tantangan dan bagikan
 

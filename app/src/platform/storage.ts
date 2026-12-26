@@ -33,6 +33,8 @@ interface Saved {
   /** Rekor versi halaman belakang, terpisah dari rekor versi lama. */
   yard: Record<Mode, Best>;
   daily: Daily;
+  /** Nama untuk main bareng. */
+  name: string;
 }
 
 const KEY = 'last-grain';
@@ -40,7 +42,7 @@ const KEY = 'last-grain';
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 } };
+  return { v: 1, settings: { sound: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '' };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */
@@ -56,6 +58,7 @@ export class Store {
         if (typeof value === 'boolean') this.data.settings[k] = value;
       }
       if (raw.food && FOODS.includes(raw.food)) this.data.food = raw.food;
+      if (typeof raw.name === 'string') this.data.name = raw.name.slice(0, 40);
       for (const mode of ['normal', 'relaxed'] as const) {
         for (const k of ['time', 'wins', 'friends', 'day'] as const) {
           const value = raw.yard?.[mode]?.[k];
@@ -81,6 +84,15 @@ export class Store {
 
   wear(food: Food): void {
     this.data.food = food;
+    this.save();
+  }
+
+  get name(): string {
+    return this.data.name;
+  }
+
+  call(name: string): void {
+    this.data.name = name;
     this.save();
   }
 

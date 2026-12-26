@@ -135,6 +135,39 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #stats dt { font-weight: 500; }
 #stats dd { white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
 
+/* Main bareng */
+.field { display: grid; gap: 4px; padding: 6px 10px 10px; border-radius: 8px; background: var(--plate); font-size: 14px; pointer-events: auto; }
+.field input { width: 100%; min-height: 48px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font: 700 18px/1.2 system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
+#code { font: 800 26px/1 var(--sign); letter-spacing: 0.12em; text-transform: uppercase; }
+.alert { background: var(--danger); color: #fff; font-weight: 700; }
+#lobby-title { letter-spacing: 0.04em; }
+#members, #ranks, #crew { margin: 0; padding: 0; list-style: none; }
+#members, #ranks { padding: 8px 12px; border-radius: 8px; background: var(--plate); }
+#members { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+#members li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#members small, #ranks small { font-size: 13px; font-weight: 500; }
+#members .off { text-decoration: line-through; }
+#invite { background: var(--yolk); }
+#invite:hover { background: #ffc04d; }
+#begin:disabled, #rematch:disabled { background: var(--plate); color: var(--ink); box-shadow: none; border-style: dashed; cursor: default; font-size: 20px; }
+#ranks { display: grid; gap: 3px; }
+#ranks li { display: grid; grid-template-columns: 34px 1fr auto; align-items: baseline; font-weight: 700; font-variant-numeric: tabular-nums; }
+#ranks .top { font: 800 24px/1.1 var(--sign); }
+#ranks .me, #members .me { color: var(--danger); }
+#crew { position: absolute; top: calc(var(--t) + 58px); right: var(--r); display: grid; gap: 2px; justify-items: end; }
+#crew li { display: flex; align-items: center; gap: 6px; padding: 1px 7px; border-radius: 6px; background: var(--plate); font-size: 12px; font-weight: 700; line-height: 17px; }
+#crew .out { text-decoration: line-through; background: #d9cfb8; }
+#crew .me { background: var(--yolk); }
+#crew i { display: inline-block; width: 6px; height: 10px; margin-left: 2px; border: 1.5px solid var(--ink); border-radius: 50%; background: #fff; }
+#crew i.gone { background: var(--ink); opacity: 0.3; }
+#watch { position: absolute; left: 50%; bottom: calc(var(--b) + 8px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; }
+#watch p { min-width: 150px; padding: 5px 12px; border-radius: 8px; background: var(--plate); font-size: 13px; text-align: center; }
+#watch strong { display: block; font: 800 22px/1.1 var(--sign); }
+[data-watching] #gaze, [data-watching] #keys, .touch[data-watching] #jump, .touch[data-watching] #call, [data-watching]::after { display: none; }
+#tags span { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 6px; background: var(--plate); font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+#net { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
+#rest { position: absolute; z-index: 1; left: 50%; top: calc(9% + 12px); transform: translateX(-50%); font: 800 26px/1.1 var(--sign); white-space: nowrap; }
+
 dialog { margin: auto; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 20px; border: 2px solid var(--ink); border-radius: 10px; background: var(--plate); color: var(--ink); }
 dialog::backdrop { background: rgb(23 59 54 / 0.55); }
 dialog form { display: grid; gap: 4px; }
@@ -152,4 +185,9 @@ dialog .small { margin-bottom: 8px; }
 @media (max-height: 460px) {
   .landscape #result .zone-b { width: 44vw; gap: 8px; }
   .landscape #stats { grid-template-columns: 1fr 1fr; }
+  .landscape #form .zone-b, .landscape #lobby .zone-b, .landscape #board .zone-b { width: 44vw; gap: 6px; }
+  .landscape #crew { gap: 1px; }
+  .landscape #crew li { padding-block: 0; line-height: 16px; }
+  .landscape #ranks { gap: 0; font-size: 14px; line-height: 1.2; }
+  .landscape #ranks .top { font-size: 18px; }
 }

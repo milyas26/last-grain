@@ -24,6 +24,7 @@
   <body>
     <main id="stage">
       <canvas id="world" role="img" aria-label="Remah makanan kecil di halaman belakang yang dijaga ayam raksasa"></canvas>
+      <div id="tags" aria-hidden="true"></div>
       <div id="bubble" hidden aria-hidden="true"></div>
       <div id="threat" hidden aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><path d="M10 6l30 18L10 42z" /></svg></div>
       <div id="stick" hidden><i></i></div>
@@ -43,6 +44,7 @@
           </fieldset>
           <button id="play" class="primary">Main</button>
           <button id="plain" hidden>Main biasa saja</button>
+          <button id="together" hidden>Main bareng</button>
           <button id="daily"></button>
           <div class="pair">
             <button id="continue" hidden></button>
@@ -56,7 +58,13 @@
         <div class="zone-a">
           <p class="count"><span>Magrib</span> <strong id="left">75</strong></p>
           <div class="count"><span>Nyawa</span> <div id="lives" role="img"><i></i><i></i><i></i></div></div>
-          <p class="count"><span>Teman</span> <strong id="friends">0/5</strong></p>
+          <p class="count"><span id="friends-label">Teman</span> <strong id="friends">0/5</strong></p>
+        </div>
+        <ul id="crew" aria-label="Pemain" hidden></ul>
+        <div id="watch" hidden>
+          <button id="watch-prev" class="icon" aria-label="Pemain sebelumnya"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <p><span>Nonton</span> <strong id="watched"></strong></p>
+          <button id="watch-next" class="icon" aria-label="Pemain berikutnya"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
         </div>
         <div id="gaze">
           <p id="gaze-text">Di tempat terbuka</p>
@@ -78,6 +86,7 @@
 
       <section id="ending" class="screen" hidden aria-label="Adegan akhir">
         <p id="caption" aria-hidden="true"></p>
+        <p id="rest" class="note" role="status" hidden></p>
         <button id="skip">Lewati</button>
       </section>
 
@@ -113,7 +122,58 @@
           <p id="share-status" class="unseen" role="status"></p>
         </div>
       </section>
+
+      <section id="form" class="screen" hidden aria-labelledby="form-title">
+        <div class="zone-a">
+          <h2 id="form-title">Main bareng</h2>
+          <p class="note">Sampai 10 orang. Yang paling lama nggak ketelan, menang.</p>
+          <p id="form-error" class="note alert" role="alert" hidden></p>
+        </div>
+        <form id="form-body" class="zone-b">
+          <label class="field">Namamu <input id="nick" maxlength="12" autocomplete="nickname" spellcheck="false" /></label>
+          <label id="code-field" class="field">Kode ruangan <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+          <button id="enter" class="primary">Masuk ruangan</button>
+          <button id="create" type="button">Bikin ruangan baru</button>
+          <button id="form-back" type="button">Ke menu</button>
+        </form>
+      </section>
+
+      <section id="lobby" class="screen" hidden aria-labelledby="lobby-title">
+        <div class="zone-a">
+          <h2 id="lobby-title"></h2>
+          <p id="lobby-note" class="note" role="status"></p>
+        </div>
+        <div class="zone-b">
+          <ul id="members" aria-label="Pemain di ruangan"></ul>
+          <button id="invite">Ajak teman</button>
+          <button id="begin" class="primary">Mulai</button>
+          <button id="lobby-leave">Keluar</button>
+        </div>
+      </section>
+
+      <section id="board" class="screen" hidden aria-labelledby="board-title">
+        <div class="zone-a">
+          <h2 id="board-title"></h2>
+          <p id="board-note" class="note" role="status"></p>
+        </div>
+        <div class="zone-b">
+          <ol id="ranks"></ol>
+          <button id="rematch" class="primary">Main lagi</button>
+          <button id="board-leave">Keluar</button>
+        </div>
+      </section>
+
+      <p id="net" class="note alert" role="alert" hidden>Sambungan putus. Nyambung lagi...</p>
     </main>
+
+    <dialog id="leave" aria-labelledby="leave-title">
+      <form method="dialog">
+        <h2 id="leave-title">Ayamnya tetap jalan</h2>
+        <p>Main bareng nggak bisa dijeda. Kalau keluar, kamu dihitung kalah.</p>
+        <button class="primary">Lanjut main</button>
+        <button id="leave-now" value="leave">Keluar dari ruangan</button>
+      </form>
+    </dialog>
 
     <dialog id="settings" aria-labelledby="settings-title">
       <form method="dialog">

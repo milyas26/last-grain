@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { rooms, type SocketOptions } from './socket.ts';
 
 const DEFAULTS: SocketOptions = {
-  origins: ['https://ayam.hubbit.city', 'http://localhost:5173', 'http://localhost:5178', 'http://localhost:5179'],
+  origins: ['https://ayam.hubbit.city'],
   maxRooms: 200,
   maxPerIp: 30,
 };

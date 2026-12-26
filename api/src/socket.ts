@@ -12,6 +12,8 @@ export interface SocketOptions {
   maxPerIp: number;
 }
 
+/** Game yang sedang dikembangkan di laptop, di port mana pun. */
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
 /** Pesan per detik yang masih wajar, dan tabungan untuk yang datang bergerombol. */
 const RATE = 60;
 const BURST = 180;
@@ -38,7 +40,7 @@ export async function rooms(server: FastifyInstance, o: SocketOptions): Promise<
     websocket: true,
     preValidation: async (request, reply) => {
       const { origin } = request.headers;
-      if (origin && !o.origins.includes(origin)) return reply.code(403).send();
+      if (origin && !o.origins.includes(origin) && !LOCAL.test(origin)) return reply.code(403).send();
       if ((perIp.get(request.ip) ?? 0) >= o.maxPerIp) return reply.code(429).send();
     },
   }, (socket, request) => {

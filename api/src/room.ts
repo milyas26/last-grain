@@ -24,12 +24,16 @@ export interface Member {
   hold: number;
   queue: { seq: number; press: Press }[];
   last: Press;
+  /** Tick berturut-turut tanpa kabar tombol. */
+  silent: number;
   ack: number;
 }
 
 /** Koneksi yang menumpuk sebanyak ini dilewati posisinya, lalu diputus supaya masuk lagi dengan keadaan segar. */
 const SKIP = 16 * 1024;
 const DROP = 256 * 1024;
+/** Misalnya tab ditutup sebentar: jangan terus menggelinding ke arah terakhir. */
+const SILENT = 15;
 
 export class Room {
   readonly code: string;
@@ -58,7 +62,7 @@ export class Room {
   join(name: string, food: FoodName, peer: Peer): Member | Refusal {
     if (this.members.length >= NET.maxMembers) return 'penuh';
     const id = ++this.lastId;
-    const member: Member = { id, key: randomBytes(16).toString('base64url'), name: name || `Pemain ${id}`, food, peer: null, hold: 0, queue: [], last: [0, 0, 0], ack: 0 };
+    const member: Member = { id, key: randomBytes(16).toString('base64url'), name: name || `Pemain ${id}`, food, peer: null, hold: 0, queue: [], last: [0, 0, 0], silent: 0, ack: 0 };
     this.members.push(member);
     this.host ||= id;
     this.attach(member, peer);
@@ -158,7 +162,9 @@ export class Room {
     const m = this.members.find((o) => o.id === id);
     if (!m) return { x: 0, y: 0, jump: false };
     const next = m.queue.shift();
-    // Kabar telat: teruskan arah terakhir, tanpa mengulang tombol lompat atau suara.
+    // Kabar telat: teruskan arah terakhir, tanpa mengulang tombol lompat atau suara. Terlalu lama, butirnya berhenti.
+    m.silent = next ? 0 : m.silent + 1;
+    if (m.silent > SILENT) m.last = [0, 0, 0];
     const [x, y, buttons] = next?.press ?? [m.last[0], m.last[1], 0];
     if (next) {
       m.ack = next.seq;
@@ -192,7 +198,7 @@ export class Room {
   }
 
   private passHost(): void {
-    if (this.members.some((m) => m.id === this.host && m.peer)) return;
+    // Yang paling lama di ruangan, supaya tuan rumah yang sempat terputus mendapat perannya lagi.
     this.host = (this.members.find((m) => m.peer) ?? this.members[0])?.id ?? 0;
   }
 

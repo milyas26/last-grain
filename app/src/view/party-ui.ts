@@ -1,0 +1,231 @@
+import { PLAYER } from '@ayam/game/config';
+import { NET, type Refusal, type ServerMessage } from '@ayam/game/protocol';
+import type { Simulation } from '@ayam/game/simulation';
+import type { ScreenPoint } from './view';
+
+export type RoomState = Extract<ServerMessage, { t: 'room' }>;
+
+export interface PartyActions {
+  open(): void;
+  create(name: string): void;
+  join(code: string, name: string): void;
+  back(): void;
+  invite(): void;
+  start(): void;
+  leave(): void;
+  watch(step: 1 | -1): void;
+}
+
+const REFUSED: Record<Refusal, string> = {
+  'tidak-ada': 'Ruangannya nggak ada. Cek lagi kodenya.',
+  penuh: `Ruangannya sudah penuh, ${NET.maxMembers} orang.`,
+  'server-penuh': 'Server lagi penuh. Coba lagi nanti.',
+  'bukan-tuan-rumah': 'Cuma tuan rumah yang bisa mulai.',
+  'kurang-orang': `Butuh minimal ${NET.minPlayers} orang.`,
+  'sedang-main': 'Permainannya sudah jalan.',
+  'kunci-salah': 'Tempatmu di ruangan itu sudah dilepas.',
+  'pesan-salah': 'Ada yang salah. Muat ulang halamannya.',
+};
+
+const lasted = (time: number) => (time < 60 ? `${Math.floor(time)} dtk` : `${Math.floor(time / 60)} mnt ${Math.floor(time % 60)} dtk`);
+
+/** Semua yang hanya muncul saat main bareng. */
+export class PartyUi {
+  readonly dialog = document.querySelector<HTMLDialogElement>('#leave')!;
+  private readonly el = (id: string) => document.getElementById(id)!;
+  private readonly nick = this.el('nick') as HTMLInputElement;
+  private readonly code = this.el('code') as HTMLInputElement;
+  private readonly tagOf = new Map<number, HTMLElement>();
+  private crewShown = '';
+  private restShown = '';
+
+  constructor(private readonly stage: HTMLElement, actions: PartyActions) {
+    const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
+    click('together', actions.open);
+    click('create', () => actions.create(this.nick.value));
+    click('form-back', actions.back);
+    this.el('form-body').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = this.code.value.trim();
+      if (code) actions.join(code, this.nick.value);
+      else {
+        this.error('Isi kode ruangannya dulu, atau bikin ruangan baru.');
+        this.code.focus();
+      }
+    });
+    this.code.addEventListener('input', () => this.lead());
+    click('invite', actions.invite);
+    click('begin', actions.start);
+    click('rematch', actions.start);
+    click('lobby-leave', actions.leave);
+    click('board-leave', actions.leave);
+    click('watch-prev', () => actions.watch(-1));
+    click('watch-next', () => actions.watch(1));
+    this.dialog.addEventListener('close', () => {
+      const go = this.dialog.returnValue === 'leave';
+      this.dialog.returnValue = '';
+      if (go) actions.leave();
+    });
+  }
+
+  /** Tombol di menu. Disembunyikan kalau server belum dipasang. */
+  offer(): void {
+    this.el('together').hidden = false;
+  }
+
+  form(name: string, code: string): void {
+    this.nick.value = name;
+    this.code.value = code;
+    this.lead();
+    this.busy(false);
+    this.error('');
+  }
+
+  /** Tombol utama mengikuti isi kode: masuk kalau ada, bikin baru kalau kosong. */
+  private lead(): void {
+    const has = !!this.code.value.trim();
+    this.el('enter').classList.toggle('primary', has);
+    this.el('create').classList.toggle('primary', !has);
+  }
+
+  busy(on: boolean): void {
+    for (const id of ['enter', 'create']) (this.el(id) as HTMLButtonElement).disabled = on;
+    this.el('enter').textContent = on ? 'Nyambung...' : 'Masuk ruangan';
+  }
+
+  error(text: string): void {
+    this.el('form-error').hidden = !text;
+    this.el('form-error').textContent = text;
+  }
+
+  refused(why: Refusal): void {
+    this.busy(false);
+    this.error(REFUSED[why]);
+  }
+
+  /** Isi layar tunggu dan papan urutan. */
+  room(r: RoomState, you: number): void {
+    const host = r.members.find((m) => m.id === r.host);
+    const mine = r.host === you;
+    const ready = r.members.filter((m) => m.on).length >= NET.minPlayers;
+    this.el('lobby-title').textContent = r.code;
+    this.el('lobby-note').textContent = !ready ? 'Kode ruanganmu. Ajak minimal satu teman.' : mine ? 'Semua sudah siap? Kamu yang mulai.' : `Nunggu ${host?.name} mulai.`;
+    this.el('members').replaceChildren(...r.members.map((m) => {
+      const li = document.createElement('li');
+      li.textContent = m.name;
+      li.classList.toggle('me', m.id === you);
+      li.classList.toggle('off', !m.on);
+      const role = !m.on ? ' putus' : m.id === r.host ? ' tuan rumah' : '';
+      if (role) li.append(Object.assign(document.createElement('small'), { textContent: role }));
+      return li;
+    }));
+    for (const id of ['begin', 'rematch']) {
+      const b = this.el(id) as HTMLButtonElement;
+      b.hidden = !mine;
+      b.disabled = !ready;
+    }
+
+    const first = r.standings.filter((s) => s.place === 1);
+    this.el('board-title').textContent = first.length > 2 ? `${first.length} orang juara bareng!` : first.some((s) => s.id === you) ? (first.length > 1 ? 'Kamu juara bareng!' : 'Kamu juara!') : `${first.map((s) => s.name).join(' dan ')} juara!`;
+    this.el('board-note').textContent = !ready ? 'Tinggal kamu di ruangan ini.' : mine ? 'Main lagi di ruangan yang sama?' : `Nunggu ${host?.name} mulai lagi.`;
+    this.el('ranks').replaceChildren(...r.standings.map((s) => {
+      const li = document.createElement('li');
+      li.classList.toggle('me', s.id === you);
+      li.classList.toggle('top', s.place === 1);
+      const cell = (text: string, tag = 'span') => Object.assign(document.createElement(tag), { textContent: text });
+      li.append(cell(`${s.place}.`), cell(s.name), cell(`hari ${s.day}, ${lasted(s.time)}`, 'small'));
+      return li;
+    }));
+  }
+
+  invited(copied: boolean): void {
+    this.el('invite').textContent = copied ? 'Tautan tersalin' : 'Ajak teman';
+  }
+
+  /** Papan kecil siapa yang masih hidup, siapa yang ditelan. */
+  crew(sim: Simulation, r: RoomState, you: number): void {
+    const name = (id: number) => r.members.find((m) => m.id === id)?.name ?? r.standings.find((s) => s.id === id)?.name ?? '';
+    // Yang ditelan di hari sebelumnya tidak ada lagi di halaman, tapi tetap ada di daftar.
+    const rows = r.standings.map((s) => s.id).sort((a, b) => a - b).map((id) => {
+      const w = sim.survivors.find((o) => o.id === id);
+      const lives = w?.alive ? w.lives : 0;
+      return { id, name: name(id), lives, off: lives > 0 && r.members.find((m) => m.id === id)?.on === false };
+    });
+    const key = JSON.stringify(rows);
+    if (key === this.crewShown) return;
+    this.crewShown = key;
+    this.el('crew').replaceChildren(...rows.map((o) => {
+      const li = document.createElement('li');
+      li.append(Object.assign(document.createElement('span'), { textContent: o.name }));
+      li.classList.toggle('me', o.id === you);
+      li.classList.toggle('out', !o.lives);
+      if (o.off) li.append('putus');
+      else if (o.lives) {
+        const pips = document.createElement('span');
+        pips.setAttribute('role', 'img');
+        pips.setAttribute('aria-label', `nyawa ${o.lives}`);
+        for (let i = 0; i < PLAYER.lives; i++) {
+          const pip = document.createElement('i');
+          pip.classList.toggle('gone', i >= o.lives);
+          pips.append(pip);
+        }
+        li.append(pips);
+      } else li.append(Object.assign(document.createElement('span'), { className: 'unseen', textContent: 'sudah ditelan' }));
+      return li;
+    }));
+  }
+
+  /** Nama pemain yang sedang ditonton, atau null kalau sedang main sendiri. */
+  watching(name: string | null, choices: number): void {
+    this.stage.toggleAttribute('data-watching', name !== null);
+    this.el('watch').hidden = name === null;
+    this.el('watched').textContent = name;
+    this.el('watch-prev').hidden = this.el('watch-next').hidden = choices < 2;
+  }
+
+  tags(list: { id: number; name: string; at: ScreenPoint }[]): void {
+    const seen = new Set<number>();
+    for (const { id, name, at } of list) {
+      if (!at.visible) continue;
+      seen.add(id);
+      let tag = this.tagOf.get(id);
+      if (!tag) {
+        tag = document.createElement('span');
+        this.tagOf.set(id, tag);
+        this.el('tags').append(tag);
+      }
+      if (tag.textContent !== name) tag.textContent = name;
+      tag.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+    for (const [id, tag] of this.tagOf) tag.hidden = !seen.has(id);
+  }
+
+  /** Hitung mundur ke hari berikutnya. Null menyembunyikannya. */
+  rest(day: number, left: number | null): void {
+    const text = left === null ? '' : `Hari ${day} mulai dalam ${Math.max(1, Math.ceil(left))}`;
+    if (text === this.restShown) return;
+    this.restShown = text;
+    this.el('rest').hidden = !text;
+    this.el('rest').textContent = text;
+    this.el('skip').hidden = !!text;
+  }
+
+  online(on: boolean): void {
+    this.el('net').hidden = on;
+  }
+
+  /** Ganti isi HUD antara main sendiri dan main bareng. */
+  mode(party: boolean): void {
+    this.crewShown = '';
+    this.el('crew').hidden = !party;
+    this.el('friends-label').textContent = party ? 'Hidup' : 'Teman';
+    this.el('call').textContent = party ? 'Teriak' : 'Panggil';
+    this.el('keys').textContent = party ? 'Spasi lompat · E teriak · Geser mouse putar kamera' : 'Spasi lompat · E panggil teman · Geser mouse putar kamera';
+    this.el('pause').setAttribute('aria-label', party ? 'Menu' : 'Jeda');
+    if (party) return;
+    this.watching(null, 0);
+    this.tags([]);
+    this.rest(0, null);
+    this.online(true);
+  }
+}
