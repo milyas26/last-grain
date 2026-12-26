@@ -150,6 +150,8 @@ export class View {
   champion = false;
   /** Papan juara di layar lebar menutupi sisi kanan, jadi juaranya digeser ke kiri. */
   aside = false;
+  /** Pestanya diturunkan ke bawah layar, karena tengahnya dipakai tulisan lolos dan hitung mundur. */
+  low = false;
   private readonly bite = new THREE.Vector3();
   private readonly thrown = new THREE.Vector3();
   private tossing = false;
@@ -991,6 +993,7 @@ export class View {
         shot.look.y -= 0.02;
       }
       if (this.aside && this.camera.aspect > 1) shot.look.x += 0.34;
+      if (this.low) shot.look.y += (narrow ? 0.75 : 0.62) * smoothstep(since, WON.party, WON.party + 0.8);
       if (since < WON.peek) this.focus.set(SUNSET.x - 1.5, 0, SUNSET.z - 0.5);
       else this.focus.set(this.stage!.x, 0, this.stage!.z);
     }

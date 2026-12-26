@@ -188,7 +188,9 @@ const advances = (): boolean => !!sim.result?.won && !challenge && !round.daily;
 
 /** Tantangan diulang di halaman yang sama. Ronde biasa dapat halaman baru, dan lanjut hari kalau menang. */
 function again(): void {
-  begin(challenge || round.daily ? round : ordinary(advances() ? round.day + 1 : round.day));
+  const onward = advances();
+  begin(challenge || round.daily ? round : ordinary(onward ? round.day + 1 : round.day));
+  if (onward) ui.entering(round.day);
 }
 
 function leaveChallenge(): void {
@@ -236,6 +238,7 @@ function begin(next: Round): void {
   since = 0;
   pictured = false;
   flock.reset();
+  view.low = false;
   view.begin();
   setState('playing');
   ui.show('hud');
@@ -264,6 +267,7 @@ function finish(): void {
     since = Math.max(since, WON.party);
     rest = REST;
     ui.countdown(rest);
+    view.low = true;
     setState('passed');
     ui.show('passed');
     return;

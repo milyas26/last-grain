@@ -148,6 +148,7 @@ export class Ui {
     click('home', actions.menu);
     this.picker = new Picker(actions.food);
     this.places = new PlaceSwitch(actions.place);
+    this.el('entering').addEventListener('animationend', (e) => ((e.currentTarget as HTMLElement).textContent = ''));
     click('pause', actions.pause);
     click('resume', actions.resume);
     click('skip', actions.skip);
@@ -180,6 +181,7 @@ export class Ui {
     const focus = { menu: 'play', hud: null, paused: 'resume', ending: null, passed: 'passed-title', result: 'again', form: 'nick', lobby: 'invite', board: 'rematch' }[name];
     if (name !== 'hud') {
       this.caption('');
+      this.el('entering').textContent = '';
       this.bubbleLeft = 0;
     }
     if (focus && !(name === 'form' && this.stage.classList.contains('touch'))) this.el(focus).focus({ preventScroll: true });
@@ -242,14 +244,19 @@ export class Ui {
   countdown(left: number): void {
     const text = String(Math.max(1, Math.ceil(left)));
     const el = this.el('passed-left');
-    if (el.textContent !== text) el.textContent = text;
+    if (el.textContent === text) return;
+    el.textContent = text;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
   }
 
   /** Lolos sehari dan masih ada hari berikutnya. Kartunya baru muncul di akhir, setelah dimakan. */
   passed(r: Result): void {
     this.el('passed-title').textContent = `Hari ${r.day} lolos!`;
-    this.el('passed-line').textContent = this.line(causeOf(r), { n: r.friends });
-    this.el('passed-day').textContent = `Hari ${r.day + 1} mulai dalam`;
+  }
+
+  /** Tulisan sekejap di awal hari yang baru. Permainannya sudah jalan di belakangnya. */
+  entering(day: number): void {
+    this.el('entering').innerHTML = `Memasuki <b>hari ke-${day}</b>`;
   }
 
   startRound(): void {
@@ -398,7 +405,7 @@ export class Ui {
   overlay(dt: number, head: ScreenPoint, threat: number | null): void {
     this.bubbleLeft -= dt;
     const bubble = this.el('bubble');
-    bubble.hidden = this.bubbleLeft <= 0 || !head.visible;
+    bubble.hidden = this.bubbleLeft <= 0 || !head.visible || !this.screens.passed.hidden;
     if (!bubble.hidden) {
       this.bubbleHalf ||= bubble.offsetWidth / 2;
       // Kalimat panjang jangan sampai terpotong tepi layar.

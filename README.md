@@ -202,7 +202,7 @@ Ukuran lapangan dan jumlah tempat ngumpet sama di semua tempat, jadi rekornya di
 
 ## Lanjut ke hari berikutnya
 
-Di main sendiri, setelah selamat sampai magrib layar menampilkan "Hari 1 lolos!" dan menghitung mundur 10 detik selama pestanya, lalu hari berikutnya mulai sendiri. Tidak ada kartu dan tombol di situ. Kartunya baru muncul setelah dimakan. Hitungannya berhenti selama membuka jendela lain. Tantangan harian dan kiriman teman tidak punya hari berikutnya, jadi langsung menampilkan kartu.
+Di main sendiri, setelah selamat sampai magrib di tengah layar muncul "Hari 1 lolos!" dan hitung mundur 10 detik tanpa papan, di atas pestanya. Lalu hari berikutnya mulai sendiri, dibuka tulisan "Memasuki hari ke-2" selama 2 detik. Tidak ada kartu dan tombol di situ. Kartunya baru muncul setelah dimakan. Hitungannya berhenti selama membuka jendela lain. Tantangan harian dan kiriman teman tidak punya hari berikutnya, jadi langsung menampilkan kartu.
 
 ## Kalimat acak
 
