@@ -27,7 +27,7 @@ export class Picker {
       }
       const chosen = document.createElement('p');
       chosen.setAttribute('aria-hidden', 'true');
-      chosen.append(document.createElement('strong'), ' · ', document.createElement('em'));
+      chosen.append(document.createElement('strong'), ' · Skill: ', document.createElement('em'), document.createElement('small'));
       row.append(chosen, strip);
       row.addEventListener('change', (e) => {
         const food = (e.target as HTMLInputElement).value as Food;
@@ -61,7 +61,8 @@ export class Picker {
   choose(food: Food): void {
     for (const row of this.rows) {
       row.querySelector('strong')!.textContent = NAMES[food];
-      row.querySelector('em')!.textContent = `${SKILL_CARDS[food].name}: ${SKILL_CARDS[food].about}`;
+      row.querySelector('em')!.textContent = SKILL_CARDS[food].name;
+      row.querySelector('small')!.textContent = SKILL_CARDS[food].about;
       const strip = row.lastElementChild!;
       for (const input of row.querySelectorAll('input')) {
         input.checked = input.value === food;
