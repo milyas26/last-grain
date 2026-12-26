@@ -41,6 +41,15 @@
         "api"
       ],
       "port": 3000
+    },
+    {
+      "name": "suara",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:suara"
+      ],
+      "port": 3000
     }
   ]
 }

@@ -4,12 +4,15 @@ import type { FastifyInstance } from 'fastify';
 import { Lobby, refuse } from './lobby.ts';
 import { parse } from './messages.ts';
 import type { Member, Peer, Room } from './room.ts';
+import type { VoiceServer } from './voice.ts';
 
 export interface SocketOptions {
   /** Situs yang boleh menyambung. */
   origins: readonly string[];
   maxRooms: number;
   maxPerIp: number;
+  /** Kosong berarti tanpa suara. */
+  voice?: VoiceServer;
 }
 
 /** Game yang sedang dikembangkan di laptop, di port mana pun. */
@@ -23,7 +26,7 @@ const ENTER_MS = 15_000;
 const HEARTBEAT_MS = 8_000;
 
 export async function rooms(server: FastifyInstance, o: SocketOptions): Promise<void> {
-  const lobby = new Lobby(o.maxRooms, (err, room) => server.log.error({ err, room: room.code }, 'ruangan rusak dan ditutup'));
+  const lobby = new Lobby(o.maxRooms, (err, room) => server.log.error({ err, room: room.code }, 'ruangan rusak dan ditutup'), o.voice);
   const perIp = new Map<string, number>();
   server.decorate('lobby', lobby);
 
@@ -109,6 +112,8 @@ export async function rooms(server: FastifyInstance, o: SocketOptions): Promise<
           return seat?.room.wear(seat.member, m.food);
         case 'place':
           return seat?.room.travel(seat.member, m.place);
+        case 'voice':
+          return seat?.room.speak(seat.member);
         case 'start': {
           const why = seat ? seat.room.start(seat.member) : 'pesan-salah';
           return why ? no(why) : undefined;

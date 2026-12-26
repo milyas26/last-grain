@@ -142,6 +142,8 @@ const party = serverUrl
       url: serverUrl, stage, store, view, ui, input, score, flock,
       sound: (e, on) => play(e, on),
       scene: settle,
+      // Masih diuji di HP: di situs hanya muncul dengan ?suara di alamatnya.
+      voice: import.meta.env.DEV || params.has('suara'),
       shutter: () => sfx.shutter(),
       shared: () => tally.add('bagikan', 'bareng'),
       enter() {
@@ -308,6 +310,7 @@ function playMusic(dt: number): void {
   else if (state === 'ending' && since >= WON.party) mood = 'feast';
   else if (state === 'result') mood = lost ? 'encore' : 'merry';
   const on = state === 'party' ? party!.replica.sim : sim;
+  music.hush = !!party?.talk.chatter;
   music.update(mood, mood === 'yard' && on ? on.danger : 'over', dt);
   view.beat = music.beat;
   ambience.update(view.air, mood === 'yard' && on?.danger === 'hidden');

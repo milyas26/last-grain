@@ -224,6 +224,18 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #members li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 #members small, #ranks small { font-size: 13px; font-weight: 500; }
 #members .off { text-decoration: line-through; }
+#members.voiced { flex: none; align-items: center; grid-auto-rows: max-content; max-height: 156px; overflow-y: auto; pointer-events: auto; }
+#members li button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#members.voiced { column-gap: 8px; }
+#members .voiced { line-height: 44px; }
+#members .voiced::before, #members button::before { content: ''; display: inline-block; flex: none; width: 9px; height: 9px; margin: 0 5px 0 2px; border: 2px solid var(--ink); border-radius: 50%; }
+#members .speaking::before, #members .speaking button::before { background: var(--green); box-shadow: 0 0 0 2px var(--yolk); }
+#members .hushed button { opacity: 0.75; }
+#voice { display: flex; flex-wrap: wrap; gap: 8px; }
+#talk { flex: 1; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#talk.hold { touch-action: none; }
+#talk[aria-pressed='true'] { background: var(--green); color: var(--plate); }
+#voice .note { flex-basis: 100%; }
 #invite:not(.primary) { background: var(--yolk); }
 #invite:not(.primary):hover { background: #ffc04d; }
 #begin { flex: 1.6; }
@@ -274,6 +286,7 @@ dialog .small { margin-bottom: 8px; }
 /* HP posisi rebah: kolomnya dilebarkan supaya semua tombol tetap di layar. */
 @media (max-height: 460px) {
   .landscape #form .zone-b, .landscape #lobby .zone-b, .landscape #board .zone-b { width: 44vw; gap: 6px; }
+  .landscape #members.voiced { max-height: 104px; }
   .landscape #menu .zone-b { width: 40vw; gap: 6px; justify-content: flex-end; }
   .landscape .foods p { display: none; }
   /* Tidak cukup tempat untuk rekor dan saran memasang sekaligus. */
@@ -294,6 +307,11 @@ dialog .small { margin-bottom: 8px; }
   .landscape #menu .zone-b { align-content: end; }
   .landscape #menu-record { display: none; }
   .landscape #members { gap: 1px 14px; padding-block: 4px; font-size: 14px; line-height: 20px; }
+  .landscape #lobby .zone-b { gap: 4px; }
+  .landscape #members.voiced { max-height: 36px; padding-block: 2px; }
+  .landscape #members .voiced { line-height: 32px; }
+  .landscape #lobby button { min-height: 44px; }
+  .landscape #lobby #members button { min-height: 32px; }
   .landscape .foods { padding-block: 3px; }
   .landscape #nudge { position: static; width: auto; transform: none; }
   .landscape #board button { min-height: 44px; }

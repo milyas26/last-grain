@@ -10,11 +10,13 @@
   "scripts": {
     "dev": "npm run dev -w app",
     "dev:api": "npm run dev -w api",
+    "dev:suara": "npm run suara -w api",
     "check": "npm run check --workspaces",
     "test": "npm run check && vitest run",
     "build": "npm run build -w app",
     "deploy:app": "npm test && npm run deploy -w app",
     "deploy:api": "npm test && ./api/deploy.sh",
+    "deploy:suara": "./api/suara/deploy.sh",
     "bots": "node api/tests/join.ts"
   },
   "devDependencies": {

@@ -11,6 +11,8 @@ services:
       ORIGINS: https://ayam.hubbit.city
       TRUST_PROXY: '1'
       MAX_ROOMS: '20'
+    # Dibuat oleh suara/deploy.sh. Tanpa file ini tombol suara tidak muncul.
+    env_file: [{ path: ../.suara.env, required: false }]
     # VPS dipakai bersama aplikasi lain, jadi game ini dibatasi.
     mem_limit: 512m
     cpus: 1.0

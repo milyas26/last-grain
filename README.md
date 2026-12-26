@@ -95,6 +95,39 @@ npm run bots -- KODE 4
 
 Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat pengembangan, dan dari `VITE_SERVER_URL` di `app/.env.production` saat build. `game/src/replica.ts` mengatur gerakannya di HP: butir sendiri langsung mengikuti tombol, yang lain diputar sekitar 0,1 detik terlambat supaya mulus. Alur layarnya ada di `app/src/party.ts`.
 
+## Suara di ruang tunggu
+
+Pemain di ruang tunggu bisa saling bicara lewat [LiveKit](https://livekit.io), server suara yang berjalan terpisah dari server game. Tombolnya hanya muncul kalau server game diberi `VOICE_URL`, `VOICE_KEY`, dan `VOICE_SECRET`. Selama masih diuji, di situs tombolnya hanya muncul dengan `?suara` di alamatnya.
+
+- HP meminta izin lewat pesan `voice`, dan server game membalas dengan izin dua menit untuk mikrofon saja (`api/src/voice.ts`).
+- Mikrofon hanya mengirim selama tombolnya ditahan. Paling banyak tiga orang bicara bersamaan, dijaga di HP (`app/src/platform/talk.ts`).
+- Ketuk nama pemain untuk membisukannya di HP sendiri. Suara berhenti begitu permainan dimulai.
+
+Mencoba di laptop, sekali saja membangun LiveKit (perlu Go):
+
+```bash
+git clone --depth 1 --branch v1.14.1 https://github.com/livekit/livekit.git /tmp/livekit
+(cd /tmp/livekit && go build -o "$OLDPWD/.suara/livekit-server" ./cmd/server)
+```
+
+Lalu `npm run dev:suara` sebagai ganti `npm run dev:api`. Pengaturannya di `api/suara/laptop.yaml` dan hanya membuka port di laptop sendiri.
+
+Memasang di VPS, sekali saja:
+
+1. Buka port UDP `7882` dan TCP `7881` di firewall Tencent.
+2. `VPS=ubuntu@alamat-vps npm run deploy:suara`. Kuncinya dibuat di VPS dan disimpan di sana.
+3. Di Caddyfile, taruh ini di dalam blok `api-ayam.hubbit.city`, sebelum `reverse_proxy`, lalu muat ulang Caddy:
+
+```
+	handle /rtc* {
+		reverse_proxy ayam-suara:7880
+	}
+```
+
+4. `VPS=ubuntu@alamat-vps npm run deploy:api`, supaya server game membaca kuncinya.
+
+Mematikannya: hapus `~/projects/ayam-api/.suara.env`, jalankan langkah 4, lalu `sudo docker compose down` di `~/projects/ayam-suara`.
+
 ## Pasang di layar utama
 
 `app/public/manifest.webmanifest` membuat gamenya bisa dipasang dan terbuka tanpa bilah browser. Tombolnya ada di Pengaturan, dan beranda di HP menyarankannya sampai ditutup (diam tujuh hari). Kalau browser punya jendela pasang sendiri, itu yang dibuka. Kalau tidak, seperti di iPhone, muncul petunjuk langkahnya. Logikanya di `app/src/platform/install.ts`. Game tetap butuh internet setelah dipasang.

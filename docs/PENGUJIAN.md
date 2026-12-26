@@ -101,6 +101,7 @@ Ronde bersama dengan skill, nilai tengah 15 permainan: 2,3 menit untuk 2 pemain,
 
 ## Masih terbuka
 
+- Suara di ruang tunggu baru diuji di laptop dengan mikrofon tiruan. Belum dicoba dengan suara orang, di HP asli, atau lewat internet. Server suaranya di laptop: 104 MB saat kosong, 446 MB dengan 20 ruangan berisi 10 orang, tanpa paket hilang.
 - Efek cahaya (lampu, tepi, bayangan halus) tidak menambah waktu gambar yang terukur di laptop. Di HP asli belum diukur.
 - Bahan permukaan dari Blender dicek di browser laptop dan ukuran layar HP. Kelancaran dan lama unduhnya di HP asli belum diukur.
 - Cuaca dicek di browser laptop dan ukuran layar HP. Kelancaran hujan dan salju di HP asli, juga bunyinya, belum dinilai.

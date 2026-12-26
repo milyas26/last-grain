@@ -1,6 +1,6 @@
 import { createServer } from './server.ts';
 
-const { HOST = '127.0.0.1', PORT = '3000', ORIGINS, TRUST_PROXY, MAX_ROOMS } = process.env;
+const { HOST = '127.0.0.1', PORT = '3000', ORIGINS, TRUST_PROXY, MAX_ROOMS, VOICE_URL, VOICE_KEY, VOICE_SECRET } = process.env;
 
 const server = await createServer(
   // Tanpa TRUST_PROXY, semua pemain di belakang Caddy terlihat datang dari satu alamat.
@@ -8,6 +8,7 @@ const server = await createServer(
   {
     ...(ORIGINS && { origins: ORIGINS.split(',').map((s) => s.trim()) }),
     ...(MAX_ROOMS && { maxRooms: Number(MAX_ROOMS) }),
+    ...(VOICE_URL && VOICE_KEY && VOICE_SECRET && { voice: { url: VOICE_URL, key: VOICE_KEY, secret: VOICE_SECRET } }),
   },
 );
 

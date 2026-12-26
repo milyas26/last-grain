@@ -1,0 +1,28 @@
+name: ayam-suara
+services:
+  ayam-suara:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    command: [--config, /suara.yaml]
+    environment:
+      LIVEKIT_KEYS: '${VOICE_KEY:?}: ${VOICE_SECRET:?}'
+      NODE_IP: ${NODE_IP:?}
+      GOMEMLIMIT: 500MiB
+    volumes: ['./vps.yaml:/suara.yaml:ro']
+    # Izin masuk lewat Caddy. Yang terbuka ke luar hanya dua port suara ini.
+    ports: ['7882:7882/udp', '7881:7881/tcp']
+    # 20 ruangan berisi 10 orang memakai sekitar 450 MB.
+    mem_limit: 640m
+    cpus: 1.0
+    pids_limit: 200
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+    networks: [proxy]
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-charlottenim_default}

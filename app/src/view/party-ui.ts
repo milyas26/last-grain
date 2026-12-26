@@ -1,6 +1,7 @@
 import { PLAYER } from '@ayam/game/config';
 import { NET, type Refusal, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
+import type { Speaker, Talk, TalkTrouble } from '../platform/talk';
 import { NAMES, type Picker } from './picker';
 import { AT, type PlaceSwitch } from './place-switch';
 import { Print } from './print';
@@ -17,6 +18,11 @@ export interface PartyActions {
   start(): void;
   leave(): void;
   watch(step: 1 | -1): void;
+  /** Nyalakan suara, tahan dan lepas tombol bicara, matikan, lalu bisukan satu orang. */
+  voice(): void;
+  talk(on: boolean): void;
+  hang(): void;
+  hush(id: number): void;
   /** Tulisan yang ikut dibagikan bersama kartu juara. */
   text(): string;
   shared(): void;
@@ -33,6 +39,14 @@ const REFUSED: Record<Refusal, string> = {
   'pesan-salah': 'Ada yang salah. Muat ulang halamannya.',
 };
 
+const TROUBLE: Record<NonNullable<TalkTrouble>, string> = {
+  mic: 'Mic-nya belum diizinkan. Kamu tetap bisa dengerin.',
+  server: 'Suaranya nggak nyambung. Coba lagi sebentar.',
+  full: 'Tunggu giliran, tiga orang lagi ngomong.',
+};
+/** Ditekan lebih singkat dari ini berarti belum tahu tombolnya harus ditahan. */
+const TAP = 300;
+
 const lasted = (time: number) => (time < 60 ? `${Math.floor(time)} dtk` : `${Math.floor(time / 60)} mnt ${Math.floor(time % 60)} dtk`);
 
 /** Semua yang hanya muncul saat main bareng. */
@@ -45,8 +59,11 @@ export class PartyUi {
   private readonly tagOf = new Map<number, HTMLElement>();
   private crewShown = '';
   private restShown = '';
+  private speakers = new Map<number, Speaker>();
+  private you = 0;
+  private voiceOn = false;
 
-  constructor(private readonly stage: HTMLElement, private readonly picker: Picker, private readonly places: PlaceSwitch, actions: PartyActions) {
+  constructor(private readonly stage: HTMLElement, private readonly picker: Picker, private readonly places: PlaceSwitch, private readonly actions: PartyActions) {
     const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
     this.print = new Print(this.el('board'), actions.text, actions.shared);
     click('together', actions.open);
@@ -67,6 +84,8 @@ export class PartyUi {
     click('rematch', actions.start);
     click('lobby-leave', actions.leave);
     click('board-leave', actions.leave);
+    this.hold(this.el('talk'));
+    click('hang', actions.hang);
     click('watch-prev', () => actions.watch(-1));
     click('watch-next', () => actions.watch(1));
     this.dialog.addEventListener('close', () => {
@@ -115,6 +134,7 @@ export class PartyUi {
   room(r: RoomState, you: number): void {
     const host = r.members.find((m) => m.id === r.host);
     const mine = r.host === you;
+    this.you = you;
     this.places.choose(r.place);
     this.places.lock(!mine);
     const ready = r.members.filter((m) => m.on).length >= NET.minPlayers;
@@ -122,6 +142,7 @@ export class PartyUi {
     this.el('lobby-note').textContent = !ready ? 'Kode ruanganmu. Ajak minimal satu teman.' : mine ? 'Semua sudah siap? Kamu yang mulai.' : `Nunggu ${host?.name} mulai.`;
     this.el('members').replaceChildren(...r.members.map((m) => {
       const li = document.createElement('li');
+      li.dataset.id = String(m.id);
       li.append(this.picker.badge(m.food), m.name);
       li.classList.toggle('me', m.id === you);
       li.classList.toggle('off', !m.on);
@@ -129,6 +150,7 @@ export class PartyUi {
       if (role) li.append(Object.assign(document.createElement('small'), { textContent: role }));
       return li;
     }));
+    this.mark();
     // Satu tombol utama saja: ajak dulu kalau masih sendirian, mulai kalau temannya sudah ada.
     this.el('begin').hidden = !mine || !ready;
     this.el('invite').classList.toggle('primary', !ready);
@@ -147,6 +169,92 @@ export class PartyUi {
       li.append(cell(`${s.place}.`), cell(s.name), cell(`hari ${s.day}, ${lasted(s.time)}`, 'small'));
       return li;
     }));
+  }
+
+  /** Tombol suara hanya ada kalau server suaranya ada. */
+  voiced(on: boolean): void {
+    this.el('voice').hidden = !on;
+  }
+
+  voice(t: Talk): void {
+    const on = t.state === 'on';
+    const talk = this.el('talk') as HTMLButtonElement;
+    this.voiceOn = on;
+    talk.disabled = t.state === 'joining' || (on && !t.ready);
+    talk.classList.toggle('hold', on);
+    talk.textContent = t.state === 'joining' ? 'Nyambung...' : !on ? 'Nyalain suara' : t.live ? 'Lagi ngomong' : t.trouble === 'mic' ? 'Cuma dengerin' : t.ready ? 'Tahan buat ngomong' : 'Nyiapin mic...';
+    if (on) talk.setAttribute('aria-pressed', String(t.live));
+    else talk.removeAttribute('aria-pressed');
+    this.el('hang').hidden = !on;
+    this.hint(t.trouble ? TROUBLE[t.trouble] : '');
+    this.speakers = t.speakers();
+    if (on) this.speakers.set(this.you, { muted: false, speaking: t.live });
+    this.mark();
+  }
+
+  private hint(text: string): void {
+    this.el('talk-note').hidden = !text;
+    this.el('talk-note').textContent = text;
+  }
+
+  /** Tandai siapa yang menyalakan suara dan siapa yang sedang bicara. Nama orang lain jadi tombol bisukan. */
+  private mark(): void {
+    const list = this.el('members');
+    list.classList.toggle('voiced', this.voiceOn);
+    for (const li of list.children as HTMLCollectionOf<HTMLElement>) {
+      const id = Number(li.dataset.id);
+      const s = this.speakers.get(id);
+      let button = li.querySelector('button');
+      if (s && id !== this.you && !button) {
+        button = document.createElement('button');
+        button.append(...li.childNodes);
+        button.addEventListener('click', () => this.actions.hush(id));
+        li.append(button);
+      } else if (!s && button) {
+        button.querySelector('.hush')?.remove();
+        button.replaceWith(...button.childNodes);
+      }
+      li.classList.toggle('voiced', !!s && id === this.you);
+      li.classList.toggle('speaking', !!s?.speaking && !s.muted);
+      li.classList.toggle('hushed', !!s?.muted);
+      if (!s || id === this.you) continue;
+      button!.setAttribute('aria-pressed', String(s.muted));
+      button!.title = s.muted ? 'Dengerin lagi' : 'Bisukan';
+      const tag = button!.querySelector('.hush');
+      if (s.muted && !tag) button!.append(Object.assign(document.createElement('small'), { className: 'hush', textContent: ' dibisukan' }));
+      else if (!s.muted) tag?.remove();
+    }
+  }
+
+  /** Satu tombol: nyalakan suara, lalu tahan untuk bicara dengan jari, mouse, spasi, atau Enter. */
+  private hold(b: HTMLElement): void {
+    const { actions } = this;
+    let since = 0;
+    const down = () => {
+      since = performance.now();
+      actions.talk(true);
+    };
+    const up = () => {
+      if (!since) return;
+      const tap = performance.now() - since < TAP;
+      since = 0;
+      actions.talk(false);
+      if (tap) this.hint('Tahan tombolnya selama kamu ngomong.');
+    };
+    b.addEventListener('pointerdown', (e) => {
+      if (!this.voiceOn || e.button) return;
+      b.setPointerCapture(e.pointerId);
+      down();
+    });
+    for (const end of ['pointerup', 'pointercancel', 'blur']) b.addEventListener(end, up);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('keydown', (e) => {
+      if (!this.voiceOn || (e.key !== ' ' && e.key !== 'Enter')) return;
+      e.preventDefault();
+      if (!e.repeat) down();
+    });
+    b.addEventListener('keyup', (e) => (e.key === ' ' || e.key === 'Enter') && up());
+    b.addEventListener('click', () => this.voiceOn || actions.voice());
   }
 
   /** Layar juara berisi kartu foto. Null mengembalikannya jadi papan urutan biasa. */

@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
+    "suara": "./suara/laptop.sh",
     "check": "tsc --noEmit"
   },
   "dependencies": {

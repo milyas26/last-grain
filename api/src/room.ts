@@ -6,6 +6,7 @@ import type { PlaceChoice } from '@ayam/game/places';
 import type { Action } from '@ayam/game/player';
 import { CALL_BIT, JUMP_BIT, NET, SKILL_BIT, type FoodName, type Press, type Refusal, type RoomPhase, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
+import { pass, type VoiceServer } from './voice.ts';
 
 /** Sambungan ke satu HP. */
 export interface Peer {
@@ -39,6 +40,9 @@ const SILENT = 15;
 export class Room {
   readonly code: string;
   readonly members: Member[] = [];
+  /** Kode ruangan bisa terpakai lagi, jadi ruang suaranya punya nama sendiri. */
+  private readonly hall = randomBytes(12).toString('base64url');
+  private readonly voice: VoiceServer | null;
   private host = 0;
   private place: PlaceChoice;
   private match: Match | null = null;
@@ -49,8 +53,9 @@ export class Room {
   private phaseSent: RoomPhase = 'lobby';
   private eaten = new Uint8Array(0);
 
-  constructor(code: string, place: PlaceChoice = 'halaman') {
+  constructor(code: string, place: PlaceChoice = 'halaman', voice: VoiceServer | null = null) {
     this.code = code;
+    this.voice = voice;
     this.place = place;
   }
 
@@ -117,6 +122,12 @@ export class Room {
     this.announce();
   }
 
+  /** Izin masuk ruang suara. Selama main belum ada suara. */
+  speak(member: Member): void {
+    if (!this.voice || this.phase !== 'lobby') return;
+    this.send(member, { t: 'voice', url: this.voice.url, token: pass(this.voice, this.hall, member.id) });
+  }
+
   start(member: Member): Refusal | null {
     if (member.id !== this.host) return 'bukan-tuan-rumah';
     if (this.phase === 'day' || this.phase === 'rest') return 'sedang-main';
@@ -168,7 +179,7 @@ export class Room {
     member.last = [0, 0, 0];
     member.ack = 0;
     this.passHost();
-    this.send(member, { t: 'hello', you: member.id, key: member.key });
+    this.send(member, { t: 'hello', you: member.id, key: member.key, ...(this.voice && { voice: true as const }) });
     this.announce();
     if (!this.sim || this.phase === 'lobby') return;
     this.send(member, { t: 'day', ...dayOf(this.sim) });

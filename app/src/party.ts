@@ -13,6 +13,7 @@ import { Link, savedSeat } from './platform/link';
 import type { Score } from './platform/score';
 import { crownText, share } from './platform/share';
 import type { Store } from './platform/storage';
+import { Talk } from './platform/talk';
 import { PHOTO } from './view/card';
 import { CHAMPION, endOf, LOST, POSE, WON } from './view/cinema';
 import { PartyUi, type RoomState } from './view/party-ui';
@@ -34,6 +35,8 @@ export interface PartyParts {
   sound(e: SimEvent, sim: Simulation): void;
   /** Ganti pemandangan di belakang ruang tunggu. */
   scene(place: PlaceChoice): void;
+  /** Tombol suara boleh tampil. */
+  voice: boolean;
   /** Bunyi cekrek saat kartu juara keluar. */
   shutter(): void;
   /** Kartu juara sudah dibagikan. */
@@ -46,6 +49,8 @@ export interface PartyParts {
 export class Party {
   readonly ui: PartyUi;
   readonly replica = new Replica();
+  /** Suara di ruang tunggu. */
+  readonly talk = new Talk(() => this.ui.voice(this.talk));
   stage: Stage = 'form';
   private readonly stepper = new FixedStepper();
   private link: Link | null = null;
@@ -68,12 +73,20 @@ export class Party {
       start: () => this.link?.send({ t: 'start' }),
       leave: () => this.quit(),
       watch: (step) => this.watch(step),
+      voice: () => {
+        this.talk.wait();
+        this.link?.send({ t: 'voice' });
+      },
+      talk: (on) => (on ? this.talk.press() : this.talk.release()),
+      hang: () => this.talk.leave(),
+      hush: (id) => this.talk.hush(id),
       text: () => {
         const [me, ...rivals] = this.room!.standings;
         return crownText(Math.floor(me.time), rivals.length, location.origin + location.pathname);
       },
       shared: () => p.shared(),
     });
+    this.ui.voice(this.talk);
     this.ui.offer();
   }
 
@@ -192,7 +205,10 @@ export class Party {
 
   private get(m: ServerMessage): void {
     const { replica } = this;
-    if (m.t === 'hello') replica.hello(m.you);
+    if (m.t === 'hello') {
+      replica.hello(m.you);
+      this.ui.voiced(!!m.voice && this.p.voice);
+    } else if (m.t === 'voice') void this.talk.join(m.url, m.token);
     else if (m.t === 'room') this.update(m);
     else if (m.t === 'day') {
       replica.day(m);
@@ -220,6 +236,7 @@ export class Party {
     const fresh = !this.room;
     if (fresh || this.room!.place !== r.place) this.p.scene(r.place);
     this.room = r;
+    if (r.phase !== 'lobby') this.talk.leave();
     this.p.view.invite(new Map<number, Cast>([...r.standings, ...r.members].map((m) => [m.id, m])));
     this.ui.room(r, this.replica.you);
     this.p.ui.crewSize = r.standings.length;
@@ -384,7 +401,7 @@ export class Party {
 
   private async invite(): Promise<void> {
     if (!this.room) return;
-    const url = `${location.origin}${location.pathname}?ruang=${this.room.code}`;
+    const url = `${location.origin}${location.pathname}?ruang=${this.room.code}${this.p.voice && !import.meta.env.DEV ? '&suara' : ''}`;
     const outcome = await share(`Main bareng yuk, jadi makanan ayam. Masuk ruangan ${this.room.code}: ${url}`);
     if (outcome === 'failed') prompt('Salin tautan ini:', url);
     this.ui.invited(outcome === 'copied');
@@ -407,6 +424,7 @@ export class Party {
   }
 
   private reset(): void {
+    this.talk.leave();
     this.p.score.stop();
     this.p.input.active = false;
     this.p.input.reset();

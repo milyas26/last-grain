@@ -58,6 +58,7 @@ export function parse(raw: string): ClientMessage | null {
     case 'ping':
       return count(m.n) ? { t: 'ping', n: m.n } : null;
     case 'start':
+    case 'voice':
     case 'leave':
       return { t: m.t };
     default:

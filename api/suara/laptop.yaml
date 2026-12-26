@@ -1,0 +1,16 @@
+# Hanya untuk laptop: tidak ada port yang terbuka ke jaringan luar.
+port: 7880
+bind_addresses: [127.0.0.1]
+rtc:
+  udp_port: 7882
+  tcp_port: 0
+  node_ip: 127.0.0.1
+  enable_loopback_candidate: true
+  interfaces:
+    includes: [lo0]
+room:
+  max_participants: 10
+  enabled_codecs:
+    - mime: audio/opus
+logging:
+  level: warn

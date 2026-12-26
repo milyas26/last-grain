@@ -36,6 +36,8 @@ export type ClientMessage =
   | { t: 'wear'; food: FoodName }
   /** Tuan rumah memilih tempat selama tidak sedang main. */
   | { t: 'place'; place: PlaceChoice }
+  /** Minta izin masuk ruang suara. Hanya di ruang tunggu. */
+  | { t: 'voice' }
   | { t: 'start' }
   /** `seq` milik tombol pertama. Satu tombol per tick, berurutan. */
   | { t: 'input'; seq: number; a: Press[] }
@@ -55,7 +57,9 @@ export type RoomPhase = 'lobby' | Phase;
 export type Refusal = 'tidak-ada' | 'penuh' | 'server-penuh' | 'bukan-tuan-rumah' | 'kurang-orang' | 'sedang-main' | 'kunci-salah' | 'pesan-salah';
 
 export type ServerMessage =
-  | { t: 'hello'; you: number; key: string }
+  /** `voice` ada kalau server ini punya server suara. */
+  | { t: 'hello'; you: number; key: string; voice?: true }
+  | { t: 'voice'; url: string; token: string }
   /** Dikirim utuh tiap kali ada yang berubah. */
   | { t: 'room'; code: string; phase: RoomPhase; host: number; place: PlaceChoice; members: MemberInfo[]; rest: number; standings: (Standing & { name: string; food: FoodName })[] }
   | ({ t: 'day' } & DayState)

@@ -22,6 +22,8 @@ interface Voice {
 /** Musik latar yang mengikuti layar dan bahaya, ditambah ayam-ayam di beranda. */
 export class Music {
   enabled = true;
+  /** Ada yang sedang bicara: musik mengecil dan ayam beranda diam. */
+  hush = false;
   private readonly tapes: Partial<Record<Tune, Float32Array>> = {};
   private readonly buffers: Partial<Record<Tune, AudioBuffer>> = {};
   private readonly voices: Partial<Record<Tune, Voice>> = {};
@@ -43,14 +45,14 @@ export class Music {
     const want = (mood === 'yard' && HEAT[danger]) || 0;
     // Tegangnya cepat datang dan pelan hilang.
     this.heat += (want - this.heat) * Math.min(1, dt * (want > this.heat ? 5 : 0.8));
-    this.set('home', on && mood === 'home' ? LEVEL.home : on && mood === 'rest' ? LEVEL.rest : 0);
+    this.set('home', on && mood === 'home' ? LEVEL.home * (this.hush ? 0.2 : 1) : on && mood === 'rest' ? LEVEL.rest : 0);
     this.set('yard', on && mood === 'yard' ? LEVEL.yard : 0);
     // Lapisan tegang ikut berputar tanpa suara, supaya ketukannya selalu pas.
     this.set('rush', on && mood === 'yard' ? Math.max(0.0001, Math.round(this.heat * 20) / 20 * LEVEL.rush) : 0);
     this.set('grip', on && mood === 'grip' ? LEVEL.grip : 0, 0.02);
     this.set('dance', on && mood === 'dance' ? LEVEL.dance : on && mood === 'encore' ? LEVEL.encore : 0, 0.02);
     this.set('feast', on && mood === 'feast' ? LEVEL.feast : on && mood === 'merry' ? LEVEL.merry : 0, 0.01);
-    if (mood === 'home') this.hens(ctx.currentTime);
+    if (mood === 'home' && !this.hush) this.hens(ctx.currentTime);
     else this.nextHen = 0;
   }
 

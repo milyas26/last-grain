@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { DT } from '@ayam/game/config';
 import type { ClientMessage, Refusal, ServerMessage } from '@ayam/game/protocol';
 import { Room, type Member, type Peer } from './room.ts';
+import type { VoiceServer } from './voice.ts';
 
 /** Tanpa huruf dan angka yang mirip, dan tanpa huruf vokal supaya tidak membentuk kata. */
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ23456789';
@@ -12,13 +13,15 @@ const MAX_CATCH_UP = 15;
 export class Lobby {
   readonly rooms = new Map<string, Room>();
   private readonly maxRooms: number;
+  private readonly voice: VoiceServer | null;
   private readonly onError: (error: unknown, room: Room) => void;
   private timer: NodeJS.Timeout | null = null;
   private last = 0;
   private owed = 0;
 
-  constructor(maxRooms: number, onError: (error: unknown, room: Room) => void) {
+  constructor(maxRooms: number, onError: (error: unknown, room: Room) => void, voice: VoiceServer | null = null) {
     this.maxRooms = maxRooms;
+    this.voice = voice;
     this.onError = onError;
   }
 
@@ -26,7 +29,7 @@ export class Lobby {
     let room: Room | undefined;
     if (m.t === 'create') {
       if (this.rooms.size >= this.maxRooms) return 'server-penuh';
-      room = new Room(this.freeCode(), m.place);
+      room = new Room(this.freeCode(), m.place, this.voice);
     } else room = this.rooms.get(m.code);
     if (!room) return 'tidak-ada';
     const member = m.t === 'back' ? room.back(m.key, peer) : room.join(m.name, m.food, peer);
