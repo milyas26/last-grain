@@ -3,6 +3,7 @@ import type { ServerMessage } from '@ayam/game/protocol';
 import type { FastifyInstance } from 'fastify';
 import { Lobby, refuse } from './lobby.ts';
 import { parse } from './messages.ts';
+import { allowed } from './origin.ts';
 import type { Member, Peer, Room } from './room.ts';
 import type { VoiceServer } from './voice.ts';
 
@@ -15,8 +16,6 @@ export interface SocketOptions {
   voice?: VoiceServer;
 }
 
-/** Game yang sedang dikembangkan di laptop, di port mana pun. */
-const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
 /** Pesan per detik yang masih wajar, dan tabungan untuk yang datang bergerombol. */
 const RATE = 60;
 const BURST = 180;
@@ -43,7 +42,7 @@ export async function rooms(server: FastifyInstance, o: SocketOptions): Promise<
     websocket: true,
     preValidation: async (request, reply) => {
       const { origin } = request.headers;
-      if (origin && !o.origins.includes(origin) && !LOCAL.test(origin)) return reply.code(403).send();
+      if (origin && !allowed(origin, o.origins)) return reply.code(403).send();
       if ((perIp.get(request.ip) ?? 0) >= o.maxPerIp) return reply.code(429).send();
     },
   }, (socket, request) => {

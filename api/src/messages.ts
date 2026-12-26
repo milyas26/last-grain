@@ -6,7 +6,7 @@ const count = (n: unknown): n is number => Number.isSafeInteger(n) && (n as numb
 const text = (s: unknown, max: number): s is string => typeof s === 'string' && s.length <= max;
 
 /** Buang karakter kendali dan pembalik arah tulisan, supaya nama tidak bisa merusak tampilan orang lain. */
-function cleanName(raw: unknown): string {
+export function cleanName(raw: unknown): string {
   if (!text(raw, 200)) return '';
   const plain = raw.normalize('NFC').replace(/[\p{C}\p{Z}\s]+/gu, ' ').replace(/\p{M}{3,}/gu, '').trim();
   return [...plain].slice(0, NET.nameMax).join('').trim();
