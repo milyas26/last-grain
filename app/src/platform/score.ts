@@ -65,8 +65,11 @@ export class Score {
       [LOST.snap + 0.3, () => sfx.gulp()],
       [LOST.swallowed, () => { ui.caption(ui.line('full')); sfx.burp(); }],
       [LOST.dance + DANCE_BEAT, () => ui.caption('')],
+      [LOST.dance, () => sfx.pop()],
+      // Ayam lain ikut menyoraki, bersahutan dari kiri dan kanan.
+      ...[2, 5, 7, 10].map((n, i): Cue => [LOST.dance + DANCE_BEAT * n, () => sfx.say(i % 2 ? 'petok' : 'cluck', { gain: 0.7, pan: i % 2 ? 0.6 : -0.6 }, 0.95 + i * 0.05)]),
       [LOST.dance + DANCE_BEAT * 4, () => say(hen.rooster ? 'cluck' : 'petok')],
-      [LOST.dance + DANCE_BEAT * 9, () => say('croon')],
+      [LOST.dance + DANCE_BEAT * 8, () => { sfx.pop(); say('petok'); }],
     ];
   }
 

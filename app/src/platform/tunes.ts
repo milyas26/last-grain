@@ -39,12 +39,15 @@ const YARD: [string, string][] = [
   ['C', 'G5 . E5 . C5 . . .'], ['G', 'D5 . B4 . . . . .'], ['Am', 'C5 . E5 . A5 . . .'], ['Em', 'G5 . . E5 . . . .'],
   ['F', 'A5 . F5 . C5 . . .'], ['Dm', 'F5 . D5 . A4 . . .'], ['E', 'G#4 . B4 . D5 . E5 .'], ['E', '. . . . E5 . D#5 .'],
 ];
-/** Polka minor: riang, tapi akor E dan nada yang terus naik di akhir membuatnya tetap was-was. */
+/**
+ * Joget ayam: "pok pok pok petok" ditiup terompet. Empat birama satu putaran joget, dan ketukan terakhirnya selalu
+ * dihentak karena di situ ayamnya membusungkan dada.
+ */
 const DANCE: [string, string][] = [
-  ['Am', 'A4 C5 E5 C5 A5 . E5 .'], ['E', 'G#5 E5 B4 E5 G#5 . E5 .'], ['Am', 'A5 . G#5 A5 C6 . A5 .'], ['E', 'B5 A5 G#5 F5 E5 . . .'],
-  ['Am', 'A4 C5 E5 C5 A5 . E5 .'], ['Dm', 'F5 A5 D6 A5 F5 . D5 .'], ['E', 'E5 F5 G#5 B5 D6 . B5 .'], ['Am', 'A5 . E5 . A5 . . .'],
-  ['C', 'G5 . E5 G5 C6 . G5 .'], ['G', 'B5 . G5 B5 D6 . . .'], ['F', 'C6 . A5 F5 A5 . C6 .'], ['C', 'G5 . E5 . C5 . . .'],
-  ['Dm', 'D5 F5 A5 F5 D6 . A5 .'], ['Am', 'C6 B5 A5 E5 C5 . E5 .'], ['E', 'E5 . F5 . F#5 . G5 .'], ['E', 'G#5 . B5 . D6 . E6 .'],
+  ['C', 'G5 G5 G5 G5 C6 . G5 .'], ['C', 'G5 G5 G5 G5 E6 . C6 .'], ['F', 'A5 C6 F6 C6 A5 C6 F6 .'], ['G', 'D6 . B5 . D6 . G6 .'],
+  ['C', 'G5 G5 G5 G5 C6 . G5 .'], ['Am', 'A5 A5 A5 A5 E6 . C6 .'], ['Dm G', 'F6 . D6 . D6 C6 B5 .'], ['C', 'C6 . G5 . C6 . C6 .'],
+  ['Am', 'A5 C6 E6 C6 A5 C6 E6 .'], ['E', 'G#5 B5 E6 B5 G#5 B5 E6 .'], ['Am', 'A5 C6 E6 C6 A5 C6 E6 .'], ['F G', 'F6 . E6 . D6 . D6 .'],
+  ['F', 'C6 C6 C6 C6 F6 . C6 .'], ['C', 'C6 C6 C6 C6 E6 . C6 .'], ['Dm G', 'D6 F6 D6 A5 B5 D6 F6 .'], ['C G', 'E6 . C6 . G5 A5 B5 .'],
 ];
 
 /** Pesta kampung: dua birama pertama langsung sorak, karena adegannya cuma sempat memutar beberapa birama. */
@@ -141,6 +144,16 @@ export class Tape {
       // Nada tingginya menyusul sesaat, seperti tiupan.
       const bright = Math.min(1, t * 22) * (0.55 + 0.45 * Math.exp(-t * 5));
       return (ROUND[p] + bright * BRASS[p]) * 0.5 * Math.min(1, t * 70) * Math.min(1, Math.max(0, (long + 0.08 - t) * 14));
+    });
+  }
+
+  /** Trombon yang nadanya diseret dari `note` ke `to`. */
+  slide(at: number, note: number, to: number, volume: number, long: number): void {
+    const bend = ((to - note) / 12) * Math.LN2 / long;
+    const base = (hertz(note) * WAVE) / bend;
+    this.add(at, long + 0.05, volume, (_, t) => {
+      const p = Math.floor(base * (Math.exp(bend * t) - 1)) & (WAVE - 1);
+      return (ROUND[p] + BRASS[p]) * 0.5 * Math.min(1, t * 60) * Math.min(1, Math.max(0, (long + 0.05 - t) * 20));
     });
   }
 
@@ -267,57 +280,103 @@ export function tune(name: Tune, rate = TUNE_RATE): Float32Array {
 /** Satu ketukan sama dengan satu detik, supaya pas dengan babak adegannya. */
 function grip(rate: number): Float32Array {
   const tape = new Tape(rate, 1, GRIP.end);
-  // Dua nada berhimpitan yang makin rapat selama terjepit.
-  for (let at = 0.05, n = 0; at < GRIP.toss; at += 0.3 - at * 0.09, n++) {
-    tape.pluck(at, n % 2 ? 53 : 52, 0.4 + at * 0.15, 0.97);
-    tape.bass(at, n % 2 ? 41 : 40, 0.3 + at * 0.1, 9);
-    if (n % 2) tape.block(at, 0.12 + at * 0.05, 760);
+  // Dua nada berhimpitan yang makin rapat selama terjepit, dengan kendang dan sentakan terompet.
+  for (let at = 0.05, n = 0; at < GRIP.toss - 0.05; at += 0.3 - at * 0.09, n++) {
+    const up = at / GRIP.toss;
+    tape.pluck(at, n % 2 ? 53 : 52, 0.4 + up * 0.3, 0.97);
+    tape.bass(at, n % 2 ? 41 : 40, 0.35 + up * 0.2, 9);
+    tape.horn(at, n % 2 ? 53 : 52, 0.14 + up * 0.16, 0.08);
+    tape.kendang(at, 0.24 + up * 0.2, n % 2 ? 330 : 240);
+    if (n % 2) tape.clap(at, 0.3 + up * 0.4);
+    else tape.drum(at, 0.6 + up * 0.3);
   }
-  // Terlempar: tangga nada naik sampai paruhnya menutup.
+  // Terlempar: tangga nada naik diiringi gulungan drum sampai paruhnya menutup.
   const steps = 14;
+  const rise = GRIP.snap - GRIP.toss;
   for (let i = 0; i < steps; i++) {
-    const at = GRIP.toss + (i / steps) * (GRIP.snap - GRIP.toss);
+    const at = GRIP.toss + (i / steps) * rise;
     tape.bamboo(at, 64 + i, 0.3 + i * 0.025);
-    tape.shaker(at, 0.08 + i * 0.012);
-    if (i % 2 === 0) tape.drum(at, 0.3 + i * 0.03);
+    tape.horn(at, 52 + i, 0.16 + i * 0.014, 0.07);
+    tape.kendang(at, 0.2 + i * 0.022, 230 + i * 14);
+    tape.kendang(at + rise / steps / 2, 0.14 + i * 0.022, 230 + i * 14);
+    tape.shaker(at, 0.1 + i * 0.014);
+    if (i % 2 === 0) tape.drum(at, 0.4 + i * 0.035);
   }
-  tape.drum(GRIP.snap, 1);
+  tape.drum(GRIP.snap, 1.2);
   tape.bass(GRIP.snap, 33, 0.7, 5);
-  // Hening selama menelan, lalu tiga ketukan aba-aba.
-  for (let i = 3; i > 0; i--) tape.block(GRIP.end - i * (DANCE_BEAT / 2), 0.4, i === 1 ? 1180 : 880);
-  return tape.level(0.13);
+  tape.cymbal(GRIP.snap, 0.55, 0.9);
+  for (const n of [45, 52, 57]) tape.horn(GRIP.snap, n, 0.2, 0.12);
+  // Menelan: dua seretan trombon mengejek, lalu aba-aba naik ke lagu joget.
+  tape.slide(GRIP.snap + 0.24, 58, 55, 0.36, 0.16);
+  tape.slide(GRIP.snap + 0.47, 56, 50, 0.4, 0.2);
+  [55, 57, 59].forEach((n, i) => {
+    const at = GRIP.end - (3 - i) * (DANCE_BEAT / 2);
+    tape.horn(at, n, 0.3 + i * 0.05, 0.11);
+    tape.bamboo(at, n + 12, 0.2);
+    tape.clap(at, 0.55 + i * 0.12);
+    tape.kendang(at, 0.35, 240 + i * 50);
+  });
+  tape.squash(0.26);
+  return tape.level(0.16);
 }
 
-function polka(rate: number): Float32Array {
-  const tape = new Tape(rate, DANCE_BEAT, DANCE.length * 4);
-  melody(tape, DANCE, 0, 0.42);
-  for (let bar = 0; bar < DANCE.length; bar++) {
-    const [low, fifth, ...notes] = chordAt(DANCE, bar, false);
-    const last = bar >= DANCE.length - 2;
-    for (let i = 0; i < 4; i++) {
-      const at = bar * 4 + i;
-      tape.drum(at, i % 2 ? 0.4 : 0.65);
-      if (i % 2) notes.forEach((n, j) => tape.pluck(at + j * 0.02, n, 0.3, 0.975));
-      else tape.bass(at, i ? fifth : low, 0.42, 7);
-      tape.pluck(at + 0.5, low + 12, 0.22, 0.96);
-      tape.block(at + 0.5, 0.13, i === 3 ? 1180 : 880);
-      for (let j = 0; j < 4; j++) tape.shaker(at + j / 4, (j % 2 ? 0.05 : 0.09) + (last ? (at % 8) * 0.014 : 0));
-    }
-  }
-  return tape.level(0.12);
-}
-
-function feast(rate: number): Float32Array {
-  const tape = new Tape(rate, FEAST_BEAT, FEAST.length * 4);
-  melody(tape, FEAST, 0, 0.4);
-  FEAST.forEach(([, line], bar) => {
+/** Terompet yang meniup lagunya satu oktaf di bawah bambu. */
+function brass(tape: Tape, song: [string, string][], beat: number, volume: number): void {
+  song.forEach(([, line], bar) => {
     const notes = line.split(' ');
     notes.forEach((n, i) => {
       if (n === '.') return;
       let rest = 1;
       while (i + rest < 8 && notes[i + rest] === '.') rest++;
-      tape.horn(bar * 4 + i / 2, midi(n) - 12, 0.3, Math.min(rest, 3) * FEAST_BEAT * 0.5 * 0.85);
+      tape.horn(bar * 4 + i / 2, midi(n) - 12, volume, Math.min(rest, 3) * beat * 0.5 * 0.85);
     });
+  });
+}
+
+function polka(rate: number): Float32Array {
+  const tape = new Tape(rate, DANCE_BEAT, DANCE.length * 4);
+  melody(tape, DANCE, 0, 0.42);
+  brass(tape, DANCE, DANCE_BEAT, 0.3);
+  for (let bar = 0; bar < DANCE.length; bar++) {
+    // Sama dengan babak di dance.ts: maju mundur, goyang pantat, putar, tendang.
+    const part = bar % 4;
+    for (let i = 0; i < 4; i++) {
+      const at = bar * 4 + i;
+      const [low, fifth, ...notes] = chordAt(DANCE, bar, i > 1);
+      const split = DANCE[bar][0].includes(' ');
+      // Um-pah: tuba di ketukan, akor terompet di sela.
+      tape.drum(at, i % 2 ? 0.6 : 1);
+      tape.bass(at, i % 2 && !split ? fifth : low, 0.46, 7);
+      tape.horn(at, (i % 2 && !split ? fifth : low) - (low > 47 ? 12 : 0), 0.2, 0.15);
+      notes.forEach((n, j) => {
+        tape.horn(at + 0.5, n, 0.09, 0.1);
+        tape.pluck(at + 0.5 + j * 0.02, n + 12, 0.22, 0.975);
+      });
+      if (i % 2) tape.clap(at, 1);
+      if (part === 1) tape.clap(at + 0.5, 0.45);
+      for (let j = 0; j < 4; j++) tape.shaker(at + j / 4, (j === 2 ? 0.17 : 0.08) + (part === 2 ? (i * 4 + j) * 0.006 : 0));
+      if (part === 3 && i > 1) for (let j = 0; j < 4; j++) tape.kendang(at + j / 4, 0.34 + ((i - 2) * 4 + j) * 0.03, 400 - ((i - 2) * 4 + j) * 24);
+      else {
+        tape.kendang(at + 0.5, 0.28, i % 2 ? 330 : 240);
+        tape.kendang(at + 0.75, 0.34, i % 2 ? 230 : 320);
+        tape.block(at + 0.25, 0.1, i % 2 ? 1180 : 880);
+      }
+    }
+    if (part === 0 || part === 2) tape.cymbal(bar * 4, part ? 0.32 : 0.46);
+    if (part === 3) {
+      tape.cymbal(bar * 4 + 3, 0.4, 0.8);
+      tape.clap(bar * 4 + 3.5, 0.8);
+    }
+  }
+  tape.squash(0.3);
+  return tape.level(0.17);
+}
+
+function feast(rate: number): Float32Array {
+  const tape = new Tape(rate, FEAST_BEAT, FEAST.length * 4);
+  melody(tape, FEAST, 0, 0.4);
+  brass(tape, FEAST, FEAST_BEAT, 0.3);
+  for (let bar = 0; bar < FEAST.length; bar++) {
     const fill = bar % 4 === 3;
     for (let i = 0; i < 4; i++) {
       const at = bar * 4 + i;
@@ -339,7 +398,7 @@ function feast(rate: number): Float32Array {
     }
     if (fill) for (const k of [3, 3.5]) tape.clap(bar * 4 + k, 0.8);
     if (bar % 4 === 0) tape.cymbal(bar * 4, 0.42);
-  });
+  }
   tape.squash(0.3);
   return tape.level(0.17);
 }

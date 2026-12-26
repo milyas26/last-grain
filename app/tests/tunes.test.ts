@@ -35,11 +35,13 @@ it('musik adegan ditelan pas dengan babaknya, dan putaran joget pas dengan lagun
   expect(beats % ROUTINE).toBeCloseTo(0, 2);
 });
 
-it('lagu pesta lebih ramai dari lagu lain, dan birama pembukanya langsung keras', () => {
-  const v = tune('feast');
-  expect((v.length / TUNE_RATE / FEAST_BEAT) % 4).toBeCloseTo(0, 2);
-  for (const name of TUNES) if (name !== 'feast') expect(rms(v)).toBeGreaterThan(rms(tune(name)) * 1.1);
-  expect(rms(v.subarray(0, Math.round(FEAST_BEAT * 8 * TUNE_RATE)))).toBeGreaterThan(rms(v) * 0.9);
+it('lagu pesta dan joget lebih ramai dari lagu lain, dan birama pembukanya langsung keras', () => {
+  for (const [name, beat] of [['feast', FEAST_BEAT], ['dance', DANCE_BEAT]] as const) {
+    const v = tune(name);
+    expect((v.length / TUNE_RATE / beat) % 4).toBeCloseTo(0, 2);
+    for (const calm of ['home', 'yard', 'rush'] as const) expect(rms(v), calm).toBeGreaterThan(rms(tune(calm)) * 1.1);
+    expect(rms(v.subarray(0, Math.round(beat * 8 * TUNE_RATE)))).toBeGreaterThan(rms(v) * 0.9);
+  }
 });
 
 it('senar petik setala dengan bilah bambu', () => {

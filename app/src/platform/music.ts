@@ -9,7 +9,7 @@ import { DANCE_BEAT, tune, TUNE_RATE, TUNES, type Tune } from './tunes';
 export type Mood = 'home' | 'rest' | 'yard' | 'grip' | 'dance' | 'encore' | 'feast' | 'merry' | 'off';
 
 /** Keras tiap lagu. Saat main sengaja pelan supaya langkah ayam tetap terdengar. */
-const LEVEL = { home: 0.42, rest: 0.26, yard: 0.3, rush: 0.34, grip: 0.5, dance: 0.5, encore: 0.26, feast: 0.62, merry: 0.34 };
+const LEVEL = { home: 0.42, rest: 0.26, yard: 0.3, rush: 0.34, grip: 0.56, dance: 0.62, encore: 0.34, feast: 0.62, merry: 0.34 };
 const HEAT: Partial<Record<Danger, number>> = { chase: 1, suspect: 0.4 };
 
 interface Voice {
