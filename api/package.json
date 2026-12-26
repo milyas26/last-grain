@@ -1,0 +1,21 @@
+{
+  "name": "@ayam/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ayam/game": "*",
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}

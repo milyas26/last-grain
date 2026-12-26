@@ -3,7 +3,7 @@
 Game sudah siap mengirim hitungan, tapi **mati** sampai alamat servernya diisi saat build:
 
 ```bash
-VITE_HITUNG_URL=https://contoh.com/hitung npm run deploy
+VITE_HITUNG_URL=https://contoh.com/hitung npm run deploy:app
 ```
 
 Tidak ada ID atau cookie yang dikirim, jadi satu orang dengan dua perangkat terhitung dua. Server tetap bisa melihat alamat IP pengirim. Jangan disimpan, karena Pengaturan game berjanji tidak mencatat siapa pemainnya.

@@ -2,13 +2,24 @@
 
 Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, remah roti, atau jagung. Bertahan 75 detik sampai magrib, saat ayam masuk kandang.
 
+| Folder | Isi |
+|---|---|
+| `app/` | Game di browser. Berkas statis di Cloudflare |
+| `api/` | Server Fastify, untuk multiplayer nanti. Baru punya `/sehat` |
+| `game/` | Aturan game yang dipakai `app` dan `api`, tanpa DOM atau Three.js |
+
+Perlu Node 24. Semua perintah dijalankan dari folder ini.
+
 ```bash
 npm install
-npm run dev      # server pengembangan
-npm test         # tes simulasi
-npm run build    # hasil statis di dist/
-npm run deploy   # tes, build, lalu tayang di https://ayam.hubbit.city
+npm run dev         # game
+npm run dev:api     # server di http://127.0.0.1:3000
+npm test            # periksa tipe dan semua tes
+npm run build       # hasil statis di app/dist/
+npm run deploy:app  # tes, build, lalu tayang di https://ayam.hubbit.city
 ```
+
+Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya memakai akhiran `.ts` dan tidak boleh memakai enum atau parameter properties.
 
 | Aksi | Laptop | HP |
 |---|---|---|
@@ -34,9 +45,9 @@ npm run deploy   # tes, build, lalu tayang di https://ayam.hubbit.city
 - **Tautan teman:** `?lawan=h12-523-2` berarti tantangan nomor 12, bertahan 52,3 detik, 2 teman selamat. Ronde biasa memakai bentuk `s<seed>.<hari>-…`. Skor di tautan bisa dikarang, jadi jangan dipakai untuk papan peringkat.
 - **Penghitung anonim:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
 
-Aturan ronde dan tautan ada di `src/game/challenge.ts`, jejak kotak di `src/game/trail.ts`, teks bagikan di `src/platform/share.ts`. Gambar pratinjau tautan ada di `public/pratinjau.jpg`.
+Aturan ronde dan tautan ada di `game/src/challenge.ts`, jejak kotak di `game/src/trail.ts`, teks bagikan di `app/src/platform/share.ts`. Gambar pratinjau tautan ada di `app/public/pratinjau.jpg`.
 
-Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `src/game/config.ts`, perilaku ayam di `src/game/hens.ts`, model ayam di `src/view/chicken.ts`, model lainnya di `src/view/models.ts`. Adegan akhir ronde: kamera dan waktunya di `src/view/cinema.ts`, suara dan teksnya di `src/platform/score.ts`.
+Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/config.ts`, perilaku ayam di `game/src/hens.ts`, model ayam di `app/src/view/chicken.ts`, model lainnya di `app/src/view/models.ts`. Adegan akhir ronde: kamera dan waktunya di `app/src/view/cinema.ts`, suara dan teksnya di `app/src/platform/score.ts`.
 
 [Rice-Simulator.md](Rice-Simulator.md) adalah rancangan awal dan tidak lagi menggambarkan game ini. Versi piring nasi sebelumnya disimpan di `arsip/pura-pura-nasi.tar.gz`.
 
@@ -51,7 +62,7 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `src/game/confi
 
 ## Rekaman suara ayam
 
-`src/assets/ayam.mp3` berisi potongan dari rekaman ini. Letak potongannya ada di `src/platform/recordings.ts`. Kalau berkasnya gagal dimuat, game memakai suara sintetis dari `src/platform/voice.ts`.
+`app/src/assets/ayam.mp3` berisi potongan dari rekaman ini. Letak potongannya ada di `app/src/platform/recordings.ts`. Kalau berkasnya gagal dimuat, game memakai suara sintetis dari `app/src/platform/voice.ts`.
 
 | Rekaman | Perekam | Lisensi |
 |---|---|---|

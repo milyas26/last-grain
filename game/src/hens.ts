@@ -1,0 +1,360 @@
+import { COOP, COVER, DT, HEN, RELAXED, SOLIDS, ticks, YARD } from './config.ts';
+import { confine } from './player.ts';
+import type { Simulation } from './simulation.ts';
+import type { Rng } from './rng.ts';
+import type { Cover } from './yard.ts';
+
+/**
+ * walk: jalan ke suatu tempat. graze: mematuk remah, kepala di bawah. look: kepala tegak, mengamati.
+ * scratch: mengais tempat ngumpet, tidak melihat apa-apa. chase: mengejar. seek: ke tempat terakhir terlihat.
+ * aim: ancang-ancang. strike: mematuk. recover: paruh tertancap atau mengunyah.
+ */
+export type HenState = 'walk' | 'graze' | 'look' | 'scratch' | 'chase' | 'seek' | 'aim' | 'strike' | 'recover';
+
+export interface Hen {
+  id: number;
+  rooster: boolean;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  dir: number;
+  prevDir: number;
+  /** Arah kepala relatif ke badan. */
+  look: number;
+  state: HenState;
+  since: number;
+  until: number;
+  /** Tujuan jalan, tempat curiga, atau titik patukan. */
+  tx: number;
+  ty: number;
+  alert: number;
+  cover: Cover | null;
+  curious: boolean;
+  lost: number;
+  speed: number;
+}
+
+export type HenEvent =
+  | { type: 'enter'; hen: Hen }
+  | { type: 'suspect'; hen: Hen }
+  | { type: 'spot'; hen: Hen }
+  | { type: 'lose'; hen: Hen }
+  | { type: 'rustle'; hen: Hen; cover: Cover }
+  | { type: 'toss'; hen: Hen; cover: Cover }
+  | { type: 'nibble'; hen: Hen }
+  | { type: 'aim'; hen: Hen }
+  | { type: 'peck'; hen: Hen };
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Jarak titik ke ruas garis, untuk memeriksa pandangan yang terhalang. */
+function clear(ax: number, ay: number, bx: number, by: number): boolean {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  return SOLIDS.every((s) => {
+    const t = Math.min(1, Math.max(0, ((s.x - ax) * dx + (s.y - ay) * dy) / len2));
+    return Math.hypot(ax + dx * t - s.x, ay + dy * t - s.y) > s.r * 0.9;
+  });
+}
+
+export class Hens {
+  readonly list: Hen[] = [];
+
+  private readonly rng: Rng;
+  private readonly emit: (e: HenEvent) => void;
+
+  constructor(rng: Rng, emit: (e: HenEvent) => void) {
+    this.rng = rng;
+    this.emit = emit;
+  }
+
+  spawn(rooster: boolean, tick: number): void {
+    const { x, y } = COOP;
+    const h: Hen = {
+      id: this.list.length, rooster, x, y, prevX: x, prevY: y, dir: Math.PI / 2, prevDir: Math.PI / 2, look: 0,
+      state: 'walk', since: tick, until: tick + ticks(9), tx: x - 2 - this.rng() * 5, ty: y + 3.5 + this.rng() * 2.5, alert: 0, cover: null, curious: false, lost: 0, speed: 0,
+    };
+    this.list.push(h);
+    this.emit({ type: 'enter', hen: h });
+  }
+
+  /** Pandangan sekarang: jangkauan 0 berarti kepala sedang di bawah. */
+  view(h: Hen): { range: number; half: number } {
+    if (h.state === 'chase' || h.state === 'aim') return { range: HEN.chaseView, half: HEN.chaseAngle };
+    if (h.state === 'walk' || h.state === 'look' || h.state === 'seek') return { range: HEN.view, half: HEN.viewAngle };
+    return { range: 0, half: 0 };
+  }
+
+  sees(h: Hen, sim: Simulation): boolean {
+    const p = sim.player;
+    if (sim.cover || sim.mercy) return false;
+    const { range, half } = this.view(h);
+    const d = Math.hypot(p.x - h.x, p.y - h.y);
+    if (d > range) return false;
+    if (Math.abs(wrap(Math.atan2(p.y - h.y, p.x - h.x) - h.dir - h.look)) > half) return false;
+    return clear(h.x, h.y, p.x, p.y);
+  }
+
+  /** Suara menarik ayam yang belum mengejar. */
+  hear(x: number, y: number, tick: number): number {
+    let n = 0;
+    for (const h of this.list) {
+      if (h.state !== 'walk' && h.state !== 'graze' && h.state !== 'look') continue;
+      if (Math.hypot(h.x - x, h.y - y) > HEN.hear) continue;
+      this.goSee(h, x, y, tick);
+      n++;
+    }
+    return n;
+  }
+
+  /** Kelamaan di satu tempat: ayam terdekat yang santai datang memeriksa. */
+  smell(at: { x: number; y: number }, c: Cover | null, tick: number): void {
+    const free = this.list.filter((h) => h.state === 'walk' || h.state === 'graze' || h.state === 'look');
+    free.sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y));
+    if (!free[0]) return;
+    if (c) this.goScratch(free[0], c, tick);
+    else this.goSee(free[0], at.x, at.y, tick);
+  }
+
+  step(sim: Simulation): void {
+    const t = sim.tick;
+    for (const h of this.list) {
+      h.prevX = h.x;
+      h.prevY = h.y;
+      h.prevDir = h.dir;
+      h.speed = 0;
+      this.notice(h, sim);
+      this.act(h, sim, t);
+      confine(h, HEN.body);
+    }
+    for (const a of this.list) {
+      for (const b of this.list) {
+        if (a.id >= b.id) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 1e-3;
+        const push = (2.1 - d) * 0.1;
+        if (push <= 0) continue;
+        a.x -= (dx / d) * push;
+        a.y -= (dy / d) * push;
+        b.x += (dx / d) * push;
+        b.y += (dy / d) * push;
+      }
+    }
+  }
+
+  private notice(h: Hen, sim: Simulation): void {
+    if (h.state === 'chase' || h.state === 'aim' || h.state === 'strike' || h.state === 'recover') return;
+    const p = sim.player;
+    const before = h.alert;
+    if (this.sees(h, sim) && !(sim.disguised && !sim.moving && Math.hypot(p.x - h.x, p.y - h.y) > HEN.sniff)) {
+      const near = 1.5 - (0.9 * Math.hypot(p.x - h.x, p.y - h.y)) / HEN.view;
+      h.alert += (DT / (sim.moving ? HEN.noticeMoving : HEN.noticeStill)) * near * (sim.relaxed ? RELAXED.notice : 1);
+      if (h.alert > 0.3 && h.state !== 'seek') {
+        h.tx = p.x;
+        h.ty = p.y;
+      }
+    } else h.alert = Math.max(0, h.alert - HEN.calm * DT);
+    if (h.alert >= 1) {
+      h.alert = 1;
+      h.cover = null;
+      this.enter(h, 'chase', sim.tick, 30);
+      this.emit({ type: 'spot', hen: h });
+    } else if (before <= 0.3 && h.alert > 0.3 && h.state === 'walk') {
+      h.cover = null;
+      h.curious = true;
+      this.enter(h, 'look', sim.tick, 1.5);
+      this.emit({ type: 'suspect', hen: h });
+    }
+  }
+
+  private act(h: Hen, sim: Simulation, t: number): void {
+    const p = sim.player;
+    const done = t >= h.until;
+    if (h.state === 'walk') {
+      h.look = Math.sin((t - h.since) * 0.035) * 0.45;
+      const stop = h.cover ? 1.75 : h.curious ? 2 : 0.5;
+      if (this.go(h, h.tx, h.ty, h.curious ? HEN.curious : HEN.walk, HEN.turn) < stop) this.arrive(h, sim);
+      else if (done) this.wander(h, sim);
+    } else if (h.state === 'graze') {
+      h.look = 0;
+      if ((t - h.since) % 34 === 17) {
+        const x = h.x + Math.cos(h.dir) * 1.9;
+        const y = h.y + Math.sin(h.dir) * 1.9;
+        sim.crumbs.bite(x, y);
+        this.emit({ type: 'nibble', hen: h });
+      }
+      if (done) this.enter(h, 'look', t, 1.1 + this.rng() * 1.2);
+    } else if (h.state === 'look') {
+      const e = t - h.since;
+      if (h.curious) {
+        const to = wrap(Math.atan2(h.ty - h.y, h.tx - h.x) - h.dir);
+        this.turn(h, h.dir + to, HEN.turn);
+        h.look = Math.sin(e * 0.05) * 0.25;
+      } else h.look = Math.sin(e * 0.045) * 1.1;
+      if (!done) return;
+      const c = h.curious ? sim.covers.near(h.tx, h.ty, 1.6, t) : null;
+      if (h.curious && Math.hypot(h.tx - h.x, h.ty - h.y) > 2.6 && h.alert > 0.15) this.goSee(h, h.tx, h.ty, t);
+      else if (c && this.rng() < 0.65) this.goScratch(h, c, t);
+      else this.wander(h, sim);
+    } else if (h.state === 'scratch') {
+      h.look = 0;
+      const c = h.cover!;
+      this.turn(h, Math.atan2(c.y - h.y, c.x - h.x), HEN.turn);
+      if (t < c.landAt) this.enter(h, 'look', t, 1);
+      else if (done) {
+        sim.covers.toss(c, t);
+        this.emit({ type: 'toss', hen: h, cover: c });
+        h.cover = null;
+        h.curious = false;
+        this.enter(h, 'look', t, 1.3);
+      }
+    } else if (h.state === 'chase') {
+      h.look = 0;
+      if (this.sees(h, sim)) {
+        h.lost = 0;
+        h.tx = p.x;
+        h.ty = p.y;
+        this.hunt(h, sim);
+      } else if (++h.lost > 14) {
+        this.enter(h, 'seek', t, 4);
+        this.emit({ type: 'lose', hen: h });
+      } else this.go(h, h.tx, h.ty, HEN.chase, HEN.turnChase);
+    } else if (h.state === 'seek') {
+      h.look = 0;
+      h.alert = Math.max(h.alert, 0.35);
+      if (this.go(h, h.tx, h.ty, HEN.curious * 1.2, HEN.turnChase) < 1.8 || done) {
+        const c = sim.covers.near(h.tx, h.ty, 1.5, t);
+        if (c) this.goScratch(h, c, t);
+        else {
+          h.curious = false;
+          this.enter(h, 'look', t, 1.8);
+        }
+      }
+    } else if (h.state === 'aim') {
+      this.turn(h, Math.atan2(h.ty - h.y, h.tx - h.x), HEN.turnChase);
+      if (done) this.enter(h, 'strike', t, 0);
+    } else if (h.state === 'strike') {
+      if (t - h.since < HEN.strike) return;
+      this.emit({ type: 'peck', hen: h });
+      const hit = sim.peck(h);
+      this.enter(h, 'recover', t, hit ? HEN.full : HEN.recover);
+      if (hit) h.alert = 0;
+    } else if (done) {
+      if (h.alert >= 1) {
+        h.lost = 0;
+        this.enter(h, 'chase', t, 30);
+      } else this.wander(h, sim);
+    }
+  }
+
+  private hunt(h: Hen, sim: Simulation): void {
+    const p = sim.player;
+    const d = Math.hypot(p.x - h.x, p.y - h.y);
+    const off = Math.abs(wrap(Math.atan2(p.y - h.y, p.x - h.x) - h.dir));
+    if (d < HEN.reachMin) {
+      // Kamu di kolongnya: dia mundur dulu.
+      h.x -= Math.cos(h.dir) * 1.3 * DT;
+      h.y -= Math.sin(h.dir) * 1.3 * DT;
+      h.speed = 1.3;
+      return;
+    }
+    if (d < HEN.reachMax && off < 0.6) {
+      const tell = HEN.tell * (sim.relaxed ? RELAXED.tell : 1);
+      // Membidik ke depan arah lari, jadi lari lurus terus pasti kena.
+      let x = p.x + p.vx * (tell + 0.12) * HEN.lead;
+      let y = p.y + p.vy * (tell + 0.12) * HEN.lead;
+      const k = Math.min(1, (HEN.reachMax + 0.9) / (Math.hypot(x - h.x, y - h.y) || 1));
+      x = h.x + (x - h.x) * k;
+      y = h.y + (y - h.y) * k;
+      h.tx = x;
+      h.ty = y;
+      this.enter(h, 'aim', sim.tick, tell);
+      this.emit({ type: 'aim', hen: h });
+      return;
+    }
+    this.go(h, p.x, p.y, h.rooster ? HEN.rooster : HEN.chase, HEN.turnChase);
+  }
+
+  private arrive(h: Hen, sim: Simulation): void {
+    const t = sim.tick;
+    if (h.cover) {
+      const c = h.cover;
+      if (this.list.some((o) => o !== h && o.state === 'scratch' && o.cover === c) || t < c.landAt) {
+        h.cover = null;
+        this.enter(h, 'look', t, 1.2);
+        return;
+      }
+      this.enter(h, 'scratch', t, COVER[c.kind].windup * (sim.relaxed ? RELAXED.tell : 1));
+      this.emit({ type: 'rustle', hen: h, cover: c });
+    } else if (h.curious) this.enter(h, 'look', t, 1.4);
+    else this.enter(h, 'graze', t, 1.7 + this.rng() * 1.8);
+  }
+
+  private wander(h: Hen, sim: Simulation): void {
+    h.curious = false;
+    const near = sim.covers.list.filter((c) => sim.tick >= c.landAt && Math.hypot(c.x - h.x, c.y - h.y) < 7);
+    if (near.length && this.rng() < 0.38) {
+      this.goScratch(h, near[Math.floor(this.rng() * near.length)], sim.tick);
+      return;
+    }
+    h.cover = null;
+    const spots = sim.crumbs.clusters;
+    const s = spots[Math.floor(this.rng() * spots.length)];
+    const by = this.rng() < HEN.drift ? sim.player : s;
+    const wide = by === s ? 2 : 6;
+    h.tx = Math.min(YARD.w - 1, Math.max(1 - YARD.w, by.x + (this.rng() - 0.5) * wide));
+    h.ty = Math.min(YARD.h - 1, Math.max(1 - YARD.h, by.y + (this.rng() - 0.5) * wide));
+    this.enter(h, 'walk', sim.tick, 9);
+  }
+
+  private goSee(h: Hen, x: number, y: number, tick: number): void {
+    h.cover = null;
+    h.curious = true;
+    h.tx = x;
+    h.ty = y;
+    this.enter(h, 'walk', tick, 7);
+  }
+
+  private goScratch(h: Hen, c: Cover, tick: number): void {
+    h.cover = c;
+    h.tx = c.x;
+    h.ty = c.y;
+    this.enter(h, 'walk', tick, 9);
+  }
+
+  private enter(h: Hen, state: HenState, tick: number, seconds: number): void {
+    h.state = state;
+    h.since = tick;
+    h.until = tick + ticks(seconds);
+  }
+
+  private turn(h: Hen, to: number, rate: number): number {
+    const off = wrap(to - h.dir);
+    h.dir = wrap(h.dir + Math.sign(off) * Math.min(Math.abs(off), rate * DT));
+    return off;
+  }
+
+  /** Jalan ke tujuan sambil memutari benda keras. Mengembalikan sisa jarak. */
+  private go(h: Hen, x: number, y: number, speed: number, rate: number): number {
+    const d = Math.hypot(x - h.x, y - h.y);
+    let to = Math.atan2(y - h.y, x - h.x);
+    for (const s of SOLIDS) {
+      const sx = s.x - h.x;
+      const sy = s.y - h.y;
+      const sd = Math.hypot(sx, sy);
+      if (sd > s.r + 2 || sd > d + s.r) continue;
+      const off = wrap(Math.atan2(sy, sx) - to);
+      const block = Math.asin(Math.min(1, (s.r + HEN.body + 0.1) / Math.max(sd, s.r + HEN.body + 0.1)));
+      if (Math.abs(off) < block) to += off > 0 ? off - block : off + block;
+    }
+    const off = this.turn(h, to, rate);
+    h.speed = speed * Math.max(0.1, Math.cos(off));
+    h.x += Math.cos(h.dir) * h.speed * DT;
+    h.y += Math.sin(h.dir) * h.speed * DT;
+    h.x = Math.min(YARD.w, Math.max(-YARD.w, h.x));
+    return d;
+  }
+}
