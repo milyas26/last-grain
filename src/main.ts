@@ -22,7 +22,10 @@ const fixedSeed = params.get('seed');
 
 const stage = document.getElementById('stage')!;
 const store = new Store();
-const tally = new Tally(import.meta.env.PROD && !debug);
+/** Alamat server penghitung, diisi saat build. Kosong berarti penghitung mati. */
+const tallyUrl: string | undefined = import.meta.env.VITE_HITUNG_URL || undefined;
+const tally = new Tally(debug ? undefined : tallyUrl);
+document.getElementById('tally-note')!.hidden = !tallyUrl;
 const today = () => dailyNumber(Date.now());
 /** Tantangan dari tautan teman. Kosong lagi setelah pemain kembali ke menu. */
 let challenge = decode(params.get('lawan'), today());

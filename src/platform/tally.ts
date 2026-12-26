@@ -1,4 +1,4 @@
-/** Penghitung anonim: jumlah kunjungan dan ronde, tanpa ID, tanpa cookie. Artinya dijelaskan di docs/ANGKA.md. */
+/** Penghitung anonim: jumlah kunjungan dan ronde, tanpa ID, tanpa cookie. Isinya dijelaskan di docs/ANGKA.md. */
 const KEY = 'last-grain-kunjungan';
 const day = () => Math.floor((Date.now() + 7 * 3_600_000) / 86_400_000);
 
@@ -11,8 +11,9 @@ export class Tally {
   private sent = 0;
   private minute = false;
 
-  constructor(private readonly on: boolean) {
-    if (!on) return;
+  /** Tanpa alamat server, tidak ada yang dihitung atau dikirim. */
+  constructor(private readonly url: string | undefined) {
+    if (!url) return;
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.flush();
     });
@@ -21,7 +22,7 @@ export class Tally {
 
   /** Umur kunjungan dihitung di perangkat ini, jadi server cukup menerima "hari ke-1", bukan siapa orangnya. */
   visit(viaLink: boolean): void {
-    if (!this.on) return;
+    if (!this.url) return;
     const today = day();
     let first = today;
     try {
@@ -40,7 +41,7 @@ export class Tally {
   }
 
   add(name: string, label: string, value = 0): void {
-    if (this.on && this.queue.length < 40) this.queue.push([name, label, value]);
+    if (this.url && this.queue.length < 40) this.queue.push([name, label, value]);
   }
 
   /** Dipanggil selama ronde berjalan. */
@@ -58,8 +59,8 @@ export class Tally {
       this.add('lama', '', fresh);
       this.sent += fresh;
     }
-    if (!this.queue.length) return;
-    navigator.sendBeacon('./api/hitung', JSON.stringify(this.queue));
+    if (!this.url || !this.queue.length) return;
+    navigator.sendBeacon(this.url, JSON.stringify(this.queue));
     this.queue = [];
   }
 }

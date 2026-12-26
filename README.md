@@ -32,7 +32,7 @@ npm run deploy   # tes, build, lalu tayang di https://ayam.hubbit.city
 
 - **Harian:** semua orang dapat halaman dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.
 - **Tautan teman:** `?lawan=h12-523-2` berarti tantangan nomor 12, bertahan 52,3 detik, 2 teman selamat. Ronde biasa memakai bentuk `s<seed>.<hari>-…`. Skor di tautan bisa dikarang, jadi jangan dipakai untuk papan peringkat.
-- **Penghitung anonim:** lihat [docs/ANGKA.md](docs/ANGKA.md).
+- **Penghitung anonim:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
 
 Aturan ronde dan tautan ada di `src/game/challenge.ts`, jejak kotak di `src/game/trail.ts`, teks bagikan di `src/platform/share.ts`. Gambar pratinjau tautan ada di `public/pratinjau.jpg`.
 

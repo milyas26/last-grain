@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from '../server/tally';
 import { compare, dailyNumber, dailyRound, decode, encode, FULL, toScore } from '../src/game/challenge';
 import { Simulation } from '../src/game/simulation';
 import { MARKS } from '../src/game/trail';
@@ -72,12 +71,5 @@ describe('jejak ronde', () => {
     expect([...lines[2]]).toHaveLength(MARKS);
     const code = new URL(lines[3].slice(lines[3].indexOf('https'))).searchParams.get('lawan');
     expect(decode(code, 1)!.score).toEqual(toScore(s.result!));
-  });
-});
-
-describe('penghitung', () => {
-  it('hanya menerima nama, label, dan angka yang dikenal', () => {
-    expect(parse('[["kunjungan","tautan",1],["lama","",42]]')).toHaveLength(2);
-    for (const bad of ['', '{}', '[["x","",1]]', '[["toString","",1]]', '[["mulai","email",1]]', '[["lama","","1"]]', '[["lama","",-1]]', '[null]']) expect(parse(bad), bad).toHaveLength(0);
   });
 });
