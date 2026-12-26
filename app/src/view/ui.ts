@@ -15,7 +15,7 @@ import type { Way } from '../platform/install';
 import type { ScreenPoint } from './view';
 import type { Best, Levels, Store, Toggle } from '../platform/storage';
 
-export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'result' | 'form' | 'lobby' | 'board';
+export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'passed' | 'result' | 'form' | 'lobby' | 'board';
 
 export interface UiActions {
   start(): void;
@@ -112,6 +112,7 @@ export class Ui {
     hud: this.el('hud'),
     paused: this.el('paused'),
     ending: this.el('ending'),
+    passed: this.el('passed'),
     result: this.el('result'),
     form: this.el('form'),
     lobby: this.el('lobby'),
@@ -176,7 +177,7 @@ export class Ui {
     for (const [key, el] of Object.entries(this.screens)) el.hidden = key !== name;
     if (name !== 'hud') delete this.stage.dataset.gaze;
     this.shown.gaze = '';
-    const focus = { menu: 'play', hud: null, paused: 'resume', ending: null, result: 'again', form: 'nick', lobby: 'invite', board: 'rematch' }[name];
+    const focus = { menu: 'play', hud: null, paused: 'resume', ending: null, passed: 'passed-title', result: 'again', form: 'nick', lobby: 'invite', board: 'rematch' }[name];
     if (name !== 'hud') {
       this.caption('');
       this.bubbleLeft = 0;
@@ -238,12 +239,17 @@ export class Ui {
   }
 
   /** Sisa detik sebelum hari berikutnya dimulai sendiri. `null` kalau tidak ada. */
-  countdown(left: number | null): void {
-    const text = left === null ? '' : seconds(Math.max(1, Math.ceil(left)));
-    const el = this.el('again-left');
-    if (el.textContent === text) return;
-    el.hidden = !text;
-    el.textContent = text;
+  countdown(left: number): void {
+    const text = String(Math.max(1, Math.ceil(left)));
+    const el = this.el('passed-left');
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  /** Lolos sehari dan masih ada hari berikutnya. Kartunya baru muncul di akhir, setelah dimakan. */
+  passed(r: Result): void {
+    this.el('passed-title').textContent = `Hari ${r.day} lolos!`;
+    this.el('passed-line').textContent = this.line(causeOf(r), { n: r.friends });
+    this.el('passed-day').textContent = `Hari ${r.day + 1} mulai dalam`;
   }
 
   startRound(): void {
@@ -345,7 +351,6 @@ export class Ui {
     const versus = this.el('versus');
     versus.hidden = !challenge;
     if (challenge) versus.textContent = versusText(r, challenge.score);
-    this.el('again-label').textContent = challenge || daily ? 'Coba lagi' : r.won ? `Lanjut hari ${r.day + 1}` : 'Coba lagi';
     const best = this.store.best(relaxed ? 'relaxed' : 'normal');
     const tried = daily ? this.store.daily(daily) : null;
     const record = fresh ? 'Rekor baru!' : `Rekor ${best.wins ? `lolos hari ${best.day}` : seconds(best.time)}`;

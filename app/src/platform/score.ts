@@ -46,6 +46,11 @@ export class Score {
     this.cues.length = 0;
   }
 
+  /** Lompat ke detik tertentu tanpa membunyikan yang terlewat. */
+  skip(to: number): void {
+    this.cues = this.cues.filter(([at]) => at >= to);
+  }
+
   update(since: number): void {
     while (this.cues.length && this.cues[0][0] <= since) this.cues.shift()![1]();
   }

@@ -22,7 +22,7 @@ import { LOWEST, Quality } from './view/quality';
 import { Ui } from './view/ui';
 import { View } from './view/view';
 
-type State = 'menu' | 'playing' | 'paused' | 'ending' | 'result' | 'party';
+type State = 'menu' | 'playing' | 'paused' | 'ending' | 'passed' | 'result' | 'party';
 
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
@@ -70,7 +70,7 @@ let skipped = 0;
 let frozen = false;
 /** Kartu hasil ronde ini sudah difoto. */
 let pictured = false;
-/** Hitung mundur di layar hasil sebelum hari berikutnya dimulai sendiri. */
+/** Hitung mundur sebelum hari berikutnya dimulai sendiri. */
 const REST = 10;
 let rest = 0;
 /** Jendela lain sedang di depan: hitung mundur menunggu. */
@@ -256,15 +256,22 @@ function resume(): void {
   ui.show('hud');
 }
 
-/** Tutup adegan akhir, selesai atau dilewati, lalu tampilkan hasil. */
+/** Tutup adegan akhir, selesai atau dilewati. Kalau masih ada hari berikutnya, pestanya jalan terus sambil menghitung mundur. */
 function finish(): void {
   if (state !== 'ending') return;
+  if (advances()) {
+    score.skip(WON.party);
+    since = Math.max(since, WON.party);
+    rest = REST;
+    ui.countdown(rest);
+    setState('passed');
+    ui.show('passed');
+    return;
+  }
   since = Math.max(since, endOf(sim.result!.won));
   score.stop();
   setState('result');
   ui.show('result');
-  rest = REST;
-  ui.countdown(advances() ? rest : null);
 }
 
 /** Suara untuk satu kejadian. Di ronde bersama, hanya pemain yang diikuti kamera yang terdengar. */
@@ -305,7 +312,8 @@ function handleEvents(): void {
       const fresh = !debug && !challenge && !round.daily && store.record(sim.relaxed ? 'relaxed' : 'normal', result.day, result.time, result.won, result.friends);
       if (!debug && round.daily === today()) store.recordDaily(round.daily, toScore(result));
       tally.add(result.won ? 'menang' : 'kalah', kind(), Math.floor(result.time));
-      ui.result(result, round, challenge, fresh);
+      if (advances()) ui.passed(result);
+      else ui.result(result, round, challenge, fresh);
       score.start(result, sim);
     }
   }
@@ -314,13 +322,14 @@ function handleEvents(): void {
 
 const stepOnce = () => sim.step(input.read(view.yaw));
 
-const MOODS: Record<Exclude<State, 'party'>, Mood> = { menu: 'home', playing: 'yard', paused: 'yard', ending: 'off', result: 'rest' };
+const MOODS: Record<Exclude<State, 'party'>, Mood> = { menu: 'home', playing: 'yard', paused: 'yard', ending: 'off', passed: 'merry', result: 'rest' };
 
 function playMusic(dt: number): void {
   const lost = !!sim.result && !sim.result.won;
   let mood = state === 'party' ? party!.mood : MOODS[state];
   if (state === 'ending' && lost) mood = since < LOST.dance ? 'grip' : 'dance';
   else if (state === 'ending' && since >= WON.party) mood = 'feast';
+  else if (state === 'passed') mood = since < WON.end ? 'feast' : 'merry';
   else if (state === 'result') mood = lost ? 'encore' : 'merry';
   const on = state === 'party' ? party!.replica.sim : sim;
   music.duck = ambience.duck = party?.talk.backdrop ?? 1;
@@ -362,14 +371,15 @@ function frame(now: number): void {
       setState('ending');
       ui.show('ending');
     }
-  } else if (state === 'ending' || state === 'result') {
+  } else if (state === 'ending' || state === 'passed' || state === 'result') {
     since += dt;
     if (state === 'result' && ui.print.develop()) sfx.shutter();
     if (state === 'ending') {
       score.update(since);
-      if (since > endOf(sim.result!.won)) finish();
-    } else if (advances() && !ui.print.busy && !away && !document.querySelector('dialog[open]')) {
-      rest -= dt;
+      if (since > (advances() ? WON.party : endOf(sim.result!.won))) finish();
+    } else if (state === 'passed') {
+      score.update(since);
+      if (!away && !document.querySelector('dialog[open]')) rest -= dt;
       ui.countdown(rest);
       if (rest <= 0) again();
     }
@@ -381,7 +391,7 @@ function frame(now: number): void {
     skipped = 0;
     clock += dt;
   }
-  if (sim.result && !pictured) {
+  if (sim.result && !pictured && !advances()) {
     const { pose, at } = POSE[sim.result.won ? 'won' : 'lost'];
     if (since >= at) {
       pictured = true;
