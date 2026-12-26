@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 33 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 44 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 
@@ -31,6 +31,17 @@ Adegan akhir (ditelan 7,4 detik, selamat 8 detik) dicek per babak di 1366x768 da
 Tayang di https://ayam.hubbit.city sejak 26 Desember 2026. Berkasnya sudah dibandingkan dan sama persis dengan build.
 
 Tantangan harian, tautan teman, layar hasil, dan salin hasil di laptop dicek dengan `wrangler dev` di 360x640, 640x360, dan 1200x630. Bot ngumpet memenangkan 30 tantangan harian pertama.
+
+Ronde bersama diukur dengan bot yang reaksinya telat 0,2 sampai 0,55 detik, 11 permainan per baris:
+
+| Pemain | Tamat di hari (nilai tengah) | Lama | Lolos hari 1 | Yang kalah pertama menunggu |
+|---|---|---|---|---|
+| 2 | 4 | 5,3 menit | 91% | 3,4 menit |
+| 4 | 5 | 6,7 menit | 77% | 5,7 menit |
+| 7 | 5 | 6,6 menit | 79% | 5,8 menit |
+| 10 | 5 | 6,6 menit | 85% | 5,7 menit |
+
+Bot tahu semua posisi, jadi permainan orang kemungkinan lebih singkat.
 
 ## Masih terbuka
 

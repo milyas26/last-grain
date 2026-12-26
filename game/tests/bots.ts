@@ -1,14 +1,14 @@
 import { HEN, SOLIDS } from '../src/config.ts';
 import type { Action } from '../src/player.ts';
 import type { SimEvent, Simulation } from '../src/simulation.ts';
+import type { Survivor } from '../src/survivor.ts';
 
 export const IDLE: Action = { x: 0, y: 0, jump: false };
 
 const hot = (s: Simulation, id: number) => s.hens.list.some((h) => h.cover?.id === id && Math.hypot(h.x - h.cover.x, h.y - h.cover.y) < 3.2);
 
 /** Arah ke tujuan yang memutari benda keras. */
-export function toward(s: Simulation, x: number, y: number): Action {
-  const p = s.player;
+export function toward(s: Simulation, x: number, y: number, p = s.player): Action {
   let a = Math.atan2(y - p.y, x - p.x);
   for (const o of SOLIDS) {
     const d = Math.hypot(o.x - p.x, o.y - p.y);
@@ -20,22 +20,22 @@ export function toward(s: Simulation, x: number, y: number): Action {
 }
 
 /** Bot ngumpet: pindah kalau tempatnya dikais, menghindar dari patukan. */
-export function hider(s: Simulation): Action {
-  const p = s.player;
+export function hider(s: Simulation, me = s.me): Action {
+  const p = me.body;
   const aim = s.hens.list.find((h) => (h.state === 'aim' || h.state === 'strike') && Math.hypot(h.tx - p.x, h.ty - p.y) < HEN.hit + 0.9);
   if (aim) {
     const d = Math.hypot(p.x - aim.tx, p.y - aim.ty) || 1;
     const k = d < 0.05 ? { x: 1, y: 0 } : { x: (p.x - aim.tx) / d, y: (p.y - aim.ty) / d };
     return { ...k, jump: false };
   }
-  if (s.cover && !hot(s, s.cover.id)) {
-    const d = Math.hypot(s.cover.x - p.x, s.cover.y - p.y);
-    return d > 0.3 ? toward(s, s.cover.x, s.cover.y) : IDLE;
+  if (me.cover && !hot(s, me.cover.id)) {
+    const d = Math.hypot(me.cover.x - p.x, me.cover.y - p.y);
+    return d > 0.3 ? toward(s, me.cover.x, me.cover.y, p) : IDLE;
   }
   const cost = (c: { id: number; x: number; y: number; landAt: number }) =>
     Math.hypot(c.x - p.x, c.y - p.y) + s.hens.list.reduce((m, h) => m + Math.max(0, 4 - Math.hypot(c.x - h.x, c.y - h.y)) * 1.5, 0) + (hot(s, c.id) || s.tick < c.landAt ? 50 : 0);
   const best = [...s.covers.list].sort((a, b) => cost(a) - cost(b))[0];
-  return toward(s, best.x, best.y);
+  return toward(s, best.x, best.y, p);
 }
 
 /** Pemain gegabah: keliling terus tanpa ngumpet. */
@@ -55,10 +55,10 @@ export function run(s: Simulation, act: (s: Simulation) => Action, until: (s: Si
 }
 
 /** Seperti `hider`, tapi bereaksi terlambat seperti orang. */
-export function late(delay: number): (s: Simulation) => Action {
+export function late(delay: number): (s: Simulation, me?: Survivor) => Action {
   const queue: Action[] = [];
-  return (s) => {
-    queue.push(hider(s));
+  return (s, me) => {
+    queue.push(hider(s, me));
     return queue.length > delay ? queue.shift()! : IDLE;
   };
 }

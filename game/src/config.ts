@@ -88,6 +88,8 @@ export const HEN = {
   /** Peluang tujuan jalan berikutnya ada di sekitar pemain. */
   drift: 0.55,
   hear: 8.5,
+  /** Pemain lain harus sedekat ini dibanding sasaran lama supaya ayam berpaling. */
+  tempted: 0.6,
 };
 
 /** Detik kemunculan ayam tiap hari. Yang bertanda jago lebih cepat. */
@@ -96,6 +98,36 @@ export const DAYS: { at: number; rooster?: boolean }[][] = [
   [{ at: 0 }, { at: 3 }, { at: 22 }, { at: 45, rooster: true }],
   [{ at: 0 }, { at: 2 }, { at: 12 }, { at: 28, rooster: true }, { at: 48 }],
 ];
+
+interface Arrival {
+  at: number;
+  rooster?: boolean;
+}
+
+/** Angka untuk ronde bersama. */
+export const CREW = {
+  max: 10,
+  /** Lebih dari ini terlalu berat digambar di HP. Setelah mentok, ayamnya yang makin ganas. */
+  hens: 8,
+  lastArrival: 45,
+  /** Kecepatan, kewaspadaan, dan patukan ayam naik segini tiap hari. Disetel supaya permainan tamat sekitar hari kelima. */
+  fury: 0.2,
+  furyMax: 2.5,
+  rest: ticks(10),
+};
+
+/** Jadwal ayam. `crew` 0 berarti ronde sendirian. */
+export function flock(day: number, crew: number): Arrival[] {
+  if (!crew) {
+    // Setelah hari terakhir di daftar, ayam datang makin cepat.
+    const rush = 1 + Math.max(0, day - DAYS.length) * 0.25;
+    return DAYS[Math.min(day, DAYS.length) - 1].map((h) => ({ ...h, at: h.at / rush }));
+  }
+  const n = Math.min(CREW.hens, 1 + day + Math.round(crew / 5));
+  return Array.from({ length: n }, (_, i) => ({ at: (CREW.lastArrival / n) * i, rooster: day > 1 && i % 4 === 2 }));
+}
+
+export const fury = (day: number, shared: boolean): number => (shared ? Math.min(CREW.furyMax, 1 + (day - 1) * CREW.fury) : 1);
 
 export const FRIEND = { gap: 0.36, speed: 3.4, touch: 0.6, call: 3 };
 export const CALL_COOLDOWN = ticks(2.5);

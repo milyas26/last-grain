@@ -1,7 +1,8 @@
 import { COOP, COVER, DT, HEN, RELAXED, SOLIDS, ticks, YARD } from './config.ts';
-import { confine } from './player.ts';
+import { confine, type Player } from './player.ts';
 import type { Simulation } from './simulation.ts';
 import type { Rng } from './rng.ts';
+import type { Survivor } from './survivor.ts';
 import type { Cover } from './yard.ts';
 
 /**
@@ -33,6 +34,8 @@ export interface Hen {
   curious: boolean;
   lost: number;
   speed: number;
+  /** Pemain yang dicurigai atau dikejar. */
+  prey: Survivor | null;
 }
 
 export type HenEvent =
@@ -74,7 +77,7 @@ export class Hens {
     const { x, y } = COOP;
     const h: Hen = {
       id: this.list.length, rooster, x, y, prevX: x, prevY: y, dir: Math.PI / 2, prevDir: Math.PI / 2, look: 0,
-      state: 'walk', since: tick, until: tick + ticks(9), tx: x - 2 - this.rng() * 5, ty: y + 3.5 + this.rng() * 2.5, alert: 0, cover: null, curious: false, lost: 0, speed: 0,
+      state: 'walk', since: tick, until: tick + ticks(9), tx: x - 2 - this.rng() * 5, ty: y + 3.5 + this.rng() * 2.5, alert: 0, cover: null, curious: false, lost: 0, speed: 0, prey: null,
     };
     this.list.push(h);
     this.emit({ type: 'enter', hen: h });
@@ -87,9 +90,9 @@ export class Hens {
     return { range: 0, half: 0 };
   }
 
-  sees(h: Hen, sim: Simulation): boolean {
-    const p = sim.player;
-    if (sim.cover || sim.mercy) return false;
+  sees(h: Hen, who: Survivor, tick: number): boolean {
+    const p = who.body;
+    if (!who.alive || who.cover || who.mercy(tick)) return false;
     const { range, half } = this.view(h);
     const d = Math.hypot(p.x - h.x, p.y - h.y);
     if (d > range) return false;
@@ -145,16 +148,46 @@ export class Hens {
     }
   }
 
+  /** Pemain yang paling mencolok di mata ayam ini, dan seberapa cepat kecurigaannya naik. */
+  private glimpse(h: Hen, sim: Simulation): { who: Survivor; gain: number } | null {
+    let best: { who: Survivor; gain: number } | null = null;
+    for (const who of sim.survivors) {
+      if (!this.sees(h, who, sim.tick)) continue;
+      const d = Math.hypot(who.body.x - h.x, who.body.y - h.y);
+      const moving = who.moving(sim.tick);
+      if (who.disguised && !moving && d > HEN.sniff) continue;
+      const near = 1.5 - (0.9 * d) / HEN.view;
+      const gain = (DT / (moving ? HEN.noticeMoving : HEN.noticeStill)) * near * (sim.relaxed ? RELAXED.notice : 1) * sim.fury;
+      if (!best || gain > best.gain) best = { who, gain };
+    }
+    return best;
+  }
+
+  /** Sasaran kejaran. Pindah kalau yang lama hilang atau ada yang jauh lebih dekat. */
+  private quarry(h: Hen, sim: Simulation): Survivor | null {
+    const far = (who: Survivor) => Math.hypot(who.body.x - h.x, who.body.y - h.y);
+    const seen = sim.survivors.filter((who) => this.sees(h, who, sim.tick));
+    if (!seen.length) return null;
+    const near = seen.reduce((a, b) => (far(b) < far(a) ? b : a));
+    const old = h.prey;
+    if (old && seen.includes(old) && far(near) > far(old) * HEN.tempted) return old;
+    if (near !== old) {
+      h.prey = near;
+      if (old) this.emit({ type: 'spot', hen: h });
+    }
+    return near;
+  }
+
   private notice(h: Hen, sim: Simulation): void {
     if (h.state === 'chase' || h.state === 'aim' || h.state === 'strike' || h.state === 'recover') return;
-    const p = sim.player;
     const before = h.alert;
-    if (this.sees(h, sim) && !(sim.disguised && !sim.moving && Math.hypot(p.x - h.x, p.y - h.y) > HEN.sniff)) {
-      const near = 1.5 - (0.9 * Math.hypot(p.x - h.x, p.y - h.y)) / HEN.view;
-      h.alert += (DT / (sim.moving ? HEN.noticeMoving : HEN.noticeStill)) * near * (sim.relaxed ? RELAXED.notice : 1);
+    const found = this.glimpse(h, sim);
+    if (found) {
+      h.prey = found.who;
+      h.alert += found.gain;
       if (h.alert > 0.3 && h.state !== 'seek') {
-        h.tx = p.x;
-        h.ty = p.y;
+        h.tx = found.who.body.x;
+        h.ty = found.who.body.y;
       }
     } else h.alert = Math.max(0, h.alert - HEN.calm * DT);
     if (h.alert >= 1) {
@@ -171,7 +204,6 @@ export class Hens {
   }
 
   private act(h: Hen, sim: Simulation, t: number): void {
-    const p = sim.player;
     const done = t >= h.until;
     if (h.state === 'walk') {
       h.look = Math.sin((t - h.since) * 0.035) * 0.45;
@@ -213,15 +245,16 @@ export class Hens {
       }
     } else if (h.state === 'chase') {
       h.look = 0;
-      if (this.sees(h, sim)) {
+      const prey = this.quarry(h, sim);
+      if (prey) {
         h.lost = 0;
-        h.tx = p.x;
-        h.ty = p.y;
-        this.hunt(h, sim);
+        h.tx = prey.body.x;
+        h.ty = prey.body.y;
+        this.hunt(h, prey.body, sim);
       } else if (++h.lost > 14) {
         this.enter(h, 'seek', t, 4);
         this.emit({ type: 'lose', hen: h });
-      } else this.go(h, h.tx, h.ty, HEN.chase, HEN.turnChase);
+      } else this.go(h, h.tx, h.ty, HEN.chase * sim.fury, HEN.turnChase);
     } else if (h.state === 'seek') {
       h.look = 0;
       h.alert = Math.max(h.alert, 0.35);
@@ -250,8 +283,7 @@ export class Hens {
     }
   }
 
-  private hunt(h: Hen, sim: Simulation): void {
-    const p = sim.player;
+  private hunt(h: Hen, p: Player, sim: Simulation): void {
     const d = Math.hypot(p.x - h.x, p.y - h.y);
     const off = Math.abs(wrap(Math.atan2(p.y - h.y, p.x - h.x) - h.dir));
     if (d < HEN.reachMin) {
@@ -262,7 +294,7 @@ export class Hens {
       return;
     }
     if (d < HEN.reachMax && off < 0.6) {
-      const tell = HEN.tell * (sim.relaxed ? RELAXED.tell : 1);
+      const tell = (HEN.tell * (sim.relaxed ? RELAXED.tell : 1)) / sim.fury;
       // Membidik ke depan arah lari, jadi lari lurus terus pasti kena.
       let x = p.x + p.vx * (tell + 0.12) * HEN.lead;
       let y = p.y + p.vy * (tell + 0.12) * HEN.lead;
@@ -275,7 +307,7 @@ export class Hens {
       this.emit({ type: 'aim', hen: h });
       return;
     }
-    this.go(h, p.x, p.y, h.rooster ? HEN.rooster : HEN.chase, HEN.turnChase);
+    this.go(h, p.x, p.y, (h.rooster ? HEN.rooster : HEN.chase) * sim.fury, HEN.turnChase);
   }
 
   private arrive(h: Hen, sim: Simulation): void {
@@ -287,7 +319,7 @@ export class Hens {
         this.enter(h, 'look', t, 1.2);
         return;
       }
-      this.enter(h, 'scratch', t, COVER[c.kind].windup * (sim.relaxed ? RELAXED.tell : 1));
+      this.enter(h, 'scratch', t, (COVER[c.kind].windup * (sim.relaxed ? RELAXED.tell : 1)) / sim.fury);
       this.emit({ type: 'rustle', hen: h, cover: c });
     } else if (h.curious) this.enter(h, 'look', t, 1.4);
     else this.enter(h, 'graze', t, 1.7 + this.rng() * 1.8);
@@ -303,7 +335,9 @@ export class Hens {
     h.cover = null;
     const spots = sim.crumbs.clusters;
     const s = spots[Math.floor(this.rng() * spots.length)];
-    const by = this.rng() < HEN.drift ? sim.player : s;
+    const alive = sim.survivors.filter((who) => who.alive);
+    const drawn = alive.length > 1 ? alive[Math.floor(this.rng() * alive.length)] : alive[0];
+    const by = this.rng() < HEN.drift && drawn ? drawn.body : s;
     const wide = by === s ? 2 : 6;
     h.tx = Math.min(YARD.w - 1, Math.max(1 - YARD.w, by.x + (this.rng() - 0.5) * wide));
     h.ty = Math.min(YARD.h - 1, Math.max(1 - YARD.h, by.y + (this.rng() - 0.5) * wide));

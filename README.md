@@ -39,6 +39,15 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 - **Teman:** lima, ikut setelah disentuh atau dipanggil. Ayam dalam jarak 8,5 satuan ikut mendengar panggilan.
 - **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak. Mulai hari kedua ada jago yang lebih cepat.
 
+## Aturan ronde bersama
+
+Baru ada di `game/`, belum bisa dimainkan. `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
+
+- Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 10 detik, lalu halaman baru dengan nyawa penuh.
+- Yang ditelan jadi penonton sampai selesai. Permainan tamat saat pemain terakhir ditelan, dan urutannya dari lamanya bertahan.
+- Ayam mengejar yang paling mencolok, dan berpaling ke pemain lain yang jauh lebih dekat. Satu patukan hanya mengenai satu pemain.
+- Ayam bertambah tiap hari sampai delapan. Kecepatan, kewaspadaan, dan patukannya naik 20% per hari sampai 2,5 kali. Angkanya ada di `CREW`, `game/src/config.ts`.
+
 ## Tantangan dan bagikan
 
 - **Harian:** semua orang dapat halaman dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.

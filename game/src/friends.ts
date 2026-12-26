@@ -24,7 +24,9 @@ export class Friends {
   readonly list: Friend[] = [];
   private readonly line: Friend[] = [];
 
+  /** `covers` kosong berarti ronde bersama, tanpa teman yang perlu dijemput. */
   constructor(rng: Rng, covers: readonly Cover[]) {
+    if (!covers.length) return;
     const far = covers.filter((c) => Math.hypot(c.x - PLAYER.startX, c.y - PLAYER.startY) > 3.5);
     FRIENDS.forEach(([name, food], id) => {
       const [c] = far.splice(Math.floor(rng() * far.length), 1);

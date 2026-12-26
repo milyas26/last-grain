@@ -1,11 +1,13 @@
-import { CALL_COOLDOWN, COVER, CRUMBS, DAYS, DUSK, HEN, HZ, JUMP, PLAYER, PREP, ROUND, ticks } from './config.ts';
+import { CALL_COOLDOWN, COVER, CRUMBS, DUSK, flock, fury, HEN, HZ, PLAYER, PREP, ROUND, ticks } from './config.ts';
 import { Friends, type Friend } from './friends.ts';
 import { Hens, type Hen, type HenEvent } from './hens.ts';
-import { createPlayer, jumpAge, stepPlayer, type Action, type Player } from './player.ts';
+import { confine, stepPlayer, type Action, type Player } from './player.ts';
 import { createRng } from './rng.ts';
-import { Trail, type Mark } from './trail.ts';
+import { Survivor } from './survivor.ts';
+import type { Mark } from './trail.ts';
 import { Covers, Crumbs, type Cover } from './yard.ts';
 
+/** Hasil ronde dari sudut pandang `me`. `won` di ronde bersama berarti masih ada yang bertahan. */
 export interface Result {
   won: boolean;
   day: number;
@@ -19,11 +21,13 @@ export interface Result {
 
 export type SimEvent =
   | HenEvent
-  | { type: 'jump' }
-  | { type: 'call'; heard: number }
-  | { type: 'hide'; cover: Cover }
-  | { type: 'stale' }
-  | { type: 'hurt'; hen: Hen }
+  | { type: 'jump'; who: Survivor }
+  | { type: 'call'; who: Survivor; heard: number }
+  | { type: 'hide'; who: Survivor; cover: Cover }
+  | { type: 'stale'; who: Survivor }
+  | { type: 'hurt'; who: Survivor; hen: Hen }
+  /** Hanya di ronde bersama. Di ronde sendirian, ditelan langsung menjadi `result`. */
+  | { type: 'eaten'; who: Survivor; hen: Hen | null }
   | { type: 'join'; friend: Friend }
   | { type: 'lost'; friend: Friend }
   | { type: 'dusk' }
@@ -36,45 +40,51 @@ export interface SimOptions {
   seed: number;
   day?: number;
   relaxed?: boolean;
+  /** ID pemain untuk ronde bersama. Tanpa ini, satu pemain ditemani makanan lain. */
+  crew?: readonly number[];
   /** Hanya untuk pengujian. */
   invincible?: boolean;
 }
 
+/** Satu hari di halaman, dari pagi sampai magrib atau sampai tidak ada yang tersisa. */
 export class Simulation {
   readonly day: number;
   readonly relaxed: boolean;
-  readonly player: Player = createPlayer();
+  readonly shared: boolean;
+  readonly survivors: readonly Survivor[];
+  /** Pemain yang dilihat lewat `player`, `lives`, `danger`, dan lainnya. Penonton boleh menggantinya. */
+  me: Survivor;
   readonly covers: Covers;
   readonly crumbs: Crumbs;
   readonly friends: Friends;
   readonly hens: Hens;
+  /** Pengali kecepatan ayam, kewaspadaannya, dan singkatnya ancang-ancang. Selalu 1 di ronde sendirian. */
+  readonly fury: number;
   /** Negatif selama persiapan. */
   tick = -PREP;
-  lives = PLAYER.lives;
-  /** Tempat ngumpet yang sedang menaungi pemain. */
-  cover: Cover | null = null;
-  /** Dikelilingi remah lain, jadi tidak dikenali selama diam. */
-  disguised = false;
-  spotted = 0;
   result: Result | null = null;
   events: SimEvent[] = [];
-  private readonly trail = new Trail();
   private readonly invincible: boolean;
-  private hurtUntil = -9999;
-  private callAt = -9999;
-  private stay = 0;
-  private readonly anchor = { x: 0, y: 0 };
+  private readonly arrivals: { at: number; rooster?: boolean }[];
 
   constructor(o: SimOptions) {
     this.day = o.day ?? 1;
     this.relaxed = o.relaxed ?? false;
     this.invincible = o.invincible ?? false;
+    this.shared = !!o.crew;
+    const crew = o.crew ?? [0];
+    if (!crew.length) throw new Error('Ronde butuh paling sedikit satu pemain.');
+    this.survivors = crew.map((id) => new Survivor(id));
+    this.me = this.survivors[0];
+    this.fury = fury(this.day, this.shared);
+    this.arrivals = flock(this.day, this.shared ? crew.length : 0);
+    if (this.shared) this.survivors.forEach((who, i) => gather(who.body, i, crew.length));
     // RNG terpisah supaya gerak pemain tidak mengubah susunan halaman.
     this.covers = new Covers(createRng(o.seed));
     this.crumbs = new Crumbs(createRng(o.seed ^ 0xbea4));
-    this.friends = new Friends(createRng(o.seed ^ 0x5eed), this.covers.list);
+    this.friends = new Friends(createRng(o.seed ^ 0x5eed), this.shared ? [] : this.covers.list);
     this.hens = new Hens(createRng(o.seed ^ 0x1539), (e) => {
-      if (e.type === 'spot') this.spotted++;
+      if (e.type === 'spot' && e.hen.prey) e.hen.prey.spotted++;
       this.events.push(e);
     });
   }
@@ -87,68 +97,75 @@ export class Simulation {
     return Math.max(0, ROUND - this.time);
   }
 
+  get player(): Player {
+    return this.me.body;
+  }
+
+  get lives(): number {
+    return this.me.lives;
+  }
+
+  get cover(): Cover | null {
+    return this.me.cover;
+  }
+
   get moving(): boolean {
-    return Math.hypot(this.player.vx, this.player.vy) > PLAYER.moving || jumpAge(this.player, this.tick) < JUMP.duration;
+    return this.me.moving(this.tick);
   }
 
   get mercy(): boolean {
-    return this.tick < this.hurtUntil;
+    return this.me.mercy(this.tick);
   }
 
-  /** Kecurigaan tertinggi di antara semua ayam. */
+  /** Kecurigaan tertinggi terhadap `me`. */
   get alert(): number {
-    return this.hens.list.reduce((m, h) => Math.max(m, h.alert), 0);
+    return this.alertTo(this.me);
   }
 
   get danger(): Danger {
-    if (this.result) return 'over';
-    const hunted = this.hens.list.some((h) => h.alert >= 1 && h.state !== 'seek');
-    if (hunted) return 'chase';
-    if (this.cover) return this.hens.list.some((h) => h.state === 'scratch' && h.cover === this.cover) ? 'suspect' : 'hidden';
-    if (this.alert > 0.3) return 'suspect';
-    return this.disguised && !this.moving ? 'hidden' : 'open';
+    return this.dangerOf(this.me);
   }
 
+  alertTo(who: Survivor): number {
+    return this.hens.list.reduce((m, h) => (h.prey === who ? Math.max(m, h.alert) : m), 0);
+  }
+
+  dangerOf(who: Survivor): Danger {
+    if (this.result || !who.alive) return 'over';
+    if (this.hens.list.some((h) => h.prey === who && h.alert >= 1 && h.state !== 'seek')) return 'chase';
+    if (who.cover) return this.hens.list.some((h) => h.state === 'scratch' && h.cover === who.cover) ? 'suspect' : 'hidden';
+    if (this.alertTo(who) > 0.3) return 'suspect';
+    return who.disguised && !who.moving(this.tick) ? 'hidden' : 'open';
+  }
+
+  /** Maju satu tick untuk ronde sendirian. */
   step(action: Action): void {
+    this.advance(() => action);
+  }
+
+  /** Maju satu tick. `actionOf` ditanya sekali untuk tiap pemain yang masih bertahan. */
+  advance(actionOf: (id: number) => Action): void {
     if (this.result) return;
     const t = this.tick;
-    const p = this.player;
-    if (stepPlayer(p, action, t)) this.events.push({ type: 'jump' });
-
-    const cover = this.covers.at(p.x, p.y, t);
-    if (cover !== this.cover) {
-      this.cover = cover;
-      if (cover) this.events.push({ type: 'hide', cover });
-    }
-    if (t % 6 === 0) this.disguised = this.crumbs.near(p.x, p.y, CRUMBS.hideRadius) >= CRUMBS.hideCount;
-
-    const call = !!action.call && t - this.callAt >= CALL_COOLDOWN;
-    for (const friend of this.friends.step(p, t, call)) this.events.push({ type: 'join', friend });
-    if (call) {
-      this.callAt = t;
-      this.events.push({ type: 'call', heard: this.hens.hear(p.x, p.y, t) });
-    }
+    for (const who of this.survivors) if (who.alive) this.act(who, actionOf(who.id), t);
 
     if (t >= 0) {
-      const plan = DAYS[Math.min(this.day, DAYS.length) - 1];
-      // Setelah hari terakhir di daftar, ayam datang makin cepat.
-      const rush = 1 + Math.max(0, this.day - DAYS.length) * 0.25;
-      for (const h of plan) if (t === ticks(h.at / rush)) this.hens.spawn(!!h.rooster, t);
-      if (Math.hypot(p.x - this.anchor.x, p.y - this.anchor.y) > COVER.stayR) {
-        this.anchor.x = p.x;
-        this.anchor.y = p.y;
-        this.stay = 0;
-      } else if (++this.stay === COVER.stale) this.events.push({ type: 'stale' });
-      if (this.stay >= COVER.smelled) {
-        this.hens.smell(p, cover, t);
-        this.stay = COVER.stale + 1;
-      }
+      for (const h of this.arrivals) if (t === ticks(h.at)) this.hens.spawn(!!h.rooster, t);
+      for (const who of this.survivors) if (who.alive) this.linger(who, t);
       this.hens.step(this);
-      if (!this.result && t % 6 === 0 && t < ticks(ROUND)) this.trail.sample(t / ticks(ROUND), this.danger);
+      if (t % 6 === 0 && t < ticks(ROUND)) {
+        for (const who of this.survivors) if (who.alive) who.trail.sample(t / ticks(ROUND), this.dangerOf(who));
+      }
       if (t === ticks(ROUND - DUSK)) this.events.push({ type: 'dusk' });
-      if (!this.result && t >= ticks(ROUND)) this.finish(true, null);
+      if (!this.result && t >= ticks(ROUND)) this.finish(true);
     }
     if (!this.result) this.tick++;
+  }
+
+  /** Pemain keluar di tengah ronde bersama. */
+  leave(id: number): void {
+    const who = this.survivors.find((s) => s.id === id);
+    if (who?.alive && !this.result) this.lose(who, null);
   }
 
   /** Dipanggil saat paruh menyentuh tanah. Mengembalikan true kalau ada yang kena. */
@@ -156,27 +173,89 @@ export class Simulation {
     this.crumbs.bite(h.tx, h.ty);
     const lost = this.friends.peck(h.tx, h.ty, HEN.hit);
     for (const friend of lost) this.events.push({ type: 'lost', friend });
-    const p = this.player;
-    if (this.mercy || this.invincible || Math.hypot(p.x - h.tx, p.y - h.ty) > HEN.hit) return lost.length > 0;
-    this.lives--;
-    this.trail.hit(this.tick / ticks(ROUND), this.lives > 0 ? 'hurt' : 'eaten');
-    if (this.lives <= 0) {
-      this.finish(false, h);
+    // Satu paruh hanya muat satu butir: yang paling dekat dengan titik patukan.
+    let who: Survivor | null = null;
+    let min: number = HEN.hit;
+    for (const s of this.survivors) {
+      const d = Math.hypot(s.body.x - h.tx, s.body.y - h.ty);
+      if (!s.alive || s.mercy(this.tick) || this.invincible || d > min) continue;
+      who = s;
+      min = d;
+    }
+    if (!who) return lost.length > 0;
+    who.lives--;
+    who.trail.hit(this.tick / ticks(ROUND), who.lives > 0 ? 'hurt' : 'eaten');
+    if (who.lives <= 0) {
+      this.lose(who, h);
       return true;
     }
     // Tersangkut di paruh, lalu terlempar menjauh dari ayam.
+    const p = who.body;
     const a = Math.atan2(p.y - h.y, p.x - h.x);
     p.vx = Math.cos(a) * PLAYER.fling;
     p.vy = Math.sin(a) * PLAYER.fling;
     p.jumpTick = this.tick;
     p.flungUntil = this.tick + ticks(0.45);
-    this.hurtUntil = this.tick + PLAYER.mercy;
-    this.events.push({ type: 'hurt', hen: h });
+    who.hurtUntil = this.tick + PLAYER.mercy;
+    this.events.push({ type: 'hurt', who, hen: h });
     return true;
   }
 
-  private finish(won: boolean, hen: Hen | null): void {
-    this.result = { won, day: this.day, time: Math.min(ROUND, this.time), friends: this.friends.following, spotted: this.spotted, hen, trail: this.trail.marks };
+  private act(who: Survivor, action: Action, t: number): void {
+    const p = who.body;
+    if (stepPlayer(p, action, t)) this.events.push({ type: 'jump', who });
+
+    const cover = this.covers.at(p.x, p.y, t);
+    if (cover !== who.cover) {
+      who.cover = cover;
+      if (cover) this.events.push({ type: 'hide', who, cover });
+    }
+    if (t % 6 === 0) who.disguised = this.crumbs.near(p.x, p.y, CRUMBS.hideRadius) >= CRUMBS.hideCount;
+
+    const call = !!action.call && t - who.callAt >= CALL_COOLDOWN;
+    if (!this.shared) for (const friend of this.friends.step(p, t, call)) this.events.push({ type: 'join', friend });
+    if (call) {
+      who.callAt = t;
+      this.events.push({ type: 'call', who, heard: this.hens.hear(p.x, p.y, t) });
+    }
+  }
+
+  /** Kelamaan di sekitar satu titik mengundang ayam. */
+  private linger(who: Survivor, t: number): void {
+    const p = who.body;
+    if (Math.hypot(p.x - who.anchor.x, p.y - who.anchor.y) > COVER.stayR) {
+      who.anchor.x = p.x;
+      who.anchor.y = p.y;
+      who.stay = 0;
+    } else if (++who.stay === COVER.stale) this.events.push({ type: 'stale', who });
+    if (who.stay >= COVER.smelled) {
+      this.hens.smell(p, who.cover, t);
+      who.stay = COVER.stale + 1;
+    }
+  }
+
+  private lose(who: Survivor, hen: Hen | null): void {
+    who.goneAt = this.tick;
+    who.hen = hen;
+    if (this.shared) this.events.push({ type: 'eaten', who, hen });
+    if (!this.survivors.some((s) => s.alive)) this.finish(false);
+  }
+
+  private finish(won: boolean): void {
+    const { me } = this;
+    this.result = { won, day: this.day, time: Math.min(ROUND, this.time), friends: this.friends.following, spotted: me.spotted, hen: me.hen, trail: me.trail.marks };
     this.events.push({ type: 'result', result: this.result });
   }
+}
+
+/** Titik mulai ronde bersama: melingkar supaya butirnya tidak bertumpuk. */
+function gather(p: Player, i: number, n: number): void {
+  if (n < 2) return;
+  const a = (i / n) * Math.PI * 2;
+  const r = 0.25 + n * 0.06;
+  p.x = PLAYER.startX + Math.cos(a) * r;
+  p.y = PLAYER.startY + Math.sin(a) * r;
+  confine(p, PLAYER.r);
+  p.prevX = p.x;
+  p.prevY = p.y;
 }

@@ -14,7 +14,7 @@ function face(distance: number, seed = 1): { s: Simulation; h: Hen } {
   Object.assign(h, { x: 0, y: distance, dir: -Math.PI / 2, look: 0, state: 'look', curious: false, alert: 0, until: s.tick + 9999, since: s.tick });
   s.covers.list.forEach((c) => (c.x = 100));
   s.crumbs.eaten.fill(1);
-  s.disguised = false;
+  s.me.disguised = false;
   return { s, h };
 }
 
@@ -56,16 +56,16 @@ describe('ayam', () => {
 
   it('tidak melihat yang di bawah daun, di balik batu, atau di belakangnya', () => {
     const { s, h } = face(4);
-    expect(s.hens.sees(h, s)).toBe(true);
-    s.cover = s.covers.list[0];
-    expect(s.hens.sees(h, s)).toBe(false);
-    s.cover = null;
+    expect(s.hens.sees(h, s.me, s.tick)).toBe(true);
+    s.me.cover = s.covers.list[0];
+    expect(s.hens.sees(h, s.me, s.tick)).toBe(false);
+    s.me.cover = null;
     h.dir = Math.PI / 2;
-    expect(s.hens.sees(h, s)).toBe(false);
+    expect(s.hens.sees(h, s.me, s.tick)).toBe(false);
     const rock = SOLIDS.find((o) => o.kind === 'stone')!;
     Object.assign(s.player, { x: rock.x, y: rock.y - rock.r - 0.3 });
     Object.assign(h, { x: rock.x, y: rock.y + 3, dir: -Math.PI / 2 });
-    expect(s.hens.sees(h, s)).toBe(false);
+    expect(s.hens.sees(h, s.me, s.tick)).toBe(false);
   });
 
   it('diam di antara remah menyamarkan, kecuali ayam sangat dekat', () => {
@@ -77,7 +77,7 @@ describe('ayam', () => {
         s.crumbs.y[i] = Math.sin(i) * 0.4;
       }
       const from = s.tick;
-      s.disguised = true;
+      s.me.disguised = true;
       let top = 0;
       run(s, () => IDLE, () => {
         top = Math.max(top, h.alert);
