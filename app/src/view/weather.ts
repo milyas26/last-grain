@@ -17,6 +17,14 @@ function soak(shader: THREE.WebGLProgramParametersWithUniforms): void {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;\nvarying float vUp;')
     .replace('#include <fog_vertex>', `#include <fog_vertex>
+      // Tiap papan mengambil potongan tekstur yang berbeda, supaya mata kayunya tidak berbaris.
+      #if defined(ROAM) && defined(USE_INSTANCING)
+        vec2 roam = fract(vec2(instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.61, instanceMatrix[3].x * 0.73 - instanceMatrix[3].z * 0.29));
+        vMapUv += roam;
+        vNormalMapUv += roam;
+        vRoughnessMapUv += roam;
+        vAoMapUv += roam;
+      #endif
       vec4 spot = vec4(transformed, 1.0);
       vec3 up = objectNormal;
       #ifdef USE_INSTANCING

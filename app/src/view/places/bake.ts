@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { fit, wake } from '../surfaces';
 
 /** Gabungkan benda diam yang bahannya setara jadi satu, warnanya pindah ke titiknya. Ratusan panggilan gambar jadi belasan, supaya ringan di HP. */
 export function bake(root: THREE.Group): THREE.Group {
@@ -38,13 +39,23 @@ export function bake(root: THREE.Group): THREE.Group {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.applyMatrix4(o.matrixWorld);
+    // Pipa memanjang ke arah U, jadi seratnya ikut diputar.
+    if (mat.userData.tile) fit(geo, mat.userData.tile, Boolean(mat.userData.turn) !== (source.type === 'TubeGeometry'));
     lot.parts.push(geo);
   });
   const at = new THREE.Matrix4();
   const tint = new THREE.Color();
   for (const flock of flocks.values()) {
     const [first] = flock;
-    const m = new THREE.InstancedMesh(first.geometry, first.material, flock.reduce((n, f) => n + f.count, 0));
+    const mat = first.material as THREE.MeshStandardMaterial;
+    let geo = first.geometry as THREE.BufferGeometry;
+    if (mat.userData.tile) {
+      geo = geo.toNonIndexed();
+      fit(geo, mat.userData.tile, Boolean(mat.userData.turn));
+      mat.defines = { ...mat.defines, ROAM: '' };
+    }
+    wake(mat);
+    const m = new THREE.InstancedMesh(geo, mat, flock.reduce((n, f) => n + f.count, 0));
     let n = 0;
     for (const f of flock) for (let i = 0; i < f.count; i++, n++) {
       f.getMatrixAt(i, at);
@@ -59,6 +70,7 @@ export function bake(root: THREE.Group): THREE.Group {
     out.add(m);
   }
   for (const { mat, shadow, receive, parts } of lots.values()) {
+    wake(mat);
     const m = new THREE.Mesh(mergeGeometries(parts), mat);
     m.castShadow = shadow;
     m.receiveShadow = receive;

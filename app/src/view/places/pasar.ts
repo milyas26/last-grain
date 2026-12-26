@@ -2,54 +2,21 @@ import * as THREE from 'three';
 import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
 import { canvasTexture, mesh, std } from '../models';
-import { bushes, clouds, flowerpot, grainFlat, grainUp, moving, painted, paint, parade, sign, strung, together, tracks, weave, winged } from './decor';
-import { around, coop, ground, jar, leafGeometry, many, pick, RIM, sack, scatter, sheet, tube, two, veins, type Scenery } from './kit';
+import { grainFlat, grainUp, paving as pavingSkin, planksUp, veins, weave } from '../surfaces';
+import { bushes, clouds, flowerpot, moving, painted, paint, parade, sign, strung, together, tracks, winged } from './decor';
+import { around, coop, ground, jar, leafGeometry, many, pick, RIM, sack, scatter, sheet, tube, two, type Scenery } from './kit';
 
 /** Lantai paving abu kemerahan, beberapa petak lebih gelap. */
-function paving(rng: Rng): THREE.Mesh {
-  const map = canvasTexture(512, 512, (g) => {
-    g.fillStyle = '#a99a88';
-    g.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 8; y++) {
-      for (let x = -1; x < 4; x++) {
-        const v = 205 + rng() * 45;
-        g.fillStyle = `rgb(${v},${v - 6},${v - 14})`;
-        g.beginPath();
-        g.roundRect(x * 128 + (y % 2) * 64 + 3, y * 64 + 3, 122, 58, 9);
-        g.fill();
-        // Tepi terang, dan sesekali retak.
-        g.strokeStyle = 'rgba(255,250,238,.45)';
-        g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(x * 128 + (y % 2) * 64 + 12, y * 64 + 6);
-        g.lineTo(x * 128 + (y % 2) * 64 + 116, y * 64 + 6);
-        g.stroke();
-        if ((x * 3 + y * 5 + 9) % 7 === 0) {
-          g.strokeStyle = 'rgba(80,60,48,.55)';
-          g.beginPath();
-          g.moveTo(x * 128 + (y % 2) * 64 + 30, y * 64 + 4);
-          g.lineTo(x * 128 + (y % 2) * 64 + 52, y * 64 + 26);
-          g.lineTo(x * 128 + (y % 2) * 64 + 46, y * 64 + 40);
-          g.lineTo(x * 128 + (y % 2) * 64 + 66, y * 64 + 60);
-          g.stroke();
-        }
-      }
-    }
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = `rgba(90,70,55,${rng() * 0.16})`;
-      g.fillRect(rng() * 512, rng() * 512, 1 + rng() * 5, 1 + rng() * 3);
-    }
-  });
-  map.repeat.set(9, 9);
+function paving(): THREE.Mesh {
   const warm = new THREE.Color(0xd9b79a);
   const cool = new THREE.Color(0xc2ab9b);
-  return ground(map, (x, z, c) => void c.lerpColors(warm, cool, 0.5 + 0.5 * Math.sin(x * 0.4 + Math.cos(z * 0.5) * 2)));
+  return ground(pavingSkin, (x, z, c) => void c.lerpColors(warm, cool, 0.5 + 0.5 * Math.sin(x * 0.4 + Math.cos(z * 0.5) * 2)));
 }
 
 function crate(rng: Rng, r: number, fill: readonly number[]): THREE.Group {
   const g = new THREE.Group();
   const w = r * 1.55;
-  const wood = std(0xc99a5e, 0.85, { map: grainFlat });
+  const wood = std(0xc99a5e, 0.85, { ...grainFlat });
   const nail = std(0x5a4a40, 0.5);
   for (let i = 0; i < 3; i++) {
     const y = 0.28 + i * 0.46;
@@ -163,7 +130,7 @@ const TRADES: { name: string; color: string; fill(g: THREE.Group, rng: Rng): voi
       // Piramida buah di atas tampah, dan sisir pisang yang digantung.
       const list: { at: readonly [number, number, number]; size: number; tint: number }[] = [];
       [[-2.1, 0xf39a2b], [0, 0x9fc24a], [2.1, 0xd9382a]].forEach(([x, tint]) => {
-        g.add(mesh(new THREE.CylinderGeometry(0.92, 0.72, 0.24, 20), std(0xb98a4a, 0.9, { map: weave }), x, 2.8, -0.8, false));
+        g.add(mesh(new THREE.CylinderGeometry(0.92, 0.72, 0.24, 20), std(0xb98a4a, 0.9, { ...weave }), x, 2.8, -0.8, false));
         for (let y = 0; y < 3; y++) for (let a = 0; a < [7, 4, 1][y]; a++) {
           const k = [0.58, 0.32, 0][y];
           list.push({ at: [x + Math.cos(a * (y ? 1.571 : 0.898)) * k, 3.06 + y * 0.36, -0.8 + Math.sin(a * (y ? 1.571 : 0.898)) * k], size: 0.95 + rng() * 0.15, tint });
@@ -248,9 +215,9 @@ const TRADES: { name: string; color: string; fill(g: THREE.Group, rng: Rng): voi
 function stall(rng: Rng, n: number): THREE.Group {
   const g = new THREE.Group();
   const trade = TRADES[n % TRADES.length];
-  const wood = std(0x9a6b40, 0.9, { map: grainFlat });
-  const pole = std(0x9a6b40, 0.9, { map: grainUp });
-  for (let i = 0; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(6.4, 0.6, 0.16), std(pick(rng, [0xb98553, 0xa8744a, 0xc09461, 0xd0a06a]), 0.9, { map: grainFlat }), 0, 0.36 + i * 0.64, (i % 2) * 0.03));
+  const wood = std(0x9a6b40, 0.9, { ...grainFlat });
+  const pole = std(0x9a6b40, 0.9, { ...grainUp });
+  for (let i = 0; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(6.4, 0.6, 0.16), std(pick(rng, [0xb98553, 0xa8744a, 0xc09461, 0xd0a06a]), 0.9, { ...grainFlat }), 0, 0.36 + i * 0.64, (i % 2) * 0.03));
   for (const x of [-2.9, 0, 2.9]) g.add(mesh(new THREE.BoxGeometry(0.2, 2.6, 0.1), pole, x, 1.3, 0.13));
   g.add(mesh(new THREE.BoxGeometry(6.6, 0.2, 2.4), wood, 0, 2.6, -1.1));
   for (const s of [-1, 1]) {
@@ -267,7 +234,7 @@ function stall(rng: Rng, n: number): THREE.Group {
     const x = -3.02 + i * 0.8625;
     g.add(mesh(new THREE.PlaneGeometry(0.862, 0.4), std(c, 0.85, two), x, 6.42, 0.8, false), mesh(new THREE.CircleGeometry(0.431, 12, Math.PI, Math.PI).scale(1, 0.75, 1), std(c, 0.85, two), x, 6.22, 0.8, false));
   }
-  g.add(mesh(new THREE.BoxGeometry(6.4, 6, 0.1), std(0x6d5a4a, 1, { map: grainUp }), 0, 4.4, -2.8, false));
+  g.add(mesh(new THREE.BoxGeometry(6.4, 6, 0.1), std(0x6d5a4a, 1, { ...planksUp }), 0, 4.4, -2.8, false));
   const board = sign(trade.name, 2.5, 0.72, '#fff6e2', trade.color);
   board.position.set(0, 1.45, 0.2);
   g.add(board);
@@ -301,7 +268,7 @@ function clutter(g: THREE.Group, rng: Rng, coopX: number): void {
   };
   const basket = (tint: number, goods: number) => {
     const o = new THREE.Group();
-    o.add(mesh(new THREE.CylinderGeometry(0.62, 0.46, 0.7, 20), std(tint, 0.9, { map: weave }), 0, 0.35, 0), mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 22).rotateX(Math.PI / 2), std(0x8a5a30, 0.9), 0, 0.7, 0));
+    o.add(mesh(new THREE.CylinderGeometry(0.62, 0.46, 0.7, 20), std(tint, 0.9, { ...weave }), 0, 0.35, 0), mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 22).rotateX(Math.PI / 2), std(0x8a5a30, 0.9), 0, 0.7, 0));
     o.add(wares(Array.from({ length: 8 }, (_, i) => ({ at: [i ? Math.cos(i * 0.898) * 0.36 : 0, i ? 0.76 : 0.94, i ? Math.sin(i * 0.898) * 0.36 : 0] as const, size: 0.72, tint: goods }))));
     return o;
   };
@@ -337,7 +304,7 @@ function clutter(g: THREE.Group, rng: Rng, coopX: number): void {
 function shop(w: number, h: number, wall: number, name: string, n: number): THREE.Group {
   const g = new THREE.Group();
   const trim = std(0xfff6e2, 0.85);
-  const shutter = std([0x2f7f7a, 0xb5533c, 0x3f6fa0][n % 3], 0.8, { map: grainUp });
+  const shutter = std([0x2f7f7a, 0xb5533c, 0x3f6fa0][n % 3], 0.8, { ...grainUp });
   g.add(mesh(new THREE.BoxGeometry(w, h, 8), std(wall, 0.95), 0, h / 2, 0, false), mesh(new THREE.BoxGeometry(w + 1.4, 0.7, 9.4), std(0x9a4a38, 0.9), 0, h, 0, false), mesh(new THREE.BoxGeometry(w + 0.3, 0.3, 8.4), trim, 0, 7.9, 0, false));
   // Genteng bergelombang di tepi atap.
   g.add(many(TILE, tileCoat, Array.from({ length: Math.floor((w + 1.4) / 0.62) }, (_, i) => ({ at: [-w / 2 - 0.4 + i * 0.62, h + 0.42, 4.1] as const, tint: i % 3 ? 0xb5533c : 0xa2462f })), false));
@@ -393,8 +360,8 @@ function lights(): THREE.Group {
 function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
   const g = new THREE.Group();
   g.add(
-    paving(rng), solids(rng, list), lights(),
-    scatter(rng, leafGeometry(1, 0.6, 0.2, 6), 90, 0.03, [0.12, 0.28], [0x7fae4a, 0xa4c25a, 0xd8cf7a, 0x5f9440], { map: veins, ...two }),
+    paving(), solids(rng, list), lights(),
+    scatter(rng, leafGeometry(1, 0.6, 0.2, 6), 90, 0.03, [0.12, 0.28], [0x7fae4a, 0xa4c25a, 0xd8cf7a, 0x5f9440], { ...veins, ...two }),
     scatter(rng, new THREE.SphereGeometry(1, 8, 6).scale(1, 0.8, 1), 70, 0.03, [0.05, 0.09], [0xd9382a, 0x7a9a3a, 0x8c4a7a, 0xf5e6c8]),
     scatter(rng, new THREE.BoxGeometry(1, 0.03, 0.7), 34, 0.03, [0.16, 0.4], [0xf4ecdc, 0xe0cfae, 0xc9a878]),
     coop(coopX, { wall: 0xd99a3a, trim: 0xfff6e2, roof: 0x8a3f33, ramp: 0xa87c50 }),
@@ -473,7 +440,7 @@ export const pasar: Scenery = {
     leaf(r, id) {
       const g = new THREE.Group();
       const cabbage = id % 2 === 1;
-      const m = mesh(leafGeometry(r * (cabbage ? 1.14 : 1.36), r * (cabbage ? 1.12 : 0.95), 0.62), std(cabbage ? 0xbcd77c : [0x6fa83f, 0x5c9438][(id >> 1) % 2], 0.6, { map: veins, ...two }));
+      const m = mesh(leafGeometry(r * (cabbage ? 1.14 : 1.36), r * (cabbage ? 1.12 : 0.95), 0.62), std(cabbage ? 0xbcd77c : [0x6fa83f, 0x5c9438][(id >> 1) % 2], 0.6, { ...veins, ...two }));
       g.add(m, tube([[-r * 0.9, 0.36, 0], [0, 0.66, 0], [r * 1.15, 0.22, 0], [r * 1.4, 0.1, 0.05]], cabbage ? 0.075 : 0.045, std(cabbage ? 0xf2f3d4 : 0xc4cf7a, 0.6)));
       return g;
     },

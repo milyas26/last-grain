@@ -2,19 +2,20 @@ import * as THREE from 'three';
 import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
 import { canvasTexture, mesh, std } from '../models';
-import { bushes, clouds, grainFlat, grainUp, moving, painted, paint, parade, sign, strung, together, tracks, weave, winged } from './decor';
-import { around, beyond, boulder, coop, ground, leafGeometry, many, palm, pick, rails, RIM, scatter, specks, tube, tufts, two, veins, type Scenery } from './kit';
+import { grainFlat, grainUp, planksUp, sand as sandSkin, veins, weave } from '../surfaces';
+import { bushes, clouds, moving, painted, paint, parade, sign, strung, together, tracks, winged } from './decor';
+import { around, beyond, boulder, coop, ground, leafGeometry, many, palm, pick, rails, RIM, scatter, tube, tufts, two, type Scenery } from './kit';
 
 /** Lautnya di sebelah kiri, tempat matahari tenggelam. */
 const SHORE = -RIM.w - 2.6;
 
 const shoreAt = (z: number) => SHORE + Math.sin(z * 0.35) * 0.7 + Math.sin(z * 0.13 + 1) * 0.8;
 
-function sand(rng: Rng): THREE.Mesh {
+function sand(): THREE.Mesh {
   const dry = new THREE.Color(0xf0d7a0);
   const shade = new THREE.Color(0xe2c080);
   const wet = new THREE.Color(0xb48f5c);
-  return ground(specks(rng, 0.55), (x, z, c) => {
+  return ground(sandSkin, (x, z, c) => {
     c.lerpColors(dry, shade, 0.5 + 0.5 * Math.sin(x * 1.3 + z * 0.7 + Math.sin(z * 1.1)));
     const near = THREE.MathUtils.smoothstep(shoreAt(z) + 2.4 - x, 0, 2);
     c.lerp(wet, near);
@@ -127,7 +128,7 @@ function ball(r: number): THREE.Mesh {
 
 function castle(r: number): THREE.Group {
   const g = new THREE.Group();
-  const wet = std(0xd9b06c, 1);
+  const wet = std(0xd9b06c, 1, { ...sandSkin });
   const tower = (x: number, z: number, w: number, h: number) => {
     g.add(mesh(new THREE.CylinderGeometry(w * 0.86, w, h, 18), wet, x, h / 2, z));
     for (let i = 0; i < 6; i++) g.add(mesh(new THREE.BoxGeometry(w * 0.4, 0.16, w * 0.28), wet, x + Math.cos(i * 1.047) * w * 0.7, h + 0.07, z + Math.sin(i * 1.047) * w * 0.7));
@@ -184,8 +185,8 @@ function starfish(): THREE.BufferGeometry {
 
 /** Mainan, papan selancar, pondok, dermaga, dan mercusuar. */
 function extras(g: THREE.Group, rng: Rng): void {
-  const wood = std(0xb08a5c, 0.9, { map: grainFlat });
-  const post = std(0x9a7650, 0.9, { map: grainUp });
+  const wood = std(0xb08a5c, 0.9, { ...grainFlat });
+  const post = std(0x9a7650, 0.9, { ...grainUp });
   const put = (o: THREE.Object3D, x: number, y: number, z: number, turn = 0) => {
     o.position.set(x, y, z);
     o.rotation.y += turn;
@@ -217,7 +218,7 @@ function extras(g: THREE.Group, rng: Rng): void {
     put(pail, x, 0, z, rng() * 6);
   }
   // Kelapa jatuh dan kelapa muda bersedotan.
-  for (const [x, z] of [[-12.6, 7.6], [-12.9, 6.9], [12.7, 7.4], [2.2, 9.9]]) put(mesh(new THREE.SphereGeometry(0.33, 16, 12).scale(1, 0.92, 1.15), std(0x8a6038, 0.95, { map: weave })), x, 0.28, z, rng() * 6);
+  for (const [x, z] of [[-12.6, 7.6], [-12.9, 6.9], [12.7, 7.4], [2.2, 9.9]]) put(mesh(new THREE.SphereGeometry(0.33, 16, 12).scale(1, 0.92, 1.15), std(0x8a6038, 0.95, { ...weave })), x, 0.28, z, rng() * 6);
   const drink = new THREE.Group();
   drink.add(mesh(new THREE.SphereGeometry(0.42, 18, 12, 0, 6.3, 0.55, 2.6), std(0x7fae4a, 0.6, two), 0, 0.38, 0), mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 16), std(0xfdf8ec, 0.7), 0, 0.72, 0), tube([[0, 0.6, 0], [0.12, 1, 0], [0.3, 1.12, 0]], 0.03, std(0xe4533b, 0.5)));
   put(drink, 12.6, 0, 3.1);
@@ -234,11 +235,11 @@ function extras(g: THREE.Group, rng: Rng): void {
   // Pondok pantai berwarna di sisi darat.
   [[-3, -21, 0xe8a0a8, 0], [4.4, -22.5, 0x8fc7c4, -0.1], [22, -7, 0xf2c766, -1.45], [23, 1.5, 0xe4886a, -1.6], [22, 10, 0x9fc3dc, -1.75]].forEach(([x, z, tint, turn], n) => {
     const hut = new THREE.Group();
-    const wall = std(tint, 0.85, { map: grainUp });
+    const wall = std(tint, 0.9, { ...planksUp });
     const trim = std(0xfff6e2, 0.8);
-    hut.add(mesh(new THREE.BoxGeometry(4.6, 5, 4), wall, 0, 3.4, 0, false), mesh(new THREE.BoxGeometry(5.6, 0.3, 6.4), wood, 0, 0.9, 1, false), mesh(new THREE.BoxGeometry(1.5, 3, 0.14), std(0x2f7f8a, 0.8, { map: grainUp }), -0.9, 2.5, 2.05, false), mesh(new THREE.BoxGeometry(1.4, 1.4, 0.14), trim, 1.1, 3.4, 2.05, false), mesh(new THREE.BoxGeometry(1.1, 1.1, 0.16), std(0x4a6f7a, 0.2), 1.1, 3.4, 2.08, false));
+    hut.add(mesh(new THREE.BoxGeometry(4.6, 5, 4), wall, 0, 3.4, 0, false), mesh(new THREE.BoxGeometry(5.6, 0.3, 6.4), wood, 0, 0.9, 1, false), mesh(new THREE.BoxGeometry(1.5, 3, 0.14), std(0x2f7f8a, 0.8, { ...grainUp }), -0.9, 2.5, 2.05, false), mesh(new THREE.BoxGeometry(1.4, 1.4, 0.14), trim, 1.1, 3.4, 2.05, false), mesh(new THREE.BoxGeometry(1.1, 1.1, 0.16), std(0x4a6f7a, 0.2), 1.1, 3.4, 2.08, false));
     for (const s of [-1, 1]) {
-      const roof = mesh(new THREE.BoxGeometry(3.5, 0.22, 5.6), std(n % 2 ? 0xb5533c : 0xfff6e2, 0.9, { map: grainFlat }), s * 1.35, 6.9, 0.5, false);
+      const roof = mesh(new THREE.BoxGeometry(3.5, 0.22, 5.6), std(n % 2 ? 0xb5533c : 0xfff6e2, 0.9, { ...grainFlat }), s * 1.35, 6.9, 0.5, false);
       roof.rotation.z = -s * 0.68;
       hut.add(roof, mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.3, 8), trim, s * 2.6, 2, 4, false), mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.6, 8), post, s * 2.4, 0.3, 3.4, false));
     }
@@ -273,7 +274,7 @@ function sailboat(): THREE.Group {
 function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
   const g = new THREE.Group();
   g.add(
-    sand(rng), sea(), solids(rng, list),
+    sand(), sea(), solids(rng, list),
     scatter(rng, new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 0.8), 130, 0.01, [0.05, 0.13], [0xffffff, 0xf6c9b8, 0xe8a68c, 0xfbe6c8]),
     scatter(rng, starfish(), 16, 0.02, [0.16, 0.26], [0xe8743f, 0xd9543f, 0xf0a04a]),
     scatter(rng, new THREE.CylinderGeometry(0.05, 0.07, 1, 6).rotateZ(Math.PI / 2), 34, 0.04, [0.4, 1.2], [0xc9b8a0, 0xa8957c]),
@@ -329,7 +330,7 @@ export const pantai: Scenery = {
     leaf(r, id) {
       const g = new THREE.Group();
       const tint = [0xc9502f, 0xe08a35, 0x7aa347, 0xb8432a, 0xd9a13a][id % 5];
-      g.add(mesh(leafGeometry(r * 1.24, r * 1.04, 0.62), std(tint, 0.65, { map: veins, ...two })), tube([[r * 1.15, 0.16, 0], [r * 1.45, 0.1, 0.04], [r * 1.65, 0.2, 0.1]], 0.04, std(0x9a5a30, 0.8)));
+      g.add(mesh(leafGeometry(r * 1.24, r * 1.04, 0.62), std(tint, 0.65, { ...veins, ...two })), tube([[r * 1.15, 0.16, 0], [r * 1.45, 0.1, 0.04], [r * 1.65, 0.2, 0.1]], 0.04, std(0x9a5a30, 0.8)));
       return g;
     },
     /** Tumpukan rumput laut dan kayu apung. */
@@ -344,7 +345,7 @@ export const pantai: Scenery = {
         const w = Math.sin(i * 2.1) * 0.2;
         g.add(tube([[-x, 0.04, -z], [-x * 0.6 + w, 0.36, -z * 0.6], [w, top, -w], [x * 0.6 - w, 0.36, z * 0.6], [x, 0.04, z]], 0.06 + (i % 3) * 0.02, weed[i % 3]));
       }
-      g.add(tube([[-r * 1.35, 0.1, 0.3], [0, 0.62, 0.1], [r * 1.35, 0.12, -0.3]], 0.1, std(0xcabba4, 0.9)));
+      g.add(tube([[-r * 1.35, 0.1, 0.3], [0, 0.62, 0.1], [r * 1.35, 0.12, -0.3]], 0.1, std(0xd6c8b2, 0.95, { ...grainUp })));
       return g;
     },
     /** Cangkang kerang terbuka sebelah. */

@@ -12,47 +12,6 @@ export interface Live {
 
 type Spot = readonly [number, number, number];
 
-function streaks(upright: boolean): THREE.CanvasTexture {
-  return canvasTexture(256, 256, (g) => {
-    g.fillStyle = '#f4f0ea';
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 46; i++) {
-      const at = (i * 61.8) % 256;
-      g.strokeStyle = `rgba(84,50,24,${0.1 + ((i * 7) % 5) * 0.05})`;
-      g.lineWidth = 1 + ((i * 3) % 4);
-      g.beginPath();
-      for (let k = 0; k <= 256; k += 16) {
-        const w = at + Math.sin(k * 0.025 + i) * 5;
-        if (upright) g.lineTo(w, k);
-        else g.lineTo(k, w);
-      }
-      g.stroke();
-    }
-    for (const [x, y] of [[70, 90], [186, 200]]) {
-      g.fillStyle = 'rgba(84,50,24,.45)';
-      g.beginPath();
-      g.ellipse(x, y, upright ? 7 : 13, upright ? 13 : 7, 0, 0, 7);
-      g.fill();
-    }
-  });
-}
-/** Serat kayu untuk papan tegak dan papan rebah. */
-export const grainUp = streaks(true);
-export const grainFlat = streaks(false);
-
-/** Anyaman karung goni, bambu, dan tikar. */
-export const weave = canvasTexture(128, 128, (g) => {
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, 128, 128);
-  for (let y = 0; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
-      g.fillStyle = (x + y) % 2 ? 'rgba(90,60,25,.2)' : 'rgba(90,60,25,.06)';
-      g.fillRect(x * 8, y * 8, 7, 7);
-    }
-  }
-});
-weave.repeat.set(9, 6);
-
 /** Papan bertulisan. */
 export function sign(text: string, w: number, h: number, paper: string, ink: string): THREE.Mesh {
   const map = canvasTexture(256, Math.round((256 * h) / w), (g) => {

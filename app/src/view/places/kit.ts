@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { YARD } from '@ayam/game/config';
 import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
-import { canvasTexture, mesh, std } from '../models';
-import { grainFlat, grainUp, weave, type Live } from './decor';
+import { mesh, std } from '../models';
+import { grainFlat, grainUp, planksFlat, planksUp, soil, stone, weave, type Surface } from '../surfaces';
+import type { Live } from './decor';
 
 export type Points = readonly (readonly [number, number, number])[];
 
@@ -38,32 +39,12 @@ export function leafGeometry(len: number, wide: number, arch: number, cuts = 18)
   return g;
 }
 
-export const veins = canvasTexture(256, 256, (g) => {
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(70,30,10,.42)';
-  g.lineWidth = 5;
-  g.beginPath();
-  g.moveTo(0, 128);
-  g.lineTo(256, 128);
-  g.stroke();
-  g.lineWidth = 2.5;
-  for (let x = 14; x < 240; x += 26) {
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(x, 128);
-      g.quadraticCurveTo(x + 24, 128 + s * 44, x + 52, 128 + s * 118);
-      g.stroke();
-    }
-  }
-});
-
 export function tube(points: Points, r: number, mat: THREE.Material): THREE.Mesh {
   return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 12, r, 7), mat);
 }
 
 /** Tanah: `tint` mewarnai tiap titik dan mengembalikan tingginya. */
-export function ground(map: THREE.Texture, tint: (x: number, z: number, c: THREE.Color) => number | void): THREE.Mesh {
+export function ground(skin: Surface, tint: (x: number, z: number, c: THREE.Color) => number | void): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(70, 70, 140, 140).rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
   const colors = new Float32Array(p.count * 3);
@@ -74,27 +55,9 @@ export function ground(map: THREE.Texture, tint: (x: number, z: number, c: THREE
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, std(0xffffff, 0.95, { map, vertexColors: true }));
+  const m = new THREE.Mesh(geo, std(0xffffff, 1, { ...skin, vertexColors: true }));
   m.receiveShadow = true;
   return m;
-}
-
-/** Butiran tanah, pasir, atau lumpur. `size` besarnya butir. */
-export function specks(rng: Rng, size: number): THREE.CanvasTexture {
-  const tex = canvasTexture(512, 512, (g) => {
-    g.fillStyle = '#f2f2f2';
-    g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 2600; i++) {
-      const v = 175 + rng() * 80;
-      g.fillStyle = `rgba(${v},${v - 6},${v - 18},.7)`;
-      const r = (1 + rng() * 3.4) * size;
-      g.beginPath();
-      g.ellipse(rng() * 512, rng() * 512, r, r * 0.6, rng() * 3, 0, 7);
-      g.fill();
-    }
-  });
-  tex.repeat.set(12, 12);
-  return tex;
 }
 
 /** Tanah luas di kejauhan, supaya cakrawalanya tidak terpotong. */
@@ -214,7 +177,7 @@ export interface CoopLook {
 /** Rumah tempat ayam keluar. */
 export function coop(x: number, look: CoopLook): THREE.Group {
   const g = new THREE.Group();
-  const wall = std(look.wall, 0.8, { map: grainUp });
+  const wall = std(look.wall, 0.9, { ...planksUp });
   const trim = std(look.trim, 0.8);
   g.position.set(x, 0, -YARD.h - 1.9);
   // Dinding depan disusun mengelilingi pintu supaya ayam benar-benar keluar dari lubang.
@@ -225,11 +188,11 @@ export function coop(x: number, look: CoopLook): THREE.Group {
     mesh(new THREE.BoxGeometry(0.22, 4.7, 0.3), trim, -1.75, 2.35, 1.6), mesh(new THREE.BoxGeometry(0.22, 4.7, 0.3), trim, 1.75, 2.35, 1.6), mesh(new THREE.BoxGeometry(3.7, 0.24, 0.3), trim, 0, 4.7, 1.6),
   );
   for (const s of [-1, 1]) {
-    const roof = mesh(new THREE.BoxGeometry(3.7, 0.24, 4.6), std(look.roof, 0.9, { map: grainFlat }), s * 1.5, 6.1, 0);
+    const roof = mesh(new THREE.BoxGeometry(3.7, 0.24, 4.6), std(look.roof, 0.9, { ...planksFlat }), s * 1.5, 6.1, 0);
     roof.rotation.z = -s * 0.6;
     g.add(roof);
   }
-  const ramp = mesh(new THREE.BoxGeometry(2.6, 0.06, 1.6), std(look.ramp, 0.9, { map: grainFlat }), 0, 0.03, 2.4);
+  const ramp = mesh(new THREE.BoxGeometry(2.6, 0.06, 1.6), std(look.ramp, 0.9, { ...grainFlat }), 0, 0.03, 2.4);
   g.add(ramp);
   // Bilah pijakan, jerami di ambang pintu, bubungan, dan jendela bundar.
   const straw = std(0xe2bd5e, 0.95);
@@ -254,7 +217,7 @@ export function coop(x: number, look: CoopLook): THREE.Group {
 
 /** Batu besar yang setengah terpendam. */
 export function boulder(s: Solid, color: number, mossy = true): THREE.Mesh {
-  const rock = mesh(new THREE.IcosahedronGeometry(s.r * 1.05, 5), std(color, 0.95));
+  const rock = mesh(new THREE.SphereGeometry(s.r * 1.05, 48, 32), std(color, 1, { ...stone }));
   const p = rock.geometry.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const k = 1 + 0.1 * Math.sin(p.getX(i) * 5 + s.x) * Math.cos(p.getZ(i) * 4);
@@ -263,7 +226,7 @@ export function boulder(s: Solid, color: number, mossy = true): THREE.Mesh {
   rock.geometry.computeVertexNormals();
   rock.position.y = s.r * 0.3;
   // Lumut di sisi yang teduh.
-  const moss = new THREE.Mesh(rock.geometry.clone().scale(1.025, 1.025, 1.025), std(0x7f9a4a, 1));
+  const moss = new THREE.Mesh(rock.geometry.clone().scale(1.025, 1.025, 1.025), std(0x7f9a4a, 1, { ...soil }));
   const q = moss.geometry.attributes.position;
   for (let i = 0; i < q.count; i++) {
     const over = q.getY(i) - s.r * (0.62 + 0.1 * Math.sin(q.getX(i) * 7 + q.getZ(i) * 4) + 0.2 * (q.getX(i) / s.r));
@@ -287,7 +250,7 @@ export function sack(r: number, cloth: number, fill: number): THREE.Group {
   }
   geo.computeVertexNormals();
   const lip = mesh(new THREE.TorusGeometry(r * 0.52, r * 0.13, 8, 22).rotateX(Math.PI / 2), std(cloth, 0.95), 0, r * 1.72, 0);
-  g.add(mesh(geo, std(cloth, 0.95, { map: weave }), 0, r * 0.79, 0), lip, mesh(new THREE.SphereGeometry(r * 0.5, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(fill, 0.9), 0, r * 1.66, 0));
+  g.add(mesh(geo, std(cloth, 0.95, { ...weave }), 0, r * 0.79, 0), lip, mesh(new THREE.SphereGeometry(r * 0.5, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(fill, 0.9), 0, r * 1.66, 0));
   return g;
 }
 
@@ -295,7 +258,7 @@ export function sack(r: number, cloth: number, fill: number): THREE.Group {
 export function jar(r: number, clay: number): THREE.Group {
   const g = new THREE.Group();
   const line = [[0.55, 0], [0.86, 0.35], [1, 0.8], [0.92, 1.25], [0.66, 1.6], [0.62, 1.75], [0.74, 1.86], [0.66, 1.88], [0.54, 1.72]].map(([x, y]) => new THREE.Vector2(x * r, y * r));
-  g.add(mesh(new THREE.LatheGeometry(new THREE.SplineCurve(line).getPoints(36), 32), std(clay, 0.7, two)));
+  g.add(mesh(new THREE.LatheGeometry(new THREE.SplineCurve(line).getPoints(36), 32), std(clay, 0.8, { ...stone, ...two })));
   // Lingkaran hias dan bercak tanah liat.
   for (const [y, k] of [[1.02, 1], [1.12, 0.985], [0.5, 0.93]]) g.add(mesh(new THREE.TorusGeometry(r * k, r * 0.025, 6, 32).rotateX(Math.PI / 2), std(0xe9c79a, 0.8), 0, r * y, 0, false));
   const water = mesh(new THREE.CircleGeometry(r * 0.6, 24).rotateX(-Math.PI / 2), std(0x9fd0d8, 0.08), 0, r * 1.62, 0, false);
@@ -306,7 +269,7 @@ export function jar(r: number, clay: number): THREE.Group {
 /** Pohon kelapa yang batangnya melengkung. */
 export function palm(tall: number, lean: number, rng: Rng, fat = 1): THREE.Group {
   const g = new THREE.Group();
-  const wood = std(0x9a7650, 0.9);
+  const wood = std(0xa88460, 1, { ...grainUp });
   const top = new THREE.Vector3(lean, tall, lean * 0.3);
   const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(lean * 0.12, tall * 0.35, 0), new THREE.Vector3(lean * 0.5, tall * 0.72, lean * 0.12), top]);
   const trunk = new THREE.TubeGeometry(curve, 26, 0.5 * fat, 12);

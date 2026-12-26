@@ -169,6 +169,16 @@ Di main sendiri, setelah selamat sampai magrib layar hasil menghitung mundur 10 
 
 Omongan butir, adegan akhir, judul hasil, dan kabar pemain ada di `app/src/view/lines.ts`, termasuk yang khusus tiap karakter. Batas panjangnya diperiksa di `app/tests/lines.test.ts`. Peringatan penting, tombol, dan pesan error sengaja tetap.
 
+## Bahan permukaan
+
+Tanah, pasir, lumpur, paving, kayu, papan, kulit pohon, batu, daun, goni, kulit roti, dan kulit kacang dibuat di Blender oleh `app/art/bahan.py`. Tiap permukaan dibentuk sebagai relief 3D, lalu dipanggang jadi tiga gambar di `app/src/assets/bahan`: warna, relief, dan kekasaran. Semuanya buatan sendiri, tidak ada tekstur unduhan. Untuk membuat ulang (Blender 5.3):
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P app/art/bahan.py -- tanah batu
+```
+
+Tanpa nama, semua bahan dibuat ulang. `app/src/view/surfaces.ts` memasangnya ke benda dan menyamakan besar teksturnya. Gambar baru diunduh saat petanya dibuka, sekitar 1 MB per peta, dan permukaannya polos kalau unduhannya gagal.
+
 ## Cuaca
 
 Tiap hari cuacanya diacak: cerah, mendung, hujan, atau salju, dan bisa berganti di tengah hari. Hujan dan salju selalu didahului mendung. Aturannya di `app/src/view/forecast.ts` dan hanya bergantung pada seed ronde, jadi semua pemain main bareng melihat cuaca yang sama tanpa data tambahan dari server. Cuaca hanya tampilan dan suara, tidak mengubah gerak pemain atau ayam.

@@ -172,8 +172,8 @@ export class View {
     this.sun.shadow.radius = 3;
     this.scene.add(this.sun, this.sun.target, this.hero.root, this.pointer, this.star.root);
 
-    const crumbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
-    this.crumbs = new THREE.InstancedMesh(riceGeometry(8, 6), crumbMat, CRUMBS.total);
+    const crumbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+    this.crumbs = new THREE.InstancedMesh(riceGeometry(12, 9), crumbMat, CRUMBS.total);
     this.crumbs.castShadow = this.crumbs.receiveShadow = true;
     this.crumbs.frustumCulled = false;
     const c = new THREE.Color();
@@ -977,7 +977,7 @@ export class View {
     this.viewYaw = turn;
     const looming = !sim.result && sim.hens.list.some((h) => (h.alert > 0.3 || h.state === 'scratch') && Math.hypot(h.x - p.x, h.y - p.y) < 5);
     this.lift += ((looming ? 1 : 0) - this.lift) * damp(3.5, dt);
-    const far = (narrow ? 3.6 : 3.2) + this.lift * 1.7;
+    const far = (narrow ? 6.2 : 5.8) + this.lift * 0.9;
     const angle = (narrow ? 0.5 : 0.4) - this.lift * 0.08 + this.pitch;
     const base = 0.3;
     const goal = this.v.set(at.x - Math.sin(turn) * far * Math.cos(angle), base + far * Math.sin(angle), at.z + Math.cos(turn) * far * Math.cos(angle));
@@ -988,6 +988,20 @@ export class View {
     goal.x = clamp(goal.x, -w, w);
     goal.z = clamp(goal.z, -h, h);
     goal.y += cut * 0.7;
+    // Kalau benda tinggi menutupi pemain, kamera maju ke depannya tanpa turun, jadi melihat dari atas.
+    const bx = goal.x - at.x;
+    const bz = goal.z - at.z;
+    const reach = Math.hypot(bx, bz) || 1e-3;
+    let open = reach;
+    for (const s of sim.place.solids) {
+      if (s.low) continue;
+      const along = ((s.x - at.x) * bx + (s.y - at.z) * bz) / reach;
+      const aside = Math.abs((s.x - at.x) * bz - (s.y - at.z) * bx) / reach;
+      const r = s.r + 0.45;
+      if (along > 0 && aside < r) open = Math.min(open, Math.max(0.8, along - Math.sqrt(r * r - aside * aside)));
+    }
+    goal.x = at.x + (bx / reach) * open;
+    goal.z = at.z + (bz / reach) * open;
     for (const s of sim.place.solids) {
       const dx = goal.x - s.x;
       const dz = goal.z - s.y;
@@ -998,7 +1012,10 @@ export class View {
       goal.z = s.y + (dz / d) * r;
     }
     this.eye.lerp(goal, this.intro > 0 ? 1 : damp(11, dt));
-    this.look.lerp(this.s.set(at.x + Math.sin(turn) * 1.2, 0.75 + this.lift * 0.5 - (narrow ? 0.5 : 0), at.z - Math.cos(turn) * 1.2), this.intro > 0 ? 1 : damp(14, dt));
+    // Makin dekat kameranya, makin lurus ia menatap pemain, supaya pemain tidak jatuh ke balik tombol.
+    const room = smoothstep(open, 0.5, 4);
+    const ahead = lerp(0.3, 1.2, room);
+    this.look.lerp(this.s.set(at.x + Math.sin(turn) * ahead, (0.75 + this.lift * 0.5 - (narrow ? 0.5 : 0)) * room, at.z - Math.cos(turn) * ahead), this.intro > 0 ? 1 : damp(14, dt));
     this.place();
     this.jolt(clock);
   }

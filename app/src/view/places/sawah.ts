@@ -4,38 +4,19 @@ import type { Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
 import { grassy } from '../ground';
 import { canvasTexture, mesh, std } from '../models';
-import { bushes, butterflyWing, clouds, flowers, grainFlat, grainUp, painted, paint, parade, strung, together, tracks, weave, winged } from './decor';
-import { around, beyond, boulder, coop, ground, jar, leafGeometry, many, palm, pick, rails, RIM, sack, scatter, specks, tube, tufts, two, veins, type Scenery } from './kit';
+import { grainFlat, grainUp, mud as mudSkin, veins, weave } from '../surfaces';
+import { bushes, butterflyWing, clouds, flowers, painted, paint, parade, strung, together, tracks, winged } from './decor';
+import { around, beyond, boulder, coop, ground, jar, leafGeometry, many, palm, pick, rails, RIM, sack, scatter, tube, tufts, two, type Scenery } from './kit';
 
 const STRAW = 0xe2bd5e;
 const BAMBOO = 0xb9a552;
 
 /** Lumpur kering sehabis panen, dengan pematang rumput di tepinya. */
-function soil(rng: Rng): THREE.Mesh {
+function soil(): THREE.Mesh {
   const mud = new THREE.Color(0xb58d5c);
   const dry = new THREE.Color(0xd0ab72);
   const grass = new THREE.Color(0x7fa845);
-  // Retakan lumpur: jaring yang simpulnya digeser acak dan bersambung di tepinya.
-  const map = specks(rng, 1.2);
-  const g = (map.image as HTMLCanvasElement).getContext('2d')!;
-  const n = 7;
-  const knot = Array.from({ length: n * n }, () => [rng() * 0.7, rng() * 0.7]);
-  const at = (i: number, j: number) => {
-    const [a, b] = knot[(((j % n) + n) % n) * n + (((i % n) + n) % n)];
-    return [((i + a) / n) * 512, ((j + b) / n) * 512] as const;
-  };
-  g.strokeStyle = 'rgba(92,60,32,.42)';
-  for (let j = -1; j <= n; j++) for (let i = -1; i <= n; i++) {
-    for (const [di, dj] of [[1, 0], [0, 1]]) {
-      if ((i * 3 + j * 5 + di) % 4 === 0) continue;
-      g.lineWidth = 2 + ((i + j + 9) % 3);
-      g.beginPath();
-      g.moveTo(...at(i, j));
-      g.lineTo(...at(i + di, j + dj));
-      g.stroke();
-    }
-  }
-  return ground(map, (x, z, c) => {
+  return ground(mudSkin, (x, z, c) => {
     c.lerpColors(mud, dry, 0.5 + 0.5 * Math.sin(x * 0.9 + Math.sin(z * 0.6) * 1.4)).lerp(grass, grassy('sawah', x, z));
   });
 }
@@ -64,7 +45,7 @@ function paddy(rng: Rng, coopX: number): THREE.InstancedMesh {
 
 function scarecrow(): THREE.Group {
   const g = new THREE.Group();
-  const wood = std(0x8a6239, 0.9, { map: grainUp });
+  const wood = std(0x8a6239, 0.9, { ...grainUp });
   const plaid = canvasTexture(128, 128, (c) => {
     c.fillStyle = '#c4452f';
     c.fillRect(0, 0, 128, 128);
@@ -120,10 +101,10 @@ function hay(rng: Rng, r: number): THREE.Group {
 /** Lesung kayu dengan alunya. */
 function mortar(r: number): THREE.Group {
   const g = new THREE.Group();
-  const wood = std(0x8b5e3a, 0.85, { map: grainFlat, ...two });
+  const wood = std(0x8b5e3a, 0.85, { ...grainFlat, ...two });
   const line = [[0.7, 0], [0.62, 0.35], [0.8, 0.7], [1, 1.05], [0.86, 1.08], [0.6, 0.7], [0, 0.55]].map(([x, y]) => new THREE.Vector2(x * r, y * r));
   g.add(mesh(new THREE.LatheGeometry(line, 26), wood));
-  const pestle = mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.4, 10), std(0xa87546, 0.8), r * 0.45, r * 1.5, 0);
+  const pestle = mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.4, 10), std(0xb07c4c, 0.9, { ...grainUp }), r * 0.45, r * 1.5, 0);
   pestle.rotation.z = -0.55;
   g.add(pestle);
   return g;
@@ -141,8 +122,8 @@ function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
 
 /** Rumah kecil, kerbau, terasering, saluran air, dan alat tani. */
 function extras(g: THREE.Group, rng: Rng): void {
-  const wood = std(0x9a7044, 0.9, { map: grainUp });
-  const straw = std(STRAW, 0.95, { map: weave });
+  const wood = std(0x9a7044, 0.9, { ...grainUp });
+  const straw = std(STRAW, 0.95, { ...weave });
   // Saluran air di sisi kanan, dengan teratai.
   g.add(mesh(new THREE.PlaneGeometry(1.05, 19.4).rotateX(-Math.PI / 2), std(0x6fb3b8, 0.08), 12.95, 0.03, 0, false));
   for (const x of [12.4, 13.5]) g.add(tube(Array.from({ length: 13 }, (_, i) => [x + Math.sin(i * 1.7) * 0.07, 0.02, -9.8 + i * 1.633] as const), 0.17, std(0x9a7448, 1)));
@@ -187,7 +168,7 @@ function extras(g: THREE.Group, rng: Rng): void {
   // Saung bertiang di seberang.
   const hut = new THREE.Group();
   for (const x of [-2.6, 2.6]) for (const z of [-1.8, 1.8]) hut.add(mesh(new THREE.CylinderGeometry(0.17, 0.2, 7.4, 9), wood, x, 3.7, z, false));
-  hut.add(mesh(new THREE.BoxGeometry(6.2, 0.3, 4.6), std(0xb08a55, 0.9, { map: grainFlat }), 0, 3.2, 0, false), mesh(new THREE.ConeGeometry(5.6, 3.3, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.8), straw, 0, 8.6, 0, false));
+  hut.add(mesh(new THREE.BoxGeometry(6.2, 0.3, 4.6), std(0xb08a55, 0.9, { ...grainFlat }), 0, 3.2, 0, false), mesh(new THREE.ConeGeometry(5.6, 3.3, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.8), straw, 0, 8.6, 0, false));
   for (const y of [4.2, 4.9]) hut.add(mesh(new THREE.BoxGeometry(5.4, 0.12, 0.12), wood, 0, y, 1.8, false));
   hut.position.set(8.4, 0, -18.5);
   hut.rotation.y = -0.25;
@@ -211,9 +192,9 @@ function extras(g: THREE.Group, rng: Rng): void {
   // Pohon pisang.
   for (const [x, z, h] of [[-15.6, -14.6, 5.4], [-17.4, -13, 6.2], [17.6, 6, 5.8], [-17, 14, 6]]) {
     const tree = new THREE.Group();
-    tree.add(mesh(new THREE.CylinderGeometry(0.4, 0.55, h, 12), std(0x9fae58, 0.8, { map: grainUp }), 0, h / 2, 0, false));
+    tree.add(mesh(new THREE.CylinderGeometry(0.4, 0.55, h, 12), std(0x9fae58, 0.8, { ...grainUp }), 0, h / 2, 0, false));
     for (let i = 0; i < 8; i++) {
-      const leaf = mesh(leafGeometry(2, 0.62, 0.7).translate(1.8, 0, 0), std(i % 2 ? 0x6fa83f : 0x86b84a, 0.7, { map: veins, ...two }), 0, h - 0.1, 0, false);
+      const leaf = mesh(leafGeometry(2, 0.62, 0.7).translate(1.8, 0, 0), std(i % 2 ? 0x6fa83f : 0x86b84a, 0.7, { ...veins, ...two }), 0, h - 0.1, 0, false);
       leaf.rotation.set(0, i * 0.785 + rng() * 0.3, 0.45 + (i % 2) * 0.35, 'YXZ');
       tree.add(leaf);
     }
@@ -236,7 +217,7 @@ function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
   const g = new THREE.Group();
   const bamboo = std(BAMBOO, 0.7);
   g.add(
-    soil(rng), stubble(rng), paddy(rng, coopX), solids(rng, list),
+    soil(), stubble(rng), paddy(rng, coopX), solids(rng, list),
     scatter(rng, new THREE.CylinderGeometry(0.016, 0.022, 1, 4).rotateZ(Math.PI / 2), 420, 0.03, [0.3, 0.9], [0xf0d27c, 0xd6ac4a, 0xc79a3c]),
     scatter(rng, new THREE.DodecahedronGeometry(1, 0), 70, 0.02, [0.04, 0.12], [0x9a7a54, 0x8b867d]),
     many(new THREE.CylinderGeometry(0.13, 0.15, 2.3, 9), std(0xffffff, 0.7), around(2.05, coopX).map(({ at: [x, , z] }) => ({ at: [x, 1.05, z] as const, tint: pick(rng, [BAMBOO, 0xc9b765, 0xa3954a]) }))),
@@ -287,7 +268,7 @@ export const sawah: Scenery = {
       const g = new THREE.Group();
       const tint = [0x6fa83f, 0x86b84a, 0x5c9438, 0xb3a748][id % 4];
       g.add(
-        mesh(leafGeometry(r * 1.4, r * 0.92, 0.62), std(tint, 0.6, { map: veins, ...two })),
+        mesh(leafGeometry(r * 1.4, r * 0.92, 0.62), std(tint, 0.6, { ...veins, ...two })),
         tube([[-r * 1.3, 0.2, 0], [0, 0.66, 0], [r * 1.35, 0.2, 0], [r * 1.65, 0.12, 0.06]], 0.045, std(0xc4cf7a, 0.6)),
       );
       return g;
@@ -309,7 +290,7 @@ export const sawah: Scenery = {
     shell(r) {
       const g = new THREE.Group();
       const hat = new THREE.Group();
-      const straw = std(0xe6c878, 0.8, two);
+      const straw = std(0xf0d488, 0.9, { ...weave, ...two });
       hat.add(mesh(new THREE.ConeGeometry(r * 1.3, r * 1.05, 34, 1, true), straw, 0, r * 0.52, 0));
       const ring = std(0xb98a3c, 0.8);
       for (const k of [0.32, 0.64, 1]) hat.add(mesh(new THREE.TorusGeometry(r * 1.3 * k, 0.025, 6, 34).rotateX(Math.PI / 2), ring, 0, r * 1.05 * (1 - k) + 0.02, 0));

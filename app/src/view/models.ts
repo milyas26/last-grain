@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Food } from '@ayam/game/friends';
+import { crust, shell, wake, type Surface } from './surfaces';
 
 export const INK = 0x173b36;
 
@@ -139,6 +140,9 @@ const bodies: Record<Food, { geo: THREE.BufferGeometry; glow: number }> = {
   chili: { geo: chiliBody(), glow: 0xe0382a },
   worm: { geo: wormBody(), glow: 0x8ccb4a },
 };
+/** Kulit bertekstur dan kilap tiap makanan. */
+const SKINS: Partial<Record<Food, Surface>> = { bread: crust, peanut: shell };
+const GLOSS: Record<Food, number> = { rice: 0.4, bread: 0.85, corn: 0.3, peanut: 0.85, seed: 0.5, popcorn: 0.75, chili: 0.2, worm: 0.4 };
 export const ball = new THREE.SphereGeometry(1, 16, 12);
 const smileGeo = new THREE.TorusGeometry(0.055, 0.013, 6, 12, Math.PI);
 const browGeo = new THREE.CapsuleGeometry(0.013, 0.06, 3, 6);
@@ -306,6 +310,13 @@ export class Buddy {
     const { geo, glow } = bodies[food];
     this.skin.geometry = this.line.geometry = geo;
     const m = this.skin.material as THREE.MeshStandardMaterial;
+    const skin = SKINS[food];
+    m.normalMap = skin?.normalMap ?? null;
+    m.map = skin?.map ?? null;
+    if (skin) m.normalScale.copy(skin.normalScale!);
+    m.roughness = GLOSS[food];
+    m.needsUpdate = true;
+    wake(m);
     m.emissive.set(glow);
     m.emissiveIntensity = 0.12;
   }
