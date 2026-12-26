@@ -11,7 +11,7 @@ import { Link, savedSeat } from './platform/link';
 import type { Score } from './platform/score';
 import { share } from './platform/share';
 import type { Store } from './platform/storage';
-import { CHAMPION, endOf } from './view/cinema';
+import { CHAMPION, endOf, LOST } from './view/cinema';
 import { PartyUi, type RoomState } from './view/party-ui';
 import type { Ui } from './view/ui';
 import type { Cast, View } from './view/view';
@@ -77,6 +77,7 @@ export class Party {
   /** Suasana musik untuk layar yang sedang tampil. */
   get mood(): Mood {
     if (this.stage === 'form' || this.stage === 'lobby') return 'home';
+    if (this.stage === 'loss') return this.since < LOST.dance ? 'grip' : 'dance';
     return this.stage === 'play' ? 'yard' : this.stage === 'board' ? 'rest' : 'off';
   }
 

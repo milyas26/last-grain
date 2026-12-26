@@ -2,10 +2,17 @@
  * Musik latar, dihitung per sampel saat halaman dibuka supaya tidak ada berkas yang perlu diunduh.
  * Bunyinya bilah bambu, petikan, dan perkusi kecil. Ekor nada di akhir lagu dilipat ke awal, jadi sambungannya tidak terdengar.
  */
-export const TUNES = ['home', 'yard', 'rush'] as const;
-/** home: beranda dan ruang tunggu. yard: saat main. rush: lapisan di atas yard saat dikejar, panjangnya persis sama. */
+export const TUNES = ['home', 'yard', 'rush', 'grip', 'dance'] as const;
+/**
+ * home: beranda dan ruang tunggu. yard: saat main. rush: lapisan di atas yard saat dikejar, panjangnya persis sama.
+ * grip: sekali putar selama pemain terjepit sampai ditelan. dance: ayam joget kekenyangan.
+ */
 export type Tune = (typeof TUNES)[number];
 export const TUNE_RATE = 24000;
+/** Detik satu ketukan joget. */
+export const DANCE_BEAT = 60 / 132;
+/** Panjang musik terjepit. Detik babaknya harus sama dengan LOST di cinema.ts. */
+export const GRIP = { toss: 2, snap: 3.5, end: 4.9 };
 
 type Sound = (i: number, t: number) => number;
 type Chord = 'C' | 'G' | 'Am' | 'F' | 'Dm' | 'E' | 'Em';
@@ -28,6 +35,13 @@ const YARD: [string, string][] = [
   ['Am', 'A4 . C5 . E5 . C5 .'], ['F', 'F5 . E5 C5 . . . .'], ['E', 'B4 . D5 . G#4 . . .'], ['Am', 'A4 . . . . . . .'],
   ['C', 'G5 . E5 . C5 . . .'], ['G', 'D5 . B4 . . . . .'], ['Am', 'C5 . E5 . A5 . . .'], ['Em', 'G5 . . E5 . . . .'],
   ['F', 'A5 . F5 . C5 . . .'], ['Dm', 'F5 . D5 . A4 . . .'], ['E', 'G#4 . B4 . D5 . E5 .'], ['E', '. . . . E5 . D#5 .'],
+];
+/** Polka minor: riang, tapi akor E dan nada yang terus naik di akhir membuatnya tetap was-was. */
+const DANCE: [string, string][] = [
+  ['Am', 'A4 C5 E5 C5 A5 . E5 .'], ['E', 'G#5 E5 B4 E5 G#5 . E5 .'], ['Am', 'A5 . G#5 A5 C6 . A5 .'], ['E', 'B5 A5 G#5 F5 E5 . . .'],
+  ['Am', 'A4 C5 E5 C5 A5 . E5 .'], ['Dm', 'F5 A5 D6 A5 F5 . D5 .'], ['E', 'E5 F5 G#5 B5 D6 . B5 .'], ['Am', 'A5 . E5 . A5 . . .'],
+  ['C', 'G5 . E5 G5 C6 . G5 .'], ['G', 'B5 . G5 B5 D6 . . .'], ['F', 'C6 . A5 F5 A5 . C6 .'], ['C', 'G5 . E5 . C5 . . .'],
+  ['Dm', 'D5 F5 A5 F5 D6 . A5 .'], ['Am', 'C6 B5 A5 E5 C5 . E5 .'], ['E', 'E5 . F5 . F#5 . G5 .'], ['E', 'G#5 . B5 . D6 . E6 .'],
 ];
 
 const hertz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -155,6 +169,8 @@ export function tune(name: Tune, rate = TUNE_RATE): Float32Array {
     }
     return tape.level(0.12);
   }
+  if (name === 'grip') return grip(rate);
+  if (name === 'dance') return polka(rate);
   const tape = new Tape(rate, 60 / 94, YARD.length * 4);
   if (name === 'yard') {
     melody(tape, YARD, 0.06, 0.42);
@@ -180,6 +196,49 @@ export function tune(name: Tune, rate = TUNE_RATE): Float32Array {
     tape.drum(bar * 4, 0.7);
     tape.drum(bar * 4 + 2, 0.6);
     tape.drum(bar * 4 + 3.5, 0.4);
+  }
+  return tape.level(0.12);
+}
+
+/** Satu ketukan sama dengan satu detik, supaya pas dengan babak adegannya. */
+function grip(rate: number): Float32Array {
+  const tape = new Tape(rate, 1, GRIP.end);
+  // Dua nada berhimpitan yang makin rapat selama terjepit.
+  for (let at = 0.05, n = 0; at < GRIP.toss; at += 0.3 - at * 0.09, n++) {
+    tape.pluck(at, n % 2 ? 53 : 52, 0.4 + at * 0.15, 0.97);
+    tape.bass(at, n % 2 ? 41 : 40, 0.3 + at * 0.1, 9);
+    if (n % 2) tape.block(at, 0.12 + at * 0.05, 760);
+  }
+  // Terlempar: tangga nada naik sampai paruhnya menutup.
+  const steps = 14;
+  for (let i = 0; i < steps; i++) {
+    const at = GRIP.toss + (i / steps) * (GRIP.snap - GRIP.toss);
+    tape.bamboo(at, 64 + i, 0.3 + i * 0.025);
+    tape.shaker(at, 0.08 + i * 0.012);
+    if (i % 2 === 0) tape.drum(at, 0.3 + i * 0.03);
+  }
+  tape.drum(GRIP.snap, 1);
+  tape.bass(GRIP.snap, 33, 0.7, 5);
+  // Hening selama menelan, lalu tiga ketukan aba-aba.
+  for (let i = 3; i > 0; i--) tape.block(GRIP.end - i * (DANCE_BEAT / 2), 0.4, i === 1 ? 1180 : 880);
+  return tape.level(0.13);
+}
+
+function polka(rate: number): Float32Array {
+  const tape = new Tape(rate, DANCE_BEAT, DANCE.length * 4);
+  melody(tape, DANCE, 0, 0.42);
+  for (let bar = 0; bar < DANCE.length; bar++) {
+    const [low, fifth, ...notes] = chordAt(DANCE, bar, false);
+    const last = bar >= DANCE.length - 2;
+    for (let i = 0; i < 4; i++) {
+      const at = bar * 4 + i;
+      tape.drum(at, i % 2 ? 0.4 : 0.65);
+      if (i % 2) notes.forEach((n, j) => tape.pluck(at + j * 0.02, n, 0.3, 0.975));
+      else tape.bass(at, i ? fifth : low, 0.42, 7);
+      tape.pluck(at + 0.5, low + 12, 0.22, 0.96);
+      tape.block(at + 0.5, 0.13, i === 3 ? 1180 : 880);
+      for (let j = 0; j < 4; j++) tape.shaker(at + j / 4, (j % 2 ? 0.05 : 0.09) + (last ? (at % 8) * 0.014 : 0));
+    }
   }
   return tape.level(0.12);
 }

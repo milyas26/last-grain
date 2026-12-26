@@ -123,7 +123,7 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/confi
 
 ## Musik latar
 
-Musiknya dihitung saat halaman dibuka oleh `app/src/platform/tunes.ts`, jadi tidak ada berkas musik dan tidak ada lisensi yang perlu dicantumkan. `app/src/platform/music.ts` memilih lagu sesuai layar, menambah lapisan tegang saat dikejar, dan memunculkan suara ayam di beranda dan ruang tunggu. Musik bisa dimatikan sendiri di Pengaturan.
+Musiknya dihitung saat halaman dibuka oleh `app/src/platform/tunes.ts`, jadi tidak ada berkas musik dan tidak ada lisensi yang perlu dicantumkan. `app/src/platform/music.ts` memilih lagu sesuai layar, menambah lapisan tegang saat dikejar, dan memunculkan suara ayam di beranda dan ruang tunggu. Saat pemain ditelan, musiknya mencekam lalu berganti jadi polka, dan ayamnya joget mengikuti ketukannya (`app/src/view/dance.ts`). Musik bisa dimatikan sendiri di Pengaturan.
 
 ## Rekaman suara ayam
 

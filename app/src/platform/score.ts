@@ -3,6 +3,7 @@ import type { Ui } from '../view/ui';
 import { CHAMPION, LOST, WON } from '../view/cinema';
 import type { Sfx } from './audio';
 import type { Flock } from './flock';
+import { DANCE_BEAT } from './tunes';
 
 type Cue = [at: number, play: () => void];
 
@@ -50,9 +51,10 @@ export class Score {
       [LOST.over + 0.02, () => sfx.whistle(false)],
       [LOST.snap, () => { sfx.snap(); ui.caption('Hap!'); }],
       [LOST.snap + 0.3, () => sfx.gulp()],
-      [LOST.swallowed, () => { ui.caption(''); sfx.burp(); }],
-      [LOST.leaf, () => sfx.sad()],
-      [LOST.landed + 0.15, () => say(hen.rooster ? 'cluck' : 'petok')],
+      [LOST.swallowed, () => { ui.caption('Kenyang!'); sfx.burp(); }],
+      [LOST.dance + DANCE_BEAT, () => ui.caption('')],
+      [LOST.dance + DANCE_BEAT * 4, () => say(hen.rooster ? 'cluck' : 'petok')],
+      [LOST.dance + DANCE_BEAT * 9, () => say('croon')],
     ];
   }
 

@@ -213,14 +213,6 @@ export class Sfx {
     this.tone('square', 92, 62, 0.34, 0.12, 0.02);
   }
 
-  /** Lagu sedih pendek, turun setengah nada tiap kali. */
-  sad(): void {
-    for (const [f, at, long] of [[392, 0, 0.42], [370, 0.45, 0.42], [349, 0.9, 0.42], [330, 1.35, 1.3]]) {
-      this.tone('triangle', f, f * 0.97, long, 0.24, at);
-      this.tone('sine', f / 2, f * 0.485, long, 0.2, at);
-    }
-  }
-
   drum(): void {
     this.tone('sine', 112, 46, 0.75, 0.95);
     this.hiss(420, 160, 0.09, 0.5, 0.8);

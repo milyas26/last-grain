@@ -6,8 +6,8 @@ import { grassy } from './ground';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 
-/** Detik tiap babak setelah dimakan: terjepit, dilempar, dilihat dari atas, ditelan, lalu tinggal daunnya. */
-export const LOST = { cut: 0.22, dip: 1.65, toss: 2, over: 2.8, snap: 3.5, swallowed: 4.4, leaf: 4.9, landed: 6.4, end: 7.4 };
+/** Detik tiap babak setelah dimakan: terjepit, dilempar, dilihat dari atas, ditelan, lalu ayamnya joget sementara daunnya turun. */
+export const LOST = { cut: 0.22, dip: 1.65, toss: 2, over: 2.8, snap: 3.5, swallowed: 4.4, dance: 4.9, landed: 6.4, end: 10.4 };
 /** Detik tiap babak setelah selamat: matahari tenggelam, mengintip, lalu pesta. */
 export const WON = { peek: 2.9, sure: 3.6, party: 4, end: 8 };
 
@@ -116,7 +116,7 @@ export function planWin(sim: Simulation): { x: number; z: number } {
 }
 
 /** `bite` ujung paruh, `hero` butir pemain, `top` titik lepas saat dilempar. */
-export function lossShot(t: number, p: LossPlan, bite: THREE.Vector3, hero: THREE.Vector3, top: THREE.Vector3, leaf: THREE.Vector3, out: Shot): void {
+export function lossShot(t: number, p: LossPlan, bite: THREE.Vector3, hero: THREE.Vector3, top: THREE.Vector3, leaf: THREE.Vector3, narrow: boolean, out: Shot): void {
   const { eye, look } = out;
   if (t < LOST.toss) {
     // Muka panik dari dekat, kamera merapat pelan.
@@ -137,18 +137,19 @@ export function lossShot(t: number, p: LossPlan, bite: THREE.Vector3, hero: THRE
     eye.y = top.y + 4.7;
     look.copy(bite);
     out.fov = 44;
-  } else if (t < LOST.leaf) {
+  } else if (t < LOST.dance) {
     // Leher dari samping, gumpalannya kelihatan turun.
-    const near = lerp(1, 0.9, smoothstep(t, LOST.snap, LOST.leaf));
+    const near = lerp(1, 0.9, smoothstep(t, LOST.snap, LOST.dance));
     fromHen(p, 1.7, 2.8 * near, 3.9, eye);
     fromHen(p, 0.95, 0, 4.1, look);
     out.fov = 50;
   } else {
-    // Dari tanah: daunnya mendarat, ayamnya menjulang.
-    const k = smoothstep(t, LOST.leaf, LOST.end + 2);
-    fromHen(p, lerp(4.9, 4.6, k), 1.5, 0.3, eye);
-    fromHen(p, 1.5, 0.25, 1.3 + leaf.y * 0.15, look);
-    out.fov = 70;
+    // Dari tanah: daunnya mendarat, lalu kamera mendekat dan berayun menonton ayamnya joget.
+    const k = smoothstep(t, LOST.dance, LOST.landed + 0.6);
+    const sway = Math.sin((t - LOST.dance) * 0.9) * k;
+    fromHen(p, lerp(4.9, 4.25, k), lerp(1.5, 1, k) + sway * 0.45, lerp(0.3, 0.55, k), eye);
+    fromHen(p, lerp(1.5, 0.3, k), lerp(0.25, 0, k), lerp(1.3 + leaf.y * 0.15, 2.35, k), look);
+    out.fov = lerp(70, narrow ? 66 : 80, k);
   }
 }
 

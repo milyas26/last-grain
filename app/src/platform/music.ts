@@ -1,18 +1,22 @@
 import type { Danger } from '@ayam/game/simulation';
 import type { Sfx } from './audio';
-import { tune, TUNE_RATE, TUNES, type Tune } from './tunes';
+import { DANCE_BEAT, tune, TUNE_RATE, TUNES, type Tune } from './tunes';
 
-/** home: beranda dan ruang tunggu. rest: hasil dan papan juara. yard: saat main. off: adegan akhir punya suaranya sendiri. */
-export type Mood = 'home' | 'rest' | 'yard' | 'off';
+/**
+ * home: beranda dan ruang tunggu. rest: hasil dan papan juara. yard: saat main. grip: terjepit sampai ditelan.
+ * dance: ayam joget. encore: jogetnya lanjut di belakang layar hasil. off: adegan selamat punya suaranya sendiri.
+ */
+export type Mood = 'home' | 'rest' | 'yard' | 'grip' | 'dance' | 'encore' | 'off';
 
 /** Keras tiap lagu. Saat main sengaja pelan supaya langkah ayam tetap terdengar. */
-const LEVEL = { home: 0.42, rest: 0.26, yard: 0.3, rush: 0.34 };
+const LEVEL = { home: 0.42, rest: 0.26, yard: 0.3, rush: 0.34, grip: 0.5, dance: 0.5, encore: 0.26 };
 const HEAT: Partial<Record<Danger, number>> = { chase: 1, suspect: 0.4 };
 
 interface Voice {
   source: AudioBufferSourceNode;
   gain: GainNode;
   level: number;
+  from: number;
 }
 
 /** Musik latar yang mengikuti layar dan bahaya, ditambah ayam-ayam di beranda. */
@@ -43,13 +47,25 @@ export class Music {
     this.set('yard', on && mood === 'yard' ? LEVEL.yard : 0);
     // Lapisan tegang ikut berputar tanpa suara, supaya ketukannya selalu pas.
     this.set('rush', on && mood === 'yard' ? Math.max(0.0001, Math.round(this.heat * 20) / 20 * LEVEL.rush) : 0);
+    this.set('grip', on && mood === 'grip' ? LEVEL.grip : 0, 0.02);
+    this.set('dance', on && mood === 'dance' ? LEVEL.dance : on && mood === 'encore' ? LEVEL.encore : 0, 0.02);
     if (mood === 'home') this.hens(ctx.currentTime);
     else this.nextHen = 0;
   }
 
-  private set(name: Tune, level: number): void {
+  /** Ketukan joget yang sedang terdengar, supaya kaki ayamnya jatuh tepat di musiknya. Null kalau musiknya tidak bunyi. */
+  get beat(): number | null {
+    const v = this.voices.dance;
+    const ctx = this.sfx.deck?.ctx;
+    if (!v || ctx?.state !== 'running') return null;
+    return Math.max(0, ctx.currentTime - v.from - (ctx.outputLatency || 0)) / DANCE_BEAT;
+  }
+
+  /** `attack` detik sampai lagunya masuk penuh saat baru dimulai. */
+  private set(name: Tune, level: number, attack = 0.35): void {
     const { ctx, bus } = this.sfx.deck!;
     let v = this.voices[name];
+    const fresh = !v;
     if (!v) {
       if (!level) return;
       const buffer = this.load(name, ctx);
@@ -59,17 +75,17 @@ export class Music {
       gain.gain.value = 0;
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      source.loop = true;
+      source.loop = name !== 'grip';
       source.connect(gain).connect(bus);
       source.onended = () => gain.disconnect();
       source.start();
-      this.voices[name] = v = { source, gain, level: 0 };
+      this.voices[name] = v = { source, gain, level: 0, from: ctx.currentTime };
     }
     if (v.level === level) return;
     v.level = level;
     const now = ctx.currentTime;
     v.gain.gain.cancelScheduledValues(now);
-    v.gain.gain.setTargetAtTime(level, now, level ? 0.35 : 0.2);
+    v.gain.gain.setTargetAtTime(level, now, level ? (fresh ? attack : 0.35) : 0.2);
     if (level) return;
     v.source.stop(now + 1.5);
     delete this.voices[name];

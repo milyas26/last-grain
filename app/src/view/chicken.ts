@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Dance } from './dance';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRng } from '@ayam/game/rng';
 import { canvasTexture, mesh, std } from './models';
@@ -15,6 +16,7 @@ export interface HenPose {
   snap: number;
   /** Paruh menganga, 0 sampai 1. */
   gape: number;
+  dance: Dance | null;
 }
 
 interface Plume {
@@ -279,6 +281,8 @@ export class Chicken {
   lump = 9;
   private readonly body = new THREE.Group();
   private readonly tail = new THREE.Group();
+  private squat = 0;
+  private readonly raise = [0, 0];
   private readonly neck: THREE.Mesh;
   private readonly hackles: THREE.InstancedMesh;
   private readonly hackleAt: { s: number; a: number; long: number; wide: number }[] = [];
@@ -678,6 +682,11 @@ export class Chicken {
     this.body.position.y = BODY_Y - Math.abs(step) * 0.05 * go + Math.sin(clock * 2.1) * 0.012;
     this.body.scale.x = 1 + Math.sin(clock * 2.1) * 0.008;
     this.tail.rotation.x = -this.down * 0.12 + Math.sin(clock * 1.3) * 0.02 + step * 0.03 * go;
+    const { dance } = p;
+    this.squat += ((dance?.squat ?? 0) - this.squat) * k;
+    this.body.position.y -= this.squat;
+    this.body.rotation.z += dance?.roll ?? 0;
+    this.tail.rotation.y = dance?.wag ?? 0;
 
     this.head.rotation.set(this.down * 1.35 + up * 0.08, (p.look + this.glance.x) * up, this.glance.y * up, 'YXZ');
     this.head.position.copy(this.headAt);
@@ -687,7 +696,7 @@ export class Chicken {
     this.head.position.addScaledVector(this.dir, REACH - BEAK);
     this.bendNeck();
 
-    this.legs.forEach((leg, i) => this.walk(leg, i, clock, p.kick, go));
+    this.legs.forEach((leg, i) => this.walk(leg, i, clock, p.kick, go, dance));
 
     this.flap = Math.max(0, this.flap - dt);
     const mad = p.angry > 0.95;
@@ -695,7 +704,10 @@ export class Chicken {
     const beatWing = this.spread * (0.45 + Math.abs(Math.sin(clock * 17)) * 0.75);
     this.wings.forEach((w, i) => {
       const s = i ? 1 : -1;
-      w.rotation.set(0, -s * beatWing * 0.35, s * beatWing);
+      this.raise[i] += ((dance?.wings[i] ?? 0) - this.raise[i]) * k;
+      const open = Math.max(beatWing, this.raise[i] * 1.7);
+      // Saat joget ujung sayapnya direntangkan ke samping, supaya terlihat dari depan.
+      w.rotation.set(0, -s * (beatWing * 0.35 + this.raise[i]), s * open);
     });
     // Kedip singkat, dan kelopak turun saat marah.
     const blink = (clock + this.legs[0].side) % 3.7 < 0.11 ? 1 : 0;
@@ -762,7 +774,7 @@ export class Chicken {
   }
 
   /** Telapak menapak diam saat badan lewat, lalu terangkat dengan jari menguncup. */
-  private walk(leg: (typeof this.legs)[number], i: number, clock: number, kick: boolean, go: number): void {
+  private walk(leg: (typeof this.legs)[number], i: number, clock: number, kick: boolean, go: number, dance: Dance | null): void {
     const turn = ((this.stride / (Math.PI * 2) + i * 0.5) % 1 + 1) % 1;
     const swing = turn > 0.5 ? (turn - 0.5) * 2 : 0;
     let z = (turn <= 0.5 ? 1 - turn * 4 : -1 + 2 * THREE.MathUtils.smoothstep(swing, 0, 1)) * STEP * go;
@@ -773,6 +785,11 @@ export class Chicken {
       z = rake < 0.35 ? THREE.MathUtils.lerp(-0.5, 0.6, rake / 0.35) : THREE.MathUtils.lerp(0.6, -0.5, (rake - 0.35) / 0.65);
       y = rake < 0.35 ? Math.sin((rake / 0.35) * Math.PI) * 0.4 : 0.03;
       curl = y;
+    }
+    if (dance) {
+      z += dance.kick[i];
+      y += dance.lift[i];
+      curl = Math.min(1, dance.lift[i] * 1.6);
     }
     const hipY = HIP.y + (this.body.position.y - BODY_Y);
     leg.tibia.position.set(leg.side * HIP.x, hipY, HIP.z);

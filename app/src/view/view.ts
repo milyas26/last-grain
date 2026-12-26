@@ -5,7 +5,9 @@ import type { Food } from '@ayam/game/friends';
 import type { Hen } from '@ayam/game/hens';
 import { jumpAge, jumpHeight } from '@ayam/game/player';
 import type { SimEvent, Simulation } from '@ayam/game/simulation';
+import { DANCE_BEAT } from '../platform/tunes';
 import { BITE, Chicken, type HenPose } from './chicken';
+import { dance } from './dance';
 import { CHAMPION, Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
 import { Buddy, cover, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout, yard } from './models';
 
@@ -95,7 +97,9 @@ export class View {
   private readonly v = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
   private readonly heroAt = new THREE.Vector3();
-  private readonly pose: HenPose = { head: new THREE.Vector3(), down: 0, look: 0, speed: 0, kick: false, angry: 0, snap: 8, gape: 0 };
+  private readonly pose: HenPose = { head: new THREE.Vector3(), down: 0, look: 0, speed: 0, kick: false, angry: 0, snap: 8, gape: 0, dance: null };
+  /** Ketukan musik joget yang sedang terdengar. Null berarti ikut detik adegan. */
+  beat: number | null = null;
 
   // Adegan akhir ronde.
   private readonly skylight = new THREE.HemisphereLight(0xdff2ff, 0xb98d5c, 1.1);
@@ -297,7 +301,7 @@ export class View {
     const lost = !!sim.result && !sim.result.won;
     const won = !!sim.result?.won;
     if (lost && since > LOST.cut) this.loss ??= planLoss(sim.result!.hen!);
-    if (this.loss && since > LOST.leaf && !this.moved) {
+    if (this.loss && since > LOST.dance && !this.moved) {
       this.moved = true;
       this.loss = planLeaf();
       fromHen(this.loss, 1.2, 0, 3.6, this.thrown);
@@ -465,15 +469,15 @@ export class View {
     this.heroAt.y += this.hero.height;
     if (since >= LOST.snap && !this.snapped) {
       this.snapped = true;
-      if (since < LOST.leaf) this.shake = 1;
+      if (since < LOST.dance) this.shake = 1;
       this.flakes.paint([0xfff6e2, 0xf5ead2, 0xffffff]);
       if (!this.moved) this.thrown.copy(this.bite);
     }
     if (this.snapped) this.flakes.draw(since - LOST.snap, this.thrown.x, this.thrown.y, this.thrown.z, 1.5, 0.9, 0.07);
     if (!this.loss) return;
-    const k = clamp01((since - LOST.leaf) / (LOST.landed - LOST.leaf));
+    const k = clamp01((since - LOST.dance) / (LOST.landed - LOST.dance));
     const swing = Math.sin(k * Math.PI * 3.5) * (1 - k);
-    this.leftover.visible = since > LOST.leaf;
+    this.leftover.visible = since > LOST.dance;
     fromHen(this.loss, 3.2, 0.5 + swing * 0.45, lerp(2.6, 0.05, k), this.leftover.position);
     this.leftover.rotation.set(0, k * 2, swing * 0.8 + (1.35 * smoothstep(k, 0.85, 1)));
   }
@@ -554,9 +558,10 @@ export class View {
       let dir = h.prevDir + wrap(h.dir - h.prevDir) * alpha;
       let x = lerp(h.prevX, h.x, alpha);
       let z = lerp(h.prevY, h.y, alpha);
+      let hop = 0;
       const e = sim.tick - 1 + alpha - h.since;
       const p = this.pose;
-      Object.assign(p, { down: 0, look: -h.look, speed: h.speed, kick: false, angry: h.alert, snap: 8, gape: 0 });
+      Object.assign(p, { down: 0, look: -h.look, speed: h.speed, kick: false, angry: h.alert, snap: 8, gape: 0, dance: null });
       p.head.set(0, 4.1, 1.35);
       if (h.state === 'graze') {
         // Kepala turun tepat saat simulasi memakan remah.
@@ -595,6 +600,13 @@ export class View {
           bird.root.visible = offLine(x, z, this.shot.eye, this.focus) > 1.7 && Math.hypot(x - this.loss.x, z - this.loss.z) > 2;
         }
       }
+      if (this.loss && since > LOST.dance) {
+        const d = dance(this.beat ?? (since - LOST.dance) / DANCE_BEAT, p);
+        x -= Math.sin(dir) * d.side;
+        z += Math.cos(dir) * d.side;
+        dir += d.turn;
+        hop = d.hop;
+      }
       if (won) {
         // Pulang beriringan di depan matahari tenggelam.
         x = -4.6 - h.id * 1.75 + since * 2.7;
@@ -604,7 +616,7 @@ export class View {
         p.head.set(0, 4.1, 1.35);
         bird.root.visible = since < WON.peek;
       }
-      bird.root.position.set(x, 0, z);
+      bird.root.position.set(x, hop, z);
       bird.root.rotation.y = Math.PI / 2 - dir;
       bird.update(dt, clock, p);
 
@@ -667,11 +679,6 @@ export class View {
       p.head.set(0, 4.1, 1.35);
       p.down = 0;
       p.snap = 6;
-      if (t > LOST.landed - 0.5 && t < LOST.landed + 0.7) {
-        // Melirik daun yang tersisa.
-        p.head.set(0, 3, 1.75);
-        p.down = 0.5;
-      }
     }
   }
 
@@ -752,7 +759,7 @@ export class View {
     if (!menu) return;
     const p = this.pose;
     const dip = clock % 7 > 5.2;
-    Object.assign(p, { down: dip ? 1 : 0, look: Math.sin(clock * 0.7) * 0.4, speed: 0, kick: false, angry: 0, snap: 9, gape: 0 });
+    Object.assign(p, { down: dip ? 1 : 0, look: Math.sin(clock * 0.7) * 0.4, speed: 0, kick: false, angry: 0, snap: 9, gape: 0, dance: null });
     p.head.set(0, dip ? 1.3 + Math.sin(clock * 9) * 0.35 : 4.1, dip ? 1.8 : 1.35);
     this.star.root.position.set(PLAYER.startX + 1.1, 0, PLAYER.startY - 9.6);
     this.star.root.rotation.y = -0.25;
@@ -764,7 +771,7 @@ export class View {
     const k = smoothstep(time, ROUND * 0.45, ROUND);
     const ember = won && !this.champion ? smoothstep(since, 0, WON.peek) : 0;
     const night = won && !this.champion ? smoothstep(since, WON.party, WON.end) : 0;
-    const sad = lost ? smoothstep(since, LOST.snap, LOST.landed) * 0.75 : 0;
+    const sad = lost ? smoothstep(since, LOST.snap, LOST.dance) * (0.75 - smoothstep(since, LOST.dance, LOST.landed) * 0.4) : 0;
     this.sky.lerpColors(DAY_SKY, DUSK_SKY, k).lerp(EMBER_SKY, ember).lerp(NIGHT_SKY, night).lerp(SAD_SKY, sad);
     (this.scene.fog as THREE.Fog).color.copy(this.sky);
     this.sun.color.lerpColors(DAY_SUN, DUSK_SUN, k);
@@ -786,7 +793,7 @@ export class View {
     const narrow = this.camera.aspect < 0.8;
     const { shot } = this;
     if (this.loss) {
-      lossShot(since, this.loss, this.bite, this.heroAt, this.thrown, this.leftover.position, shot);
+      lossShot(since, this.loss, this.bite, this.heroAt, this.thrown, this.leftover.position, narrow, shot);
       this.focus.set(this.loss.x, 0, this.loss.z);
     } else {
       // Juara cuma sendirian, jadi kameranya boleh lebih dekat.

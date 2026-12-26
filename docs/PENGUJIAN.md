@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 70 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, musik latar, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 73 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, musik latar, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 
@@ -26,7 +26,7 @@ Pemeriksaan di browser desktop (Chromium dalam aplikasi, macOS):
 | Dikais, dikejar, kepatuk, ditelan, menang | Tampil benar, tanpa galat console |
 | Ukuran 360x640 dan 640x360 | Menu dan permainan muat |
 
-Adegan akhir (ditelan 7,4 detik, selamat 8 detik) dicek per babak di 1366x768 dan 360x640, termasuk tombol Lewati dan mulai ulang. Suaranya belum didengarkan orang.
+Adegan akhir (ditelan 10,4 detik termasuk ayam joget, selamat 8 detik) dicek per babak di 1366x768 dan 360x640, termasuk tombol Lewati dan mulai ulang. Suaranya belum didengarkan orang.
 
 Tayang di https://ayam.hubbit.city sejak 26 Desember 2026. Berkasnya sudah dibandingkan dan sama persis dengan build.
 

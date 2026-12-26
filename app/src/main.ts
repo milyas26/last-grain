@@ -12,7 +12,7 @@ import { Input } from './platform/input';
 import { share, shareText } from './platform/share';
 import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
-import { endOf } from './view/cinema';
+import { endOf, LOST } from './view/cinema';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
 import { View } from './view/view';
@@ -264,9 +264,13 @@ const stepOnce = () => sim.step(input.read(view.yaw));
 const MOODS: Record<Exclude<State, 'party'>, Mood> = { menu: 'home', playing: 'yard', paused: 'yard', ending: 'off', result: 'rest' };
 
 function playMusic(dt: number): void {
-  const mood = state === 'party' ? party!.mood : MOODS[state];
+  const lost = !!sim.result && !sim.result.won;
+  let mood = state === 'party' ? party!.mood : MOODS[state];
+  if (state === 'ending' && lost) mood = since < LOST.dance ? 'grip' : 'dance';
+  else if (state === 'result' && lost) mood = 'encore';
   const on = state === 'party' ? party!.replica.sim : sim;
   music.update(mood, mood === 'yard' && on ? on.danger : 'over', dt);
+  view.beat = music.beat;
 }
 
 function frame(now: number): void {

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { Tape, tune, TUNES } from '../src/platform/tunes';
+import { DANCE_BEAT, GRIP, Tape, tune, TUNE_RATE, TUNES } from '../src/platform/tunes';
+import { LOST } from '../src/view/cinema';
+import { ROUTINE } from '../src/view/dance';
 
 const rms = (v: Float32Array) => Math.sqrt(v.reduce((s, x) => s + x * x, 0) / v.length);
 
@@ -24,6 +26,13 @@ it('sambungan ulangnya mulus, tanpa klik', () => {
 
 it('lapisan tegang sepanjang lagu halamannya', () => {
   expect(tune('rush').length).toBe(tune('yard').length);
+});
+
+it('musik adegan ditelan pas dengan babaknya, dan putaran joget pas dengan lagunya', () => {
+  expect(GRIP).toEqual({ toss: LOST.toss, snap: LOST.snap, end: LOST.dance });
+  expect(tune('grip').length).toBe(Math.round(LOST.dance * TUNE_RATE));
+  const beats = tune('dance').length / TUNE_RATE / DANCE_BEAT;
+  expect(beats % ROUTINE).toBeCloseTo(0, 2);
 });
 
 it('senar petik setala dengan bilah bambu', () => {
