@@ -95,7 +95,7 @@ export class Room {
     if (i < 0) return;
     this.members.splice(i, 1);
     member.peer = null;
-    this.match?.leave(member.id);
+    this.forfeit(member.id);
     this.passHost();
     this.announce();
   }
@@ -195,6 +195,16 @@ export class Room {
       }
     }
     if (e.length || eaten.length) this.broadcast({ t: 'ev', e, eaten });
+  }
+
+  private forfeit(id: number): void {
+    const { match } = this;
+    if (!match || match.phase === 'over') return;
+    if (match.sim !== this.sim) this.dawn(match.sim);
+    const playing = match.phase === 'day';
+    match.leave(id);
+    // Setelah tamat tidak ada tick lagi, jadi kabar terakhirnya dikirim sekarang.
+    if (playing && this.phase === 'over') this.report(match.sim);
   }
 
   private passHost(): void {

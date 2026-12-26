@@ -11,6 +11,9 @@ export const LOST = { cut: 0.22, dip: 1.65, toss: 2, over: 2.8, snap: 3.5, swall
 /** Detik tiap babak setelah selamat: matahari tenggelam, mengintip, lalu pesta. */
 export const WON = { peek: 2.9, sure: 3.6, party: 4, end: 8 };
 
+/** Perayaan juara memakai babak pesta yang sama, mulai dari saat dia celingukan. */
+export const CHAMPION = { from: WON.peek, crowned: WON.party + 1.8, end: WON.party + 6, again: 3.4 };
+
 export const endOf = (won: boolean) => (won ? WON : LOST).end;
 
 export interface Shot {

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#DCE5E6" />
     <meta name="description" content="Jadi remah makanan di halaman belakang. Ngumpet dari ayam sampai magrib." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="The Last Grain" />
+    <meta property="og:site_name" content="Awas Ayam!" />
     <meta property="og:title" content="Kamu beras. Ayamnya lapar." />
     <meta property="og:description" content="Ngumpet di halaman belakang sampai magrib. Main langsung di browser, 75 detik satu ronde." />
     <meta property="og:url" content="https://ayam.hubbit.city/" />
@@ -17,8 +17,13 @@
     <meta property="og:image:alt" content="Butir beras kecil di depan ayam raksasa di halaman belakang" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/ikon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Awas Ayam!" />
     <link rel="apple-touch-icon" href="/ikon-180.png" />
-    <title>The Last Grain</title>
+    <title>Awas Ayam!</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -31,26 +36,25 @@
 
       <section id="menu" class="screen" aria-labelledby="title">
         <div class="zone-a">
-          <h1 id="title">The Last Grain</h1>
+          <h1 id="title">Awas Ayam!</h1>
           <p class="note">Kamu makanan ayam. Ngumpet, pindah, bertahan sampai magrib.</p>
           <p id="dare" class="note" hidden></p>
         </div>
         <div class="zone-b">
-          <fieldset id="foods">
-            <legend>Kamu jadi</legend>
-            <label><input type="radio" name="food" value="rice" /><span>Beras</span></label>
-            <label><input type="radio" name="food" value="bread" /><span>Remah roti</span></label>
-            <label><input type="radio" name="food" value="corn" /><span>Jagung</span></label>
-          </fieldset>
           <button id="play" class="primary">Main</button>
           <button id="plain" hidden>Main biasa saja</button>
           <button id="together" hidden>Main bareng</button>
-          <button id="daily"></button>
-          <div class="pair">
-            <button id="continue" hidden></button>
-            <button class="open-settings">Pengaturan</button>
+          <p id="menu-record" class="note small" hidden></p>
+          <div id="nudge" role="group" aria-label="Saran memasang game" hidden>
+            <p>Pasang di layar utama, layarnya jadi lebih lega.</p>
+            <button id="nudge-yes" class="install">Pasang</button>
+            <button id="nudge-no" class="icon" aria-label="Nanti saja"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </div>
-          <p id="menu-record" class="note small"></p>
+        </div>
+        <div class="corner">
+          <button class="icon open-settings" aria-label="Pengaturan">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 7h8M17 7h4M3 17h4M13 17h8M17 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M13 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0" /></svg>
+          </button>
         </div>
       </section>
 
@@ -175,9 +179,27 @@
       </form>
     </dialog>
 
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog">
+        <h2 id="guide-title">Pasang di layar utama</h2>
+        <ol id="guide-steps"></ol>
+        <button class="primary">Oke</button>
+      </form>
+    </dialog>
+
     <dialog id="settings" aria-labelledby="settings-title">
       <form method="dialog">
         <h2 id="settings-title">Pengaturan</h2>
+        <div id="menu-only">
+          <fieldset id="foods">
+            <legend>Kamu jadi</legend>
+            <label><input type="radio" name="food" value="rice" /><span>Beras</span></label>
+            <label><input type="radio" name="food" value="bread" /><span>Remah roti</span></label>
+            <label><input type="radio" name="food" value="corn" /><span>Jagung</span></label>
+          </fieldset>
+          <button id="daily" type="button"></button>
+          <button id="install" type="button" class="install" hidden>Pasang di layar utama</button>
+        </div>
         <label><input type="checkbox" name="sound" /> Suara</label>
         <label><input type="checkbox" name="shake" /> Getaran layar</label>
         <label><input type="checkbox" name="lefty" /> Kontrol kidal, tombol lompat di kiri</label>

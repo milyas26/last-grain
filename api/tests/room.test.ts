@@ -116,6 +116,8 @@ describe('ruangan', () => {
     expect(b.bot.room!.members.map((m) => m.id)).toEqual([2, 3]);
     expect(b.bot.room!.standings.at(-1)).toMatchObject({ id: 1, name: 'Bot 1', alive: false });
     room.remove(b.member);
+    expect(c.bot.room).toMatchObject({ phase: 'over', standings: [{ id: 3, place: 1, alive: true }, {}, {}] });
+    expect(c.bot.sim!.survivors.map((w) => w.alive)).toEqual([false, false, true]);
     room.remove(c.member);
     expect(room.empty).toBe(true);
   });

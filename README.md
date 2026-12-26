@@ -1,4 +1,4 @@
-# The Last Grain
+# Awas Ayam!
 
 Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, remah roti, atau jagung. Bertahan 75 detik sampai magrib, saat ayam masuk kandang.
 
@@ -44,7 +44,7 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 Dimainkan lewat tombol "Main bareng". `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
 
 - Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 10 detik, lalu halaman baru dengan nyawa penuh.
-- Yang ditelan jadi penonton sampai selesai. Permainan tamat saat pemain terakhir ditelan, dan urutannya dari lamanya bertahan.
+- Yang ditelan jadi penonton sampai selesai. Begitu tinggal satu yang hidup, permainan tamat dan dia dirayakan sebagai juara. Urutannya dari lamanya bertahan.
 - Ayam mengejar yang paling mencolok, dan berpaling ke pemain lain yang jauh lebih dekat. Satu patukan hanya mengenai satu pemain.
 - Ayam bertambah tiap hari sampai delapan. Kecepatan, kewaspadaan, dan patukannya naik 20% per hari sampai 2,5 kali. Angkanya ada di `CREW`, `game/src/config.ts`.
 
@@ -95,9 +95,13 @@ npm run bots -- KODE 4
 
 Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat pengembangan, dan dari `VITE_SERVER_URL` di `app/.env.production` saat build. `game/src/replica.ts` mengatur gerakannya di HP: butir sendiri langsung mengikuti tombol, yang lain diputar sekitar 0,1 detik terlambat supaya mulus. Alur layarnya ada di `app/src/party.ts`.
 
+## Pasang di layar utama
+
+`app/public/manifest.webmanifest` membuat gamenya bisa dipasang dan terbuka tanpa bilah browser. Tombolnya ada di Pengaturan, dan beranda di HP menyarankannya sampai ditutup (diam tujuh hari). Kalau browser punya jendela pasang sendiri, itu yang dibuka. Kalau tidak, seperti di iPhone, muncul petunjuk langkahnya. Logikanya di `app/src/platform/install.ts`. Game tetap butuh internet setelah dipasang.
+
 ## Tantangan dan bagikan
 
-- **Harian:** semua orang dapat halaman dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.
+- **Harian:** dibuka dari Pengaturan di beranda. Semua orang dapat halaman dan ayam yang sama, berganti tengah malam WIB. Boleh diulang, yang dicatat hasil terbaik. Selalu memakai ayam biasa, setara hari 2.
 - **Tautan teman:** `?lawan=h12-523-2` berarti tantangan nomor 12, bertahan 52,3 detik, 2 teman selamat. Ronde biasa memakai bentuk `s<seed>.<hari>-…`. Skor di tautan bisa dikarang, jadi jangan dipakai untuk papan peringkat.
 - **Penghitung anonim:** mati sampai `VITE_HITUNG_URL` diisi. Format kirimannya ada di [docs/ANGKA.md](docs/ANGKA.md).
 

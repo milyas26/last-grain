@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 62 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 66 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 
@@ -58,3 +58,5 @@ Belum diukur di VPS dan lewat jaringan HP.
 - Playtest orang: apakah tegang, adil, dan jelas tanpa dijelaskan.
 - HP fisik, Safari, dan laptop dengan grafis terintegrasi.
 - Suara ayam memakai rekaman asli yang dipotong dari bentuk gelombangnya. Pilihan potongan dan keras pelannya belum dinilai telinga orang.
+
+Pemasangan di layar utama dicoba di simulator iPhone 15 Pro (iOS 17.2): ikon, nama, dan layar penuh sampai tepi bawah benar. Jendela pasang di Android baru dicoba dengan kejadian tiruan, belum di HP asli.

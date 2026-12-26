@@ -9,7 +9,7 @@ export function shareText(r: Result, round: Round, tries: number, base: string):
   const friends = r.friends ? ` bareng ${r.friends} teman` : '';
   const story = r.won ? `Aku selamat sampai magrib${friends}!` : `Aku bertahan ${Math.floor(r.time)} detik, terus ditelan ${r.hen?.rooster ? 'jago' : 'ayam'}.`;
   return [
-    `The Last Grain · ${name}`,
+    `Awas Ayam! · ${name}`,
     story + (tries > 1 ? ` Percobaan ke-${tries}.` : ''),
     r.trail.map((m) => BOX[m]).join(''),
     `Kalahin aku: ${base}?lawan=${encode({ round, score: toScore(r) })}`,

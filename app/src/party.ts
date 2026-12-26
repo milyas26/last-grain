@@ -10,13 +10,13 @@ import { Link, savedSeat } from './platform/link';
 import type { Score } from './platform/score';
 import { share } from './platform/share';
 import type { Store } from './platform/storage';
-import { endOf } from './view/cinema';
+import { CHAMPION, endOf } from './view/cinema';
 import { PartyUi, type RoomState } from './view/party-ui';
 import type { Ui } from './view/ui';
 import type { Cast, View } from './view/view';
 
-/** play: main atau menonton. loss: adegan ditelan. rest: adegan magrib dan hitung mundur. */
-type Stage = 'form' | 'lobby' | 'play' | 'loss' | 'rest' | 'board';
+/** play: main atau menonton. loss: adegan ditelan. rest: adegan magrib dan hitung mundur. crown: perayaan juara. */
+type Stage = 'form' | 'lobby' | 'play' | 'loss' | 'rest' | 'crown' | 'board';
 
 export interface PartyParts {
   url: string;
@@ -77,23 +77,25 @@ export class Party {
   frame(dt: number, clock: number): boolean {
     const { sim } = this.replica;
     if (!sim || !this.room || this.stage === 'form' || this.stage === 'lobby') return false;
-    // Tanpa adegan ditelan, halaman menu lebih enak dilihat daripada halaman yang sudah bubar.
-    if (this.stage === 'board' && !this.still) return false;
+    // Datang setelah perayaan: halaman menu lebih enak dilihat daripada halaman yang sudah bubar.
+    if (this.stage === 'board' && !this.still && !this.p.view.champion) return false;
     const { view, ui, score, flock } = this.p;
     this.alpha = this.stepper.advance(dt, () => this.step());
     this.handle(sim);
 
     if (this.stage === 'play') {
       if (this.replica.settled && this.room.phase === 'rest') this.magrib(sim);
-      else if (this.replica.settled && this.room.phase === 'over') this.board();
+      else if (this.replica.settled && this.room.phase === 'over') this.finale(sim);
       else {
         ui.update(sim);
         flock.update(sim, view.yaw, dt);
       }
     }
     if (this.stage !== 'play') this.since += dt;
-    if (this.stage === 'loss' || this.stage === 'rest') score.update(this.since);
+    if (this.stage === 'rest' && this.room.phase === 'over') this.finale(sim);
+    if (this.stage === 'loss' || this.stage === 'rest' || this.stage === 'crown') score.update(this.since);
     if (this.stage === 'loss' && this.since > endOf(false)) this.skip();
+    if (this.stage === 'crown' && this.since > CHAMPION.end) this.board();
     if (this.stage === 'rest') this.ui.rest(sim.day + 1, (this.restUntil - performance.now()) / 1000);
 
     const scene = this.still ?? sim;
@@ -104,11 +106,13 @@ export class Party {
     return true;
   }
 
-  /** Lewati adegan ditelan. */
+  /** Lewati adegan ditelan atau perayaan. */
   skip(): void {
+    if (this.stage === 'crown') this.board();
     if (this.stage !== 'loss') return;
     this.p.score.stop();
-    if (this.room?.phase === 'over') this.board();
+    const { sim } = this.replica;
+    if (this.room?.phase === 'over' && sim) this.finale(sim);
     else {
       this.still = null;
       this.play();
@@ -117,7 +121,7 @@ export class Party {
 
   /** Tombol menu atau Escape. Permainannya tidak berhenti. */
   menu(): void {
-    if (this.stage === 'loss') this.skip();
+    if (this.stage === 'loss' || this.stage === 'crown') this.skip();
     else if (this.stage === 'form') this.quit();
     else if (this.stage === 'play' && !this.ui.dialog.open) this.ui.dialog.showModal();
   }
@@ -236,9 +240,27 @@ export class Party {
     this.p.score.start(sim.result, sim);
   }
 
-  private film(stage: 'loss' | 'rest'): void {
+  /** Semua orang menonton juaranya dirayakan. */
+  private finale(sim: Simulation): void {
+    const alive = this.room!.standings.filter((s) => s.alive);
+    const winner = alive.length === 1 && sim.survivors.find((w) => w.id === alive[0].id);
+    // Yang terakhir ditelan berbarengan: tidak ada yang bisa dirayakan sendirian.
+    if (!winner) return this.board();
+    for (const w of sim.survivors) if (w !== winner) w.lives = 0;
+    sim.me = winner;
+    sim.result = { won: true, day: sim.day, time: sim.time, friends: 0, spotted: winner.spotted, hen: null, trail: [] };
+    this.still = null;
+    this.p.view.champion = true;
+    this.p.view.aside = false;
+    const own = winner.id === this.replica.you;
+    this.film('crown', CHAMPION.from);
+    this.ui.sign(own ? 'Kamu yang terakhir bertahan!' : `Juaranya ${this.nameOf(winner.id)}!`, true);
+    this.p.score.champion(own);
+  }
+
+  private film(stage: 'loss' | 'rest' | 'crown', since = 0): void {
     this.stage = stage;
-    this.since = 0;
+    this.since = since;
     this.p.input.active = false;
     this.p.input.reset();
     this.ui.dialog.close();
@@ -247,6 +269,7 @@ export class Party {
 
   private play(): void {
     this.stage = 'play';
+    this.p.view.champion = false;
     this.since = 0;
     this.p.score.stop();
     this.p.ui.caption('');
@@ -259,6 +282,9 @@ export class Party {
 
   private board(): void {
     this.stage = 'board';
+    this.p.view.aside = true;
+    // Perayaan yang dilewati langsung ke bagian bermahkota.
+    if (this.p.view.champion) this.since = Math.max(this.since, CHAMPION.crowned);
     this.p.input.active = false;
     this.p.input.reset();
     this.p.score.stop();
@@ -322,6 +348,7 @@ export class Party {
     this.p.input.active = false;
     this.p.input.reset();
     this.still = null;
+    this.p.view.champion = false;
     this.replica.sim = null;
     this.ui.dialog.close();
     this.ui.mode(false);

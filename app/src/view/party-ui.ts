@@ -202,12 +202,16 @@ export class PartyUi {
 
   /** Hitung mundur ke hari berikutnya. Null menyembunyikannya. */
   rest(day: number, left: number | null): void {
-    const text = left === null ? '' : `Hari ${day} mulai dalam ${Math.max(1, Math.ceil(left))}`;
+    this.sign(left === null ? '' : `Hari ${day} mulai dalam ${Math.max(1, Math.ceil(left))}`, false);
+  }
+
+  /** Tulisan di atas adegan. */
+  sign(text: string, skippable: boolean): void {
     if (text === this.restShown) return;
     this.restShown = text;
     this.el('rest').hidden = !text;
     this.el('rest').textContent = text;
-    this.el('skip').hidden = !!text;
+    this.el('skip').hidden = !!text && !skippable;
   }
 
   online(on: boolean): void {

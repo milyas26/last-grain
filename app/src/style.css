@@ -14,6 +14,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; backgrou
 body { font: 500 16px/1.35 system-ui, sans-serif; }
 
 #stage { position: fixed; inset: 0; height: 100dvh; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* Setelah dipasang di iPhone, 100dvh berhenti sebelum tepi bawah layar. */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body, #stage { height: 100vh; } }
 #world { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 .screen { --t: max(12px, env(safe-area-inset-top)); --r: max(14px, env(safe-area-inset-right)); --b: max(16px, env(safe-area-inset-bottom)); --l: max(14px, env(safe-area-inset-left)); position: absolute; inset: 0; pointer-events: none; }
@@ -68,10 +70,25 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #lives { display: flex; gap: 5px; align-items: center; height: 32px; }
 #lives i { width: 15px; height: 24px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; transform: rotate(18deg); }
 #lives i.gone { background: transparent; border-style: dashed; opacity: 0.55; }
+#menu.dared #together { display: none; }
+/* Judul turun sedikit supaya tidak menabrak tombol pengaturan di pojok. */
+.portrait #menu .zone-a { top: calc(var(--t) + 60px); }
+/* Saran memasang, sekali tutup hilang seminggu. */
+#nudge { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--plate); font-size: 14px; line-height: 1.25; pointer-events: auto; }
+#nudge p { flex: 1; }
+/* Kolom tombol di layar rebah terlalu sempit untuknya. */
+.landscape #nudge { position: fixed; left: 50%; bottom: var(--b); transform: translateX(-50%); width: max-content; }
+#nudge button { flex: none; min-height: 44px; }
+#nudge .icon { width: 44px; height: 44px; border-color: transparent; }
+#nudge .install, #install { background: var(--yolk); }
+#nudge .install:hover, #install:hover { background: #ffc04d; }
+#menu.dared #nudge { display: none; }
+#guide ol { display: grid; gap: 10px; margin: 6px 0 16px; padding-left: 22px; }
+#menu-only { display: grid; gap: 10px; margin-bottom: 8px; }
 #foods { display: flex; gap: 6px; padding: 0; border: 0; pointer-events: auto; }
-#foods legend { width: fit-content; margin-bottom: 6px; padding: 3px 9px; border-radius: 8px; background: var(--plate); font-size: 14px; }
-#foods label { position: relative; flex: 1; }
-#foods input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#foods legend { margin-bottom: 6px; padding: 0; }
+#foods label { position: relative; display: block; flex: 1; }
+#foods input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 #foods span { display: grid; place-items: center; min-height: 48px; padding: 4px 6px; border: 2px solid var(--ink); border-radius: 10px; background: var(--plate); font-size: 15px; font-weight: 700; line-height: 1.1; text-align: center; }
 #foods input:checked + span { background: var(--yolk); box-shadow: inset 0 0 0 2px var(--ink); }
 #foods input:focus-visible + span { outline: 3px solid var(--danger); outline-offset: 3px; }

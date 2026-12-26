@@ -2,7 +2,7 @@ import { CREW, HZ, ROUND } from './config.ts';
 import type { Action } from './player.ts';
 import { Simulation } from './simulation.ts';
 
-/** day: bermain. rest: sudah magrib, menunggu hari berikutnya. over: semua sudah ditelan. */
+/** day: bermain. rest: sudah magrib, menunggu hari berikutnya. over: tinggal satu, atau tidak ada lagi. */
 export type Phase = 'day' | 'rest' | 'over';
 
 export interface Standing {
@@ -16,7 +16,7 @@ export interface Standing {
   place: number;
 }
 
-/** Permainan bersama: hari demi hari sampai pemain terakhir ditelan. Yang ditelan tidak ikut lagi besoknya. */
+/** Permainan bersama: hari demi hari sampai tinggal satu pemain, dan dialah juaranya. Yang ditelan tidak ikut lagi besoknya. */
 export class Match {
   phase: Phase = 'day';
   day = 1;
@@ -57,7 +57,7 @@ export class Match {
       return;
     }
     this.gone.set(id, { day: this.day, time: this.day * ROUND });
-    if (this.gone.size === this.crew.length) this.phase = 'over';
+    if (this.decided) this.phase = 'over';
   }
 
   /** Urutan dari yang bertahan paling lama. */
@@ -74,14 +74,21 @@ export class Match {
     return list;
   }
 
+  /** Sudah ketahuan juaranya. Kalau dari awal memang sendirian, main sampai ditelan. */
+  private get decided(): boolean {
+    return this.crew.length - this.gone.size <= (this.crew.length > 1 ? 1 : 0);
+  }
+
   private settle(): void {
     for (const who of this.sim.survivors) {
       if (who.goneAt === null || this.gone.has(who.id)) continue;
       this.gone.set(who.id, { day: this.day, time: (this.day - 1) * ROUND + Math.max(0, who.goneAt) / HZ });
     }
-    if (!this.sim.result) return;
-    this.phase = this.sim.result.won ? 'rest' : 'over';
-    this.rested = 0;
+    if (this.decided) this.phase = 'over';
+    else if (this.sim.result) {
+      this.phase = 'rest';
+      this.rested = 0;
+    }
   }
 
   /** Halaman baru tiap hari, nyawa penuh lagi. */

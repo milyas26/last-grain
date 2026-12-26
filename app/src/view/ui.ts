@@ -4,6 +4,7 @@ import { FRIENDS, type Food } from '@ayam/game/friends';
 import { jumpReady } from '@ayam/game/player';
 import type { Danger, Result, SimEvent, Simulation } from '@ayam/game/simulation';
 import type { Mark } from '@ayam/game/trail';
+import type { Way } from '../platform/install';
 import type { Shared } from '../platform/share';
 import type { ScreenPoint } from './view';
 import type { Best, Store, Toggle } from '../platform/storage';
@@ -13,13 +14,15 @@ export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'result' | 'form' | 
 export interface UiActions {
   start(): void;
   daily(): void;
-  resumeDay(): void;
   again(): void;
   share(): void;
   menu(): void;
   pause(): void;
   resume(): void;
   skip(): void;
+  /** Pasang di layar utama, atau tutup sarannya. */
+  install(): void;
+  later(): void;
   food(food: Food): void;
   setting(key: Toggle, value: boolean): void;
 }
@@ -40,6 +43,12 @@ const DANGER: Record<Danger, string> = {
   suspect: 'Ada ayam curiga!',
   chase: 'Dikejar! Belok!',
   over: '',
+};
+
+const STEPS: Record<Exclude<Way, 'prompt' | null>, string[]> = {
+  ios: ['Ketuk tombol Bagikan di browser, kotak dengan panah ke atas. Kalau tidak kelihatan, ketuk titik tiga dulu.', 'Geser ke bawah, pilih "Tambah ke Layar Utama", lalu ketuk Tambah.', 'Buka gamenya dari ikon baru di layar utama.'],
+  android: ['Ketuk menu browser, biasanya titik tiga di pojok.', 'Pilih "Instal aplikasi" atau "Tambahkan ke layar utama".', 'Buka gamenya dari ikon baru di layar utama.'],
+  inapp: ['Halaman ini terbuka di dalam aplikasi lain, jadi belum bisa dipasang.', 'Buka menu di pojok layar, lalu pilih buka di browser.', 'Dari sana, buka Pengaturan dan ketuk Pasang di layar utama.'],
 };
 
 const seconds = (t: number) => `${Math.floor(t)} dtk`;
@@ -94,10 +103,12 @@ export class Ui {
   ) {
     const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
     click('play', actions.start);
-    click('daily', actions.daily);
+    click('daily', () => {
+      this.dialog.close();
+      actions.daily();
+    });
     click('plain', actions.menu);
     click('share', actions.share);
-    click('continue', actions.resumeDay);
     click('again', actions.again);
     click('restart', actions.again);
     click('home', actions.menu);
@@ -105,11 +116,13 @@ export class Ui {
     click('pause', actions.pause);
     click('resume', actions.resume);
     click('skip', actions.skip);
+    click('nudge-no', actions.later);
+    for (const b of document.querySelectorAll('.install')) b.addEventListener('click', actions.install);
     click('sound', () => actions.setting('sound', !store.settings.sound));
     for (const b of document.querySelectorAll('.open-settings')) b.addEventListener('click', () => this.dialog.showModal());
     this.dialog.addEventListener('change', (e) => {
       const input = e.target as HTMLInputElement;
-      actions.setting(input.name as Toggle, input.checked);
+      if (input.type === 'checkbox') actions.setting(input.name as Toggle, input.checked);
     });
     // Menahan Enter atau Spasi tidak boleh menekan tombol di layar yang baru muncul.
     addEventListener('keydown', (e) => {
@@ -135,12 +148,14 @@ export class Ui {
     }
     if (focus && !(name === 'form' && this.stage.classList.contains('touch'))) this.el(focus).focus({ preventScroll: true });
     else (document.activeElement as HTMLElement | null)?.blur();
+    // Ganti makanan dan tantangan harian hanya dari beranda, bukan di tengah ronde.
+    this.el('menu-only').hidden = name !== 'menu';
     if (name === 'menu') this.syncRecord();
   }
 
   syncSettings(): void {
     const s = this.store.settings;
-    for (const input of this.dialog.querySelectorAll('input')) input.checked = s[input.name as Toggle];
+    for (const input of this.dialog.querySelectorAll<HTMLInputElement>('[type=checkbox]')) input.checked = s[input.name as Toggle];
     this.el('sound').setAttribute('aria-pressed', String(s.sound));
     this.stage.classList.toggle('lefty', s.lefty);
     this.syncRecord();
@@ -157,7 +172,27 @@ export class Ui {
     this.el('play').textContent = c ? 'Terima tantangan' : 'Main';
     this.el('plain').hidden = !c;
     this.dared = !!c;
+    this.el('menu').classList.toggle('dared', this.dared);
     this.syncRecord();
+  }
+
+  /** `can` menampilkan tombol di Pengaturan, `suggest` menampilkan saran di beranda. */
+  installable(can: boolean, suggest: boolean): void {
+    this.el('install').hidden = !can;
+    this.el('nudge').hidden = !can || !suggest;
+  }
+
+  /** Petunjuk memasang untuk browser yang tidak punya jendela pasang sendiri. */
+  guide(way: keyof typeof STEPS): void {
+    this.dialog.close();
+    this.el('guide-steps').replaceChildren(
+      ...STEPS[way].map((text) => {
+        const step = document.createElement('li');
+        step.textContent = text;
+        return step;
+      }),
+    );
+    (this.el('guide') as HTMLDialogElement).showModal();
   }
 
   shared(outcome: Shared, text: string): void {
@@ -312,15 +347,11 @@ export class Ui {
     const mode = this.store.settings.relaxed ? 'relaxed' : 'normal';
     const b: Best = this.store.best(mode);
     const name = mode === 'relaxed' ? 'Rekor santai' : 'Rekor';
-    this.el('menu-record').textContent = b.wins ? `${name}: lolos hari ${b.day}` : b.time ? `${name}: bertahan ${seconds(b.time)}` : 'Bertahan sampai ayam masuk kandang.';
-    this.el('menu-record').hidden = this.dared;
+    this.el('menu-record').textContent = b.wins ? `${name}: lolos hari ${b.day}` : b.time ? `${name}: bertahan ${seconds(b.time)}` : '';
+    this.el('menu-record').hidden = this.dared || !(b.wins || b.time);
     const n = dailyNumber(Date.now());
     const d = this.store.daily(n);
-    this.el('daily').hidden = this.dared;
     this.el('daily').textContent = d ? `Harian #${n}: ${d.time >= FULL ? 'selamat' : seconds(d.time / 10)}` : `Tantangan harian #${n}`;
-    const next = this.el('continue');
-    next.hidden = this.dared || !b.day;
-    next.textContent = `Lanjut hari ${b.day + 1}`;
     for (const input of this.el('foods').querySelectorAll('input')) input.checked = input.value === this.store.food;
   }
 }

@@ -76,7 +76,7 @@ describe('ronde bersama', () => {
 
 describe('permainan bersama', () => {
   it('setelah magrib menunggu sepuluh detik, lalu hari baru dengan nyawa penuh dan tanpa yang sudah ditelan', () => {
-    const m = new Match(5, [1, 2]);
+    const m = new Match(5, [1, 2, 3]);
     m.sim.survivors[1].lives = 2;
     m.leave(1);
     m.sim.tick = ticks(ROUND);
@@ -87,20 +87,39 @@ describe('permainan bersama', () => {
     for (let i = 0; i < CREW.rest; i++) m.advance(() => IDLE);
     expect(m).toMatchObject({ phase: 'day', day: 2 });
     expect(m.sim).not.toBe(old);
-    expect(m.sim.survivors.map((w) => [w.id, w.lives])).toEqual([[2, PLAYER.lives]]);
+    expect(m.sim.survivors.map((w) => [w.id, w.lives])).toEqual([[2, PLAYER.lives], [3, PLAYER.lives]]);
   });
 
   it('urutan dihitung dari lamanya bertahan, dan yang pergi bersamaan berbagi tempat', () => {
-    const m = new Match(5, [1, 2, 3]);
+    const m = new Match(5, [1, 2, 3, 4]);
     for (let i = 0; i < 300; i++) m.advance(() => IDLE);
     m.leave(3);
     m.leave(1);
-    expect(m.standings().map((s) => [s.id, s.alive, s.place])).toEqual([[2, true, 1], [1, false, 2], [3, false, 2]]);
+    expect(m.standings().map((s) => [s.id, s.alive, s.place])).toEqual([[2, true, 1], [4, true, 1], [1, false, 3], [3, false, 3]]);
+  });
+
+  it('begitu tinggal satu, permainan tamat dan dia juaranya', () => {
+    const m = new Match(5, [1, 2, 3]);
+    for (let i = 0; i < 300; i++) m.advance(() => IDLE);
+    m.leave(3);
+    expect(m.phase).toBe('day');
+    m.leave(1);
+    expect(m.phase).toBe('over');
+    expect(m.standings()[0]).toMatchObject({ id: 2, alive: true, place: 1, day: 1 });
+    const { tick } = m.sim;
+    m.advance(() => IDLE);
+    expect(m.sim.tick).toBe(tick);
+  });
+
+  it('juga tamat kalau lawan terakhir pergi saat istirahat, dan tidak lanjut ke hari berikutnya', () => {
+    const m = new Match(5, [1, 2]);
     m.sim.tick = ticks(ROUND);
     m.advance(() => IDLE);
-    m.leave(2);
-    expect(m.phase).toBe('over');
-    expect(m.standings()[0]).toMatchObject({ id: 2, time: ROUND, day: 1 });
+    expect(m.phase).toBe('rest');
+    m.leave(1);
+    for (let i = 0; i < CREW.rest; i++) m.advance(() => IDLE);
+    expect(m).toMatchObject({ phase: 'over', day: 1 });
+    expect(m.standings().map((s) => [s.id, s.place])).toEqual([[2, 1], [1, 2]]);
   });
 
   it('menolak daftar yang kepenuhan, kosong, atau dobel', () => {

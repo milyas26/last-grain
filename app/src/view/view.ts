@@ -6,7 +6,7 @@ import type { Hen } from '@ayam/game/hens';
 import { jumpAge, jumpHeight } from '@ayam/game/player';
 import type { SimEvent, Simulation } from '@ayam/game/simulation';
 import { BITE, Chicken, type HenPose } from './chicken';
-import { Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
+import { CHAMPION, Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
 import { Buddy, cover, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout, yard } from './models';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
@@ -104,6 +104,10 @@ export class View {
   private readonly leftover = sprout();
   private loss: LossPlan | null = null;
   private stage: { x: number; z: number } | null = null;
+  /** Merayakan satu juara: hari tetap terang, konfeti berulang. */
+  champion = false;
+  /** Papan juara di layar lebar menutupi sisi kanan, jadi juaranya digeser ke kiri. */
+  aside = false;
   private readonly bite = new THREE.Vector3();
   private readonly thrown = new THREE.Vector3();
   private tossing = false;
@@ -393,6 +397,7 @@ export class View {
   private drawHero(sim: Simulation, alpha: number, dt: number, clock: number, since: number, menu: boolean, lost: boolean, won: boolean): void {
     const p = sim.player;
     const h = this.hero;
+    h.crowned = this.champion && won && since > WON.party;
     this.dressHero((sim.shared ? this.cast.get(sim.me.id)?.food : null) ?? this.food);
     let lift = sim.result ? 0 : jumpHeight(jumpAge(p, sim.tick - 1 + alpha), sim.tick < p.flungUntil + 4 ? 1.7 : 1);
     if (won && since > WON.party) lift = this.leap(since - WON.party);
@@ -755,8 +760,8 @@ export class View {
 
   private drawSky(time: number, since: number, lost: boolean, won: boolean): void {
     const k = smoothstep(time, ROUND * 0.45, ROUND);
-    const ember = won ? smoothstep(since, 0, WON.peek) : 0;
-    const night = won ? smoothstep(since, WON.party, WON.end) : 0;
+    const ember = won && !this.champion ? smoothstep(since, 0, WON.peek) : 0;
+    const night = won && !this.champion ? smoothstep(since, WON.party, WON.end) : 0;
     const sad = lost ? smoothstep(since, LOST.snap, LOST.landed) * 0.75 : 0;
     this.sky.lerpColors(DAY_SKY, DUSK_SKY, k).lerp(EMBER_SKY, ember).lerp(NIGHT_SKY, night).lerp(SAD_SKY, sad);
     (this.scene.fog as THREE.Fog).color.copy(this.sky);
@@ -767,9 +772,10 @@ export class View {
     this.sun.target.position.set(at.x, 0, at.z);
     this.sun.position.set(at.x - lerp(7, 13, k), lerp(16, 7.5, k) - ember * 2.5, at.z + 6);
     if (!won) return;
-    this.dusk.root.visible = true;
-    this.dusk.draw(since, this.stage!);
-    if (since > WON.party) this.flakes.draw(since - WON.party, this.stage!.x, 0.1, this.stage!.z - 0.3, 2.3, 2.6, 0.05);
+    this.dusk.root.visible = !this.champion;
+    if (!this.champion) this.dusk.draw(since, this.stage!);
+    const age = since - WON.party;
+    if (age > 0) this.flakes.draw(this.champion ? age % CHAMPION.again : age, this.stage!.x, 0.1, this.stage!.z - 0.3, 2.3, 2.6, 0.05);
   }
 
   /** Kamera adegan akhir. Mengembalikan false kalau belum mulai. */
@@ -781,7 +787,9 @@ export class View {
       lossShot(since, this.loss, this.bite, this.heroAt, this.thrown, this.leftover.position, shot);
       this.focus.set(this.loss.x, 0, this.loss.z);
     } else {
-      winShot(since, this.stage!, this.wasLift, narrow, shot);
+      // Juara cuma sendirian, jadi kameranya boleh lebih dekat.
+      winShot(since, this.stage!, this.wasLift, narrow && !this.champion, shot);
+      if (this.aside && this.camera.aspect > 1) shot.look.x += 0.34;
       if (since < WON.peek) this.focus.set(SUNSET.x - 1.5, 0, SUNSET.z - 0.5);
       else this.focus.set(this.stage!.x, 0, this.stage!.z);
     }

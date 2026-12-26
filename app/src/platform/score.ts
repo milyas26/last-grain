@@ -1,6 +1,6 @@
 import type { Result, Simulation } from '@ayam/game/simulation';
 import type { Ui } from '../view/ui';
-import { LOST, WON } from '../view/cinema';
+import { CHAMPION, LOST, WON } from '../view/cinema';
 import type { Sfx } from './audio';
 import type { Flock } from './flock';
 
@@ -14,6 +14,19 @@ export class Score {
 
   start(result: Result, sim: Simulation): void {
     this.cues = (result.won ? this.won(sim) : this.lost(result, sim)).sort((a, b) => a[0] - b[0]);
+  }
+
+  /** Perayaan juara. `own` kalau juaranya pemain di HP ini. */
+  champion(own: boolean): void {
+    const { sfx, ui } = this;
+    this.cues = [
+      ...[0, 0.3, 0.55, 0.75, 0.9, 1].map((t): Cue => [CHAMPION.from + t, () => sfx.drum()]),
+      [CHAMPION.from + 0.1, () => ui.speak('Tinggal aku?')],
+      [WON.party, () => { sfx.pop(); sfx.fanfare(); ui.caption('Juara!'); }],
+      [WON.party + 1.15, () => { sfx.join(); ui.speak(own ? 'Aku menang!' : 'Horeee!'); }],
+      [WON.party + 2, () => ui.caption('')],
+      [WON.party + CHAMPION.again, () => { sfx.pop(); ui.speak('Nggak ketelan!'); }],
+    ];
   }
 
   stop(): void {

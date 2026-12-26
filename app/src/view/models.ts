@@ -88,6 +88,21 @@ const UP = new THREE.Vector3(0, 1, 0);
  * Butir makanan berwajah, tanpa tangan dan kaki. Sumbu panjang di Y lokal, wajah di +Z, atas kepala di +X.
  * Bergerak hanya dengan menggelinding atau jungkir balik sesuai arah lajunya.
  */
+function crown(): THREE.Group {
+  const g = new THREE.Group();
+  const gold = std(0xffc527, 0.35);
+  gold.side = THREE.DoubleSide;
+  g.add(mesh(new THREE.CylinderGeometry(0.125, 0.11, 0.07, 20, 1, true), gold, 0, 0.035, 0));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + Math.PI / 2;
+    const x = Math.cos(a) * 0.118;
+    const z = Math.sin(a) * 0.118;
+    g.add(mesh(new THREE.ConeGeometry(0.042, 0.1, 4), gold, x, 0.11, z));
+    g.add(mesh(new THREE.SphereGeometry(0.02, 8, 6), std(0xb93224, 0.4), x, 0.17, z));
+  }
+  return g;
+}
+
 export class Buddy {
   readonly root = new THREE.Group();
   mood: Mood = 'calm';
@@ -98,6 +113,7 @@ export class Buddy {
   private readonly smile: THREE.Mesh;
   private readonly gape: THREE.Mesh;
   private readonly sprout: THREE.Group | null = null;
+  private readonly crown: THREE.Group | null = null;
   private fold = 0;
   private readonly skin: THREE.Mesh;
   private readonly line: THREE.Mesh;
@@ -153,11 +169,20 @@ export class Buddy {
       // Daun bawang di kepala: penanda mana yang kamu.
       this.sprout = sprout();
       this.sprout.position.set(0, 0.19, 0);
-      face.add(this.sprout);
+      this.crown = crown();
+      this.crown.position.set(0, 0.17, 0);
+      this.crown.visible = false;
+      face.add(this.sprout, this.crown);
     }
     model.add(face);
     this.tumble.add(model);
     this.root.add(this.tumble);
+  }
+
+  /** Mahkota juara, menggantikan daun bawangnya. */
+  set crowned(on: boolean) {
+    if (this.crown) this.crown.visible = on;
+    if (this.sprout) this.sprout.visible = !on;
   }
 
   /** Ganti jenis makanan. Ukuran dan wajahnya tetap. */

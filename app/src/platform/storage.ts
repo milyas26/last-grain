@@ -35,14 +35,17 @@ interface Saved {
   daily: Daily;
   /** Nama untuk main bareng. */
   name: string;
+  /** Kapan saran memasang terakhir ditutup, dalam milidetik. */
+  nudged: number;
 }
 
+/** Nama lama sengaja dipertahankan supaya rekor pemain tidak hilang. */
 const KEY = 'last-grain';
 
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '' };
+  return { v: 1, settings: { sound: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */
@@ -59,6 +62,7 @@ export class Store {
       }
       if (raw.food && FOODS.includes(raw.food)) this.data.food = raw.food;
       if (typeof raw.name === 'string') this.data.name = raw.name.slice(0, 40);
+      if (typeof raw.nudged === 'number' && Number.isFinite(raw.nudged)) this.data.nudged = raw.nudged;
       for (const mode of ['normal', 'relaxed'] as const) {
         for (const k of ['time', 'wins', 'friends', 'day'] as const) {
           const value = raw.yard?.[mode]?.[k];
@@ -93,6 +97,16 @@ export class Store {
 
   call(name: string): void {
     this.data.name = name;
+    this.save();
+  }
+
+  get nudged(): number {
+    return this.data.nudged;
+  }
+
+  /** Saran memasang ditutup, jangan muncul dulu. */
+  hush(now: number): void {
+    this.data.nudged = now;
     this.save();
   }
 

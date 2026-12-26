@@ -4,6 +4,7 @@ import { Simulation, type SimEvent } from '@ayam/game/simulation';
 import { FixedStepper } from '@ayam/game/stepper';
 import { Party } from './party';
 import { Sfx } from './platform/audio';
+import { Installer } from './platform/install';
 import { Flock } from './platform/flock';
 import { Score } from './platform/score';
 import { Input } from './platform/input';
@@ -23,6 +24,7 @@ const fixedSeed = params.get('seed');
 
 const stage = document.getElementById('stage')!;
 const store = new Store();
+const installer = new Installer();
 /** Alamat server penghitung, diisi saat build. Kosong berarti penghitung mati. */
 const tallyUrl: string | undefined = import.meta.env.VITE_HITUNG_URL || undefined;
 const tally = new Tally(debug ? undefined : tallyUrl);
@@ -59,8 +61,10 @@ let frozen = false;
 
 const ui = new Ui(stage, store, {
   start: () => begin(challenge?.round ?? ordinary(firstDay())),
-  daily: () => begin(dailyRound(today())),
-  resumeDay: () => begin(ordinary(store.best(store.settings.relaxed ? 'relaxed' : 'normal').day + 1)),
+  daily() {
+    leaveChallenge();
+    begin(dailyRound(today()));
+  },
   again,
   share: () => void shareResult(),
   menu() {
@@ -77,11 +81,28 @@ const ui = new Ui(stage, store, {
   pause: () => (state === 'party' ? party?.menu() : pause()),
   resume,
   skip: () => (state === 'party' ? party?.skip() : finish()),
+  install() {
+    const { way } = installer;
+    if (way === 'prompt') void installer.ask();
+    else if (way) ui.guide(way);
+  },
+  later() {
+    store.hush(Date.now());
+    offerInstall();
+  },
   setting(key, value) {
     store.set(key, value);
     applySettings();
   },
 });
+
+/** Saran di beranda hanya untuk HP, dan diam seminggu setelah ditutup. */
+function offerInstall(): void {
+  const rested = Date.now() - store.nudged > 7 * 24 * 3600 * 1000;
+  ui.installable(!!installer.way, rested && matchMedia('(pointer: coarse)').matches);
+}
+installer.onChange = offerInstall;
+offerInstall();
 
 const score = new Score(sfx, flock, ui);
 
@@ -298,7 +319,7 @@ function relayout(): void {
 input.onTouch = ui.touch;
 input.onLook = (dx, dy) => view.drag(dx, dy, clock);
 addEventListener('keydown', (e) => {
-  if (e.repeat || ui.dialog.open || party?.ui.dialog.open) return;
+  if (e.repeat || document.querySelector('dialog[open]')) return;
   if (e.code === 'Escape') {
     if (state === 'party') party!.menu();
     else if (state === 'playing') pause();
