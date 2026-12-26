@@ -1,0 +1,8 @@
+**
+!package.json
+!package-lock.json
+!app/package.json
+!game/package.json
+!game/src
+!api/package.json
+!api/src

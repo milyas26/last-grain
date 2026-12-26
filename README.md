@@ -63,6 +63,27 @@ HP menyambung ke `/main` lewat WebSocket. Bentuk pesannya ada di `game/src/proto
 | `HOST`, `PORT` | Alamat server | `127.0.0.1`, `3000` |
 | `ORIGINS` | Situs yang boleh menyambung, dipisah koma | `https://ayam.hubbit.city`. Localhost selalu boleh |
 | `TRUST_PROXY` | Isi `1` hanya kalau server ada di belakang Caddy dan tidak bisa dibuka langsung | mati |
+| `MAX_ROOMS` | Jumlah ruangan sekaligus. Kalau penuh, ruangan baru ditolak | `200`, di VPS `20` |
+
+### Memasang di VPS
+
+```bash
+VPS=ubuntu@alamat-vps npm run deploy:api
+```
+
+Perintah ini menjalankan tes, mengirim file server ke `~/projects/ayam-api`, lalu membangun ulang kontainernya (`api/compose.yaml`). Ruangan yang sedang main akan terputus.
+
+Kontainernya tidak membuka port. Caddy yang sudah ada di VPS menjangkaunya lewat jaringan Docker `charlottenim_default` (bisa diganti dengan `PROXY_NETWORK`), dengan blok ini di Caddyfile:
+
+```
+api-ayam.hubbit.city {
+	reverse_proxy ayam-api:3000 {
+		trusted_proxies <daftar alamat dari cloudflare.com/ips>
+	}
+}
+```
+
+`trusted_proxies` membuat server melihat alamat asli pemain walaupun lewat proxy Cloudflare. Tanpa itu, batas sambungan per alamat bisa menolak pemain yang tidak salah.
 
 ### Mencoba di laptop
 
@@ -72,7 +93,7 @@ Jalankan `npm run dev:api` dan `npm run dev` di dua terminal, lalu buka game di 
 npm run bots -- KODE 4
 ```
 
-Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat pengembangan, dan lewat `VITE_SERVER_URL=wss://alamat-server/main` saat build. `game/src/replica.ts` mengatur gerakannya di HP: butir sendiri langsung mengikuti tombol, yang lain diputar sekitar 0,1 detik terlambat supaya mulus. Alur layarnya ada di `app/src/party.ts`.
+Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat pengembangan, dan dari `VITE_SERVER_URL` di `app/.env.production` saat build. `game/src/replica.ts` mengatur gerakannya di HP: butir sendiri langsung mengikuti tombol, yang lain diputar sekitar 0,1 detik terlambat supaya mulus. Alur layarnya ada di `app/src/party.ts`.
 
 ## Tantangan dan bagikan
 
