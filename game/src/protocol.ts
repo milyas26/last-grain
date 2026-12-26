@@ -1,0 +1,59 @@
+import { CREW, ticks } from './config.ts';
+import type { DayState, Snap, WireEvent } from './mirror.ts';
+import type { Phase, Standing } from './match.ts';
+
+/** Angka yang harus disepakati HP dan server. */
+export const NET = {
+  /** Server mengirim posisi tiap sekian tick (20 kali per detik). */
+  snapEvery: 3,
+  /** Tempat pemain yang terputus ditahan selama ini. */
+  hold: ticks(20),
+  /** Paling banyak tombol dalam satu pesan, dan yang boleh mengantre di server. */
+  batch: 12,
+  queue: 8,
+  nameMax: 12,
+  minPlayers: 2,
+  maxMembers: CREW.max,
+};
+
+export const FOODS = ['rice', 'bread', 'corn'] as const;
+export type FoodName = (typeof FOODS)[number];
+
+/** Satu tick tombol: arah x, arah y, lalu bit tombol. */
+export type Press = [x: number, y: number, buttons: number];
+export const JUMP_BIT = 1;
+export const CALL_BIT = 2;
+
+export type ClientMessage =
+  | { t: 'create'; name: string; food: FoodName }
+  | { t: 'join'; code: string; name: string; food: FoodName }
+  /** Masuk lagi ke tempat yang sama setelah terputus. */
+  | { t: 'back'; code: string; key: string }
+  | { t: 'start' }
+  /** `seq` milik tombol pertama. Satu tombol per tick, berurutan. */
+  | { t: 'input'; seq: number; a: Press[] }
+  | { t: 'ping'; n: number }
+  | { t: 'leave' };
+
+export interface MemberInfo {
+  id: number;
+  name: string;
+  food: FoodName;
+  /** false selama terputus dan tempatnya masih ditahan. */
+  on: boolean;
+}
+
+export type RoomPhase = 'lobby' | Phase;
+
+export type Refusal = 'tidak-ada' | 'penuh' | 'server-penuh' | 'bukan-tuan-rumah' | 'kurang-orang' | 'sedang-main' | 'kunci-salah' | 'pesan-salah';
+
+export type ServerMessage =
+  | { t: 'hello'; you: number; key: string }
+  /** Dikirim utuh tiap kali ada yang berubah. */
+  | { t: 'room'; code: string; phase: RoomPhase; host: number; members: MemberInfo[]; rest: number; standings: (Standing & { name: string; food: FoodName })[] }
+  | ({ t: 'day' } & DayState)
+  /** `ack` adalah seq tombol terakhir yang sudah dipakai server untuk penerimanya. */
+  | ({ t: 'snap'; ack: number } & Snap)
+  | { t: 'ev'; e: WireEvent[]; eaten: number[] }
+  | { t: 'pong'; n: number }
+  | { t: 'no'; why: Refusal };

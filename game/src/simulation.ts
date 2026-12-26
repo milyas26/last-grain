@@ -48,6 +48,7 @@ export interface SimOptions {
 
 /** Satu hari di halaman, dari pagi sampai magrib atau sampai tidak ada yang tersisa. */
 export class Simulation {
+  readonly seed: number;
   readonly day: number;
   readonly relaxed: boolean;
   readonly shared: boolean;
@@ -68,6 +69,7 @@ export class Simulation {
   private readonly arrivals: { at: number; rooster?: boolean }[];
 
   constructor(o: SimOptions) {
+    this.seed = o.seed;
     this.day = o.day ?? 1;
     this.relaxed = o.relaxed ?? false;
     this.invincible = o.invincible ?? false;

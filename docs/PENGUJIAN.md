@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 44 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 56 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 
@@ -42,6 +42,15 @@ Ronde bersama diukur dengan bot yang reaksinya telat 0,2 sampai 0,55 detik, 11 p
 | 10 | 5 | 6,6 menit | 85% | 5,7 menit |
 
 Bot tahu semua posisi, jadi permainan orang kemungkinan lebih singkat.
+
+Server diukur 42 detik di laptop, tiap ruangan berisi 10 bot yang tersambung lewat WebSocket:
+
+| Ruangan | Bot | CPU (satu inti) | Memori | Data turun per HP | Jeda kabar p99 |
+|---|---|---|---|---|---|
+| 1 | 10 | 2,9% | 103 MB | 16,5 KB/dtk | 52 ms |
+| 20 | 200 | 18,6% | 129 MB | 16,7 KB/dtk | 56 ms |
+
+Belum diukur di VPS dan lewat jaringan HP.
 
 ## Masih terbuka
 

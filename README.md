@@ -5,7 +5,7 @@ Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, remah roti, at
 | Folder | Isi |
 |---|---|
 | `app/` | Game di browser. Berkas statis di Cloudflare |
-| `api/` | Server Fastify, untuk multiplayer nanti. Baru punya `/sehat` |
+| `api/` | Server multiplayer (Fastify dan WebSocket). Ruangan disimpan di memori |
 | `game/` | Aturan game yang dipakai `app` dan `api`, tanpa DOM atau Three.js |
 
 Perlu Node 24. Semua perintah dijalankan dari folder ini.
@@ -41,12 +41,28 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 
 ## Aturan ronde bersama
 
-Baru ada di `game/`, belum bisa dimainkan. `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
+Sudah jalan di server, tapi belum ada tampilannya di `app/`. `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
 
 - Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 10 detik, lalu halaman baru dengan nyawa penuh.
 - Yang ditelan jadi penonton sampai selesai. Permainan tamat saat pemain terakhir ditelan, dan urutannya dari lamanya bertahan.
 - Ayam mengejar yang paling mencolok, dan berpaling ke pemain lain yang jauh lebih dekat. Satu patukan hanya mengenai satu pemain.
 - Ayam bertambah tiap hari sampai delapan. Kecepatan, kewaspadaan, dan patukannya naik 20% per hari sampai 2,5 kali. Angkanya ada di `CREW`, `game/src/config.ts`.
+
+## Server multiplayer
+
+HP menyambung ke `/main` lewat WebSocket. Bentuk pesannya ada di `game/src/protocol.ts`, dan `game/src/mirror.ts` mengubah kabar server menjadi halaman yang bisa digambar.
+
+- HP hanya mengirim tombol. Server menghitung 60 langkah per detik dan mengirim posisi 20 kali per detik.
+- Kode ruangan lima huruf, paling banyak sepuluh orang. Tuan rumah yang memulai, minimal dua orang.
+- Yang terputus ditahan tempatnya 20 detik. Lewat dari itu dihitung kalah.
+- Yang masuk di tengah permainan menonton dulu, lalu ikut di permainan berikutnya.
+- Server yang dimulai ulang menghapus semua ruangan.
+
+| Variabel | Guna | Bawaan |
+|---|---|---|
+| `HOST`, `PORT` | Alamat server | `127.0.0.1`, `3000` |
+| `ORIGINS` | Situs yang boleh menyambung, dipisah koma | `https://ayam.hubbit.city` dan localhost |
+| `TRUST_PROXY` | Isi `1` hanya kalau server ada di belakang Caddy dan tidak bisa dibuka langsung | mati |
 
 ## Tantangan dan bagikan
 
