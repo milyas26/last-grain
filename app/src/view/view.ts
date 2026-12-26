@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { COVER, CREW, CRUMBS, HEN, HZ, PLAYER, ROUND, SOLIDS, YARD } from '@ayam/game/config';
+import { COVER, CREW, CRUMBS, HEN, HZ, PLAYER, SOLIDS, YARD } from '@ayam/game/config';
 import type { Food } from '@ayam/game/friends';
 import type { Hen } from '@ayam/game/hens';
 import { jumpAge, jumpHeight } from '@ayam/game/player';
@@ -67,7 +67,8 @@ export class View {
   private readonly crew = new Map<number, Buddy>();
   private cast: ReadonlyMap<number, Cast> = new Map();
   private food: Food = 'rice';
-  private worn: Food = 'rice';
+  /** Karakter yang sedang dipakai butir utama. */
+  worn: Food = 'rice';
   private readonly covers: THREE.Group[] = [];
   private readonly coverFade: number[] = [];
   private readonly hens: HenView[] = [];
@@ -320,7 +321,7 @@ export class View {
     this.drawCrumbs(sim);
     this.drawBits(dt);
     this.drawStar(dt, clock, menu);
-    this.drawSky(menu ? 0 : sim.time, since, lost, won);
+    this.drawSky(menu ? 0 : sim.time / sim.round, since, lost, won);
     this.gl.render(this.scene, this.camera);
   }
 
@@ -767,8 +768,9 @@ export class View {
     this.star.update(dt, clock, p);
   }
 
-  private drawSky(time: number, since: number, lost: boolean, won: boolean): void {
-    const k = smoothstep(time, ROUND * 0.45, ROUND);
+  /** `day` 0 pagi, 1 magrib. */
+  private drawSky(day: number, since: number, lost: boolean, won: boolean): void {
+    const k = smoothstep(day, 0.45, 1);
     const ember = won && !this.champion ? smoothstep(since, 0, WON.peek) : 0;
     const night = won && !this.champion ? smoothstep(since, WON.party, WON.end) : 0;
     const sad = lost ? smoothstep(since, LOST.snap, LOST.dance) * (0.75 - smoothstep(since, LOST.dance, LOST.landed) * 0.4) : 0;

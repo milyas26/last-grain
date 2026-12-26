@@ -1,5 +1,6 @@
-import { compare, dailyNumber, FULL, toScore, type Challenge, type Round } from '@ayam/game/challenge';
-import { PLAYER } from '@ayam/game/config';
+import { compare, dailyNumber, dailyRound, fullOf, toScore, type Challenge, type Round } from '@ayam/game/challenge';
+import { PLAYER, roundOf } from '@ayam/game/config';
+import { line, type Moment } from './lines';
 import { Picker } from './picker';
 import { FRIENDS, type Food } from '@ayam/game/friends';
 import { jumpReady } from '@ayam/game/player';
@@ -67,7 +68,7 @@ const STEPS: Record<Exclude<Way, 'prompt' | null>, string[]> = {
 
 const seconds = (t: number) => `${Math.floor(t)} dtk`;
 /** Untuk skor dalam persepuluh detik. */
-const lasted = (time: number) => (time >= FULL ? 'selamat sampai magrib' : `bertahan ${Math.floor(time / 10)} detik`);
+const lasted = (time: number, day: number) => (time >= fullOf(day) ? 'selamat sampai magrib' : `bertahan ${Math.floor(time / 10)} detik`);
 
 const MARK: Record<Mark, string> = { safe: 'ngumpet', open: 'di tempat terbuka', chase: 'dikejar', hurt: 'kepatuk', eaten: 'ditelan', none: 'tidak sampai' };
 
@@ -81,14 +82,15 @@ function versusText(r: Result, foe: Challenge['score']): string {
   return d > 0 ? `Kamu menang ${by} dari temanmu!` : `Kalah ${by} dari temanmu.`;
 }
 
-function titleText(r: Result): string {
-  if (r.won) return r.friends === FRIENDS.length ? 'Selamat semua!' : r.spotted ? 'Selamat sampai magrib.' : 'Ayam nggak pernah tahu.';
-  return r.time < 20 ? 'Jadi sarapan.' : r.time < 55 ? 'Jadi makan siang.' : 'Tinggal sedikit lagi.';
+function titleOf(r: Result): Moment {
+  if (r.won) return r.friends === FRIENDS.length ? 'everyone' : r.spotted ? 'spotted' : 'unseen';
+  const part = r.time / roundOf(r.day);
+  return part < 0.3 ? 'early' : part < 0.7 ? 'middle' : 'late';
 }
 
-function causeText(r: Result): string {
-  if (r.won) return r.friends ? `Kamu dan ${r.friends} teman lolos. Ayam masuk kandang.` : 'Kamu lolos sendirian. Ayam masuk kandang.';
-  return r.hen?.rooster ? 'Kamu ditelan jago.' : 'Kamu ditelan ayam.';
+function causeOf(r: Result): Moment {
+  if (r.won) return r.friends ? 'withFriends' : 'byMyself';
+  return r.hen?.rooster ? 'byRooster' : 'byHen';
 }
 
 export class Ui {
@@ -110,6 +112,9 @@ export class Ui {
   private dared = false;
   readonly picker: Picker;
   private messageUntil = 0;
+  /** Karakter yang sedang bicara. */
+  voice: () => Food = () => this.store.food;
+  private bubbleHalf = 0;
   private bubbleLeft = 0;
   constructor(
     private readonly stage: HTMLElement,
@@ -183,7 +188,7 @@ export class Ui {
     line.hidden = !c;
     if (c) {
       const friends = c.score.friends ? `, ${c.score.friends} teman selamat` : '';
-      line.textContent = `Temanmu ${lasted(c.score.time)}${friends}. Kalahin di halaman yang sama!`;
+      line.textContent = `Temanmu ${lasted(c.score.time, c.round.day)}${friends}. Kalahin di halaman yang sama!`;
     }
     this.el('play').textContent = c ? 'Terima tantangan' : 'Main';
     this.el('plain').hidden = !c;
@@ -272,18 +277,18 @@ export class Ui {
     } else if (e.type === 'stale') this.say(TEXT.stale, now + 2.5);
     else if (e.type === 'dusk') this.say(TEXT.dusk, now + 3);
     else if (e.type === 'spot') {
-      if (!sim.shared || e.hen.prey === sim.me) this.speak('Aaa!');
+      if (!sim.shared || e.hen.prey === sim.me) this.utter('chased');
     }
-    else if (e.type === 'hurt') this.speak(sim.lives === 1 ? 'Aduh! Satu lagi habis!' : 'Aduh!');
-    else if (e.type === 'join') this.speak(`Ayo, ${e.friend.name}!`);
-    else if (e.type === 'lost') this.say(`${e.friend.name} dimakan ayam.`, now + 2);
-    else if (e.type === 'call') this.speak(e.heard ? 'Woi! Eh, ayamnya dengar.' : 'Woi!');
+    else if (e.type === 'hurt') this.utter(sim.lives === 1 ? 'last' : 'hurt');
+    else if (e.type === 'join') this.utter('join', e.friend.name);
+    else if (e.type === 'lost') this.say(this.line('gone', { nama: e.friend.name }), now + 2.5);
+    else if (e.type === 'call') this.utter(e.heard ? 'heard' : sim.shared ? 'shout' : 'call');
   }
 
   result(r: Result, round: Round, challenge: Challenge | null, fresh: boolean): void {
     const { relaxed, daily } = round;
-    this.el('result-title').textContent = titleText(r);
-    this.el('result-cause').textContent = causeText(r);
+    this.el('result-title').textContent = this.line(titleOf(r));
+    this.el('result-cause').textContent = this.line(causeOf(r), { n: r.friends });
     const versus = this.el('versus');
     versus.hidden = !challenge;
     if (challenge) versus.textContent = versusText(r, challenge.score);
@@ -303,7 +308,7 @@ export class Ui {
     const today = daily ? this.store.daily(daily) : null;
     const rows: [string, string][] = [
       daily ? ['Tantangan', `#${daily}`] : ['Hari', String(r.day)],
-      ...(today ? ([['Terbaik', today.time >= FULL ? 'Selamat' : seconds(today.time / 10)], ['Percobaan', String(today.tries)]] as [string, string][]) : []),
+      ...(today ? ([['Terbaik', today.time >= fullOf(r.day) ? 'Selamat' : seconds(today.time / 10)], ['Percobaan', String(today.tries)]] as [string, string][]) : []),
       ...(daily || challenge ? [] : [[fresh ? 'Rekor baru' : relaxed ? 'Rekor santai' : 'Rekor', best.wins ? `Lolos hari ${best.day}` : seconds(best.time)] as [string, string]]),
       ['Bertahan', seconds(r.time)],
       ['Teman ikut', `${r.friends}/${FRIENDS.length}`],
@@ -327,12 +332,24 @@ export class Ui {
     const el = this.el('caption');
     el.textContent = text;
     el.classList.toggle('hit', !!text);
+    el.classList.toggle('long', text.length > 8);
   }
 
   /** Balon kata di atas kepala pemain. */
   speak(text: string): void {
-    this.bubbleLeft = 1.1;
+    // Kalimat panjang diberi waktu baca lebih lama.
+    this.bubbleLeft = Math.max(1.1, 0.5 + text.length * 0.05);
+    this.bubbleHalf = 0;
     this.el('bubble').textContent = text;
+  }
+
+  /** Kalimat acak untuk karakter yang sedang tampil. */
+  line(moment: Moment, fill: { nama?: string; n?: number } = {}): string {
+    return line(moment, this.voice(), fill);
+  }
+
+  utter(moment: Moment, nama?: string): void {
+    this.speak(this.line(moment, { nama }));
   }
 
   /** Tempelkan balon kata dan panah ancaman ke posisi 3D. */
@@ -340,7 +357,13 @@ export class Ui {
     this.bubbleLeft -= dt;
     const bubble = this.el('bubble');
     bubble.hidden = this.bubbleLeft <= 0 || !head.visible;
-    if (!bubble.hidden) bubble.style.transform = `translate(${head.x.toFixed(1)}px, ${head.y.toFixed(1)}px) translate(-50%, -100%)`;
+    if (!bubble.hidden) {
+      this.bubbleHalf ||= bubble.offsetWidth / 2;
+      // Kalimat panjang jangan sampai terpotong tepi layar.
+      const edge = this.bubbleHalf + 8;
+      const x = Math.max(edge, Math.min(this.stage.clientWidth - edge, head.x));
+      bubble.style.transform = `translate(${x.toFixed(1)}px, ${head.y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
     const arrow = this.el('threat');
     arrow.hidden = threat === null;
     if (threat === null) return;
@@ -367,7 +390,7 @@ export class Ui {
     this.el('menu-record').hidden = this.dared || !(b.wins || b.time);
     const n = dailyNumber(Date.now());
     const d = this.store.daily(n);
-    this.el('daily').textContent = d ? `Harian #${n}: ${d.time >= FULL ? 'selamat' : seconds(d.time / 10)}` : `Tantangan harian #${n}`;
+    this.el('daily').textContent = d ? `Harian #${n}: ${d.time >= fullOf(dailyRound(n).day) ? 'selamat' : seconds(d.time / 10)}` : `Tantangan harian #${n}`;
     this.picker.choose(this.store.food);
   }
 }

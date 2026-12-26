@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 74 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, musik latar, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 81 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, musik latar, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 
@@ -52,6 +52,17 @@ Angka di atas diukur saat satu hari masih 75 detik. Sejak satu hari jadi 120 det
 | 0,55 detik | 25 | 10 | 28 | 12 | 19 | 6 |
 
 Ronde bersama sampai tinggal satu, nilai tengah 9 permainan: 3,4 menit untuk 2 pemain, 3,9 menit untuk 4, dan 5,7 menit untuk 10.
+
+Dua ukuran di atas dibuat saat semua hari sama panjang. Sekarang hari pertama 60 detik dan tiap hari tambah 15 detik, dengan jadwal ayam yang disesuaikan. Bot ngumpet, menang dari 60 seed:
+
+| Reaksi | Hari 1 | Hari 2 | Hari 3 | Hari 4 | Hari 5 | Hari 6 |
+|---|---|---|---|---|---|---|
+| 0,25 detik | 60 | 60 | 60 | 57 | 55 | 49 |
+| 0,4 detik | 52 | 40 | 19 | 20 | 12 | 5 |
+| 0,55 detik | 56 | 41 | 26 | 6 | 3 | 0 |
+| 0,7 detik | 53 | 35 | 19 | 8 | 2 | 0 |
+
+Ronde bersama sampai tinggal satu, nilai tengah 9 permainan: 2,3 menit untuk 2 pemain, 3,6 menit untuk 4, dan 5,1 menit untuk 10.
 
 Server diukur 42 detik di laptop, tiap ruangan berisi 10 bot yang tersambung lewat WebSocket:
 

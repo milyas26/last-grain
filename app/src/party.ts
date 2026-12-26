@@ -1,5 +1,5 @@
 import type { Food } from '@ayam/game/friends';
-import { HZ, ROUND } from '@ayam/game/config';
+import { HZ } from '@ayam/game/config';
 import { dayOf, openDay, putSnap, snapOf } from '@ayam/game/mirror';
 import type { ClientMessage, ServerMessage } from '@ayam/game/protocol';
 import { Replica } from '@ayam/game/replica';
@@ -238,7 +238,7 @@ export class Party {
     const last = !sim.survivors.some((w) => w.alive);
     const watched = id === sim.me.id;
     if (this.stage === 'play' && watched && hen !== undefined && (own || last)) this.swallow(sim, hen);
-    else if (!own) this.p.ui.say(`${this.nameOf(id)} ${hen === undefined ? 'keluar' : 'ditelan ayam'}.`, sim.time + 2.5);
+    else if (!own) this.p.ui.say(hen === undefined ? `${this.nameOf(id)} keluar.` : this.p.ui.line('gone', { nama: this.nameOf(id) }), sim.time + 2.5);
     if (watched && !last) this.watch(1);
   }
 
@@ -254,7 +254,7 @@ export class Party {
 
   private magrib(sim: Simulation): void {
     const others = sim.survivors.filter((w) => w.alive && w !== sim.me).length;
-    sim.result = { won: true, day: sim.day, time: ROUND, friends: others, spotted: sim.me.spotted, hen: null, trail: [] };
+    sim.result = { won: true, day: sim.day, time: sim.round, friends: others, spotted: sim.me.spotted, hen: null, trail: [] };
     this.film('rest');
     this.p.score.start(sim.result, sim);
   }

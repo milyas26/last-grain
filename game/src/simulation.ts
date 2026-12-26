@@ -1,4 +1,4 @@
-import { CALL_COOLDOWN, COVER, CRUMBS, DUSK, flock, fury, HEN, HZ, PLAYER, PREP, ROUND, ticks } from './config.ts';
+import { CALL_COOLDOWN, COVER, CRUMBS, DUSK, flock, fury, HEN, HZ, PLAYER, PREP, roundOf, ticks } from './config.ts';
 import { Friends, type Friend } from './friends.ts';
 import { Hens, type Hen, type HenEvent } from './hens.ts';
 import { confine, stepPlayer, type Action, type Player } from './player.ts';
@@ -50,6 +50,8 @@ export interface SimOptions {
 export class Simulation {
   readonly seed: number;
   readonly day: number;
+  /** Lama hari ini dalam detik. */
+  readonly round: number;
   readonly relaxed: boolean;
   readonly shared: boolean;
   readonly survivors: readonly Survivor[];
@@ -71,6 +73,7 @@ export class Simulation {
   constructor(o: SimOptions) {
     this.seed = o.seed;
     this.day = o.day ?? 1;
+    this.round = roundOf(this.day);
     this.relaxed = o.relaxed ?? false;
     this.invincible = o.invincible ?? false;
     this.shared = !!o.crew;
@@ -96,7 +99,7 @@ export class Simulation {
   }
 
   get left(): number {
-    return Math.max(0, ROUND - this.time);
+    return Math.max(0, this.round - this.time);
   }
 
   get player(): Player {
@@ -155,11 +158,11 @@ export class Simulation {
       for (const h of this.arrivals) if (t === ticks(h.at)) this.hens.spawn(!!h.rooster, t);
       for (const who of this.survivors) if (who.alive) this.linger(who, t);
       this.hens.step(this);
-      if (t % 6 === 0 && t < ticks(ROUND)) {
-        for (const who of this.survivors) if (who.alive) who.trail.sample(t / ticks(ROUND), this.dangerOf(who));
+      if (t % 6 === 0 && t < ticks(this.round)) {
+        for (const who of this.survivors) if (who.alive) who.trail.sample(t / ticks(this.round), this.dangerOf(who));
       }
-      if (t === ticks(ROUND - DUSK)) this.events.push({ type: 'dusk' });
-      if (!this.result && t >= ticks(ROUND)) this.finish(true);
+      if (t === ticks(this.round - DUSK)) this.events.push({ type: 'dusk' });
+      if (!this.result && t >= ticks(this.round)) this.finish(true);
     }
     if (!this.result) this.tick++;
   }
@@ -186,7 +189,7 @@ export class Simulation {
     }
     if (!who) return lost.length > 0;
     who.lives--;
-    who.trail.hit(this.tick / ticks(ROUND), who.lives > 0 ? 'hurt' : 'eaten');
+    who.trail.hit(this.tick / ticks(this.round), who.lives > 0 ? 'hurt' : 'eaten');
     if (who.lives <= 0) {
       this.lose(who, h);
       return true;
@@ -245,7 +248,7 @@ export class Simulation {
 
   private finish(won: boolean): void {
     const { me } = this;
-    this.result = { won, day: this.day, time: Math.min(ROUND, this.time), friends: this.friends.following, spotted: me.spotted, hen: me.hen, trail: me.trail.marks };
+    this.result = { won, day: this.day, time: Math.min(this.round, this.time), friends: this.friends.following, spotted: me.spotted, hen: me.hen, trail: me.trail.marks };
     this.events.push({ type: 'result', result: this.result });
   }
 }

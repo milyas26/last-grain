@@ -111,6 +111,7 @@ function offerInstall(): void {
 installer.onChange = offerInstall;
 offerInstall();
 
+ui.voice = () => view.worn;
 const score = new Score(sfx, flock, ui);
 
 /** Alamat server main bareng. Kosong berarti tombolnya tidak ditampilkan. */

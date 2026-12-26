@@ -1,4 +1,4 @@
-import { ROUND } from './config.ts';
+import { roundOf } from './config.ts';
 import { FRIENDS } from './friends.ts';
 
 /** Semua yang menentukan susunan satu ronde. Ronde yang sama berarti halaman dan ayam yang sama. */
@@ -26,13 +26,16 @@ const DAY_MS = 86_400_000;
 const FIRST = Date.UTC(2026, 11, 26) / DAY_MS - 1;
 /** Susunan ayam hari kedua: sudah ada jago, jadi yang menang tidak terlalu banyak. */
 const DAILY_DAY = 2;
-export const FULL = ROUND * 10;
+/** Skor waktu kalau selamat sampai magrib di hari itu. */
+export const fullOf = (day: number): number => roundOf(day) * 10;
+/** Dulu semua hari 120 detik. Tautan lama yang lebih lama dari harinya sekarang dianggap selamat. */
+const OLD_FULL = 1200;
 
 export const dailyNumber = (now: number): number => Math.max(1, Math.floor((now + 7 * 3_600_000) / DAY_MS) - FIRST);
 
 export const dailyRound = (n: number): Round => ({ daily: n, seed: Math.imul(n, 0x9e3779b1) >>> 0, day: DAILY_DAY, relaxed: false });
 
-export const toScore = (r: { won: boolean; time: number; friends: number }): Score => ({ time: r.won ? FULL : Math.min(FULL - 1, Math.floor(r.time * 10)), friends: r.friends });
+export const toScore = (r: { won: boolean; day: number; time: number; friends: number }): Score => ({ time: r.won ? fullOf(r.day) : Math.min(fullOf(r.day) - 1, Math.floor(r.time * 10)), friends: r.friends });
 
 /** Positif kalau `a` lebih bagus. Waktu dulu, lalu jumlah teman. */
 export const compare = (a: Score, b: Score): number => a.time - b.time || a.friends - b.friends;
@@ -45,15 +48,14 @@ export function encode({ round, score }: Challenge): string {
 
 /** Tautan bisa diketik siapa saja, jadi apa pun yang tidak masuk akal ditolak. */
 export function decode(code: string | null, today: number): Challenge | null {
-  const m = /^(?:h(\d{1,5})|s([0-9a-z]{1,7})\.(\d{1,3})(r?))-(\d{1,4})-(\d)$/.exec(code ?? '');
+  const m = /^(?:h(\d{1,5})|s([0-9a-z]{1,7})\.(\d{1,3})(r?))-(\d{1,5})-(\d)$/.exec(code ?? '');
   if (!m) return null;
-  const score = { time: Number(m[5]), friends: Number(m[6]) };
-  if (score.time > FULL || score.friends > FRIENDS.length) return null;
-  if (m[1]) {
-    const n = Number(m[1]);
-    return n >= 1 && n <= today ? { round: dailyRound(n), score } : null;
-  }
-  const seed = parseInt(m[2], 36);
-  const day = Number(m[3]);
-  return seed < 2 ** 32 && day >= 1 ? { round: { daily: null, seed, day, relaxed: !!m[4] }, score } : null;
+  const n = Number(m[1]);
+  const round: Round = m[1] ? dailyRound(n) : { daily: null, seed: parseInt(m[2], 36), day: Number(m[3]), relaxed: !!m[4] };
+  if (m[1] ? n < 1 || n > today : round.seed >= 2 ** 32 || round.day < 1) return null;
+  const full = fullOf(round.day);
+  const time = Number(m[5]);
+  const friends = Number(m[6]);
+  if (time > Math.max(full, OLD_FULL) || friends > FRIENDS.length) return null;
+  return { round, score: { time: Math.min(full, time), friends } };
 }

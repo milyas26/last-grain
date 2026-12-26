@@ -1,4 +1,4 @@
-import { PREP, ROUND, ticks } from '@ayam/game/config';
+import { PREP, roundOf, ticks } from '@ayam/game/config';
 import { NET } from '@ayam/game/protocol';
 import { describe, expect, it } from 'vitest';
 import { parse } from '../src/messages.ts';
@@ -152,7 +152,7 @@ describe('ruangan', () => {
     // Bot bisa saja ditelan, jadi ulangi sampai ada permainan yang lolos hari pertama.
     for (let i = 0; i < 20; i++) {
       const { room, seats } = playing(6);
-      run(room, PREP + ticks(ROUND) + 2, seats);
+      run(room, PREP + ticks(roundOf(1)) + 2, seats);
       if (room.phase !== 'rest') continue;
       expect(seats[0].bot.room).toMatchObject({ phase: 'rest', rest: 600 });
       expect(seats[0].bot.events).toContain('dusk');

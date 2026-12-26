@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CREW, HEN, PLAYER, ROUND, ticks } from '../src/config.ts';
+import { CREW, HEN, PLAYER, roundOf, ticks } from '../src/config.ts';
 import type { Hen } from '../src/hens.ts';
 import { Match } from '../src/match.ts';
 import { Simulation } from '../src/simulation.ts';
@@ -79,7 +79,7 @@ describe('permainan bersama', () => {
     const m = new Match(5, [1, 2, 3]);
     m.sim.survivors[1].lives = 2;
     m.leave(1);
-    m.sim.tick = ticks(ROUND);
+    m.sim.tick = ticks(roundOf(1));
     m.advance(() => IDLE);
     expect(m.phase).toBe('rest');
     expect(m.restLeft).toBe(10);
@@ -87,6 +87,8 @@ describe('permainan bersama', () => {
     for (let i = 0; i < CREW.rest; i++) m.advance(() => IDLE);
     expect(m).toMatchObject({ phase: 'day', day: 2 });
     expect(m.sim).not.toBe(old);
+    expect(m.sim.left).toBe(75);
+    expect(m.standings()[0].time).toBe(60);
     expect(m.sim.survivors.map((w) => [w.id, w.lives])).toEqual([[2, PLAYER.lives], [3, PLAYER.lives]]);
   });
 
@@ -113,7 +115,7 @@ describe('permainan bersama', () => {
 
   it('juga tamat kalau lawan terakhir pergi saat istirahat, dan tidak lanjut ke hari berikutnya', () => {
     const m = new Match(5, [1, 2]);
-    m.sim.tick = ticks(ROUND);
+    m.sim.tick = ticks(roundOf(1));
     m.advance(() => IDLE);
     expect(m.phase).toBe('rest');
     m.leave(1);

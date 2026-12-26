@@ -1,4 +1,4 @@
-import { CREW, HZ, ROUND } from './config.ts';
+import { before, CREW, HZ } from './config.ts';
 import type { Action } from './player.ts';
 import { Simulation } from './simulation.ts';
 
@@ -56,7 +56,7 @@ export class Match {
       this.settle();
       return;
     }
-    this.gone.set(id, { day: this.day, time: this.day * ROUND });
+    this.gone.set(id, { day: this.day, time: before(this.day + 1) });
     if (this.decided) this.phase = 'over';
   }
 
@@ -64,7 +64,7 @@ export class Match {
   standings(): Standing[] {
     const list = this.crew.map((id) => {
       const g = this.gone.get(id);
-      return { id, alive: !g, day: g?.day ?? this.day, time: g?.time ?? (this.day - 1) * ROUND + Math.min(ROUND, this.sim.time), place: 0 };
+      return { id, alive: !g, day: g?.day ?? this.day, time: g?.time ?? before(this.day) + Math.min(this.sim.round, this.sim.time), place: 0 };
     });
     list.sort((a, b) => Number(b.alive) - Number(a.alive) || b.time - a.time);
     list.forEach((s, i) => {
@@ -82,7 +82,7 @@ export class Match {
   private settle(): void {
     for (const who of this.sim.survivors) {
       if (who.goneAt === null || this.gone.has(who.id)) continue;
-      this.gone.set(who.id, { day: this.day, time: (this.day - 1) * ROUND + Math.max(0, who.goneAt) / HZ });
+      this.gone.set(who.id, { day: this.day, time: before(this.day) + Math.max(0, who.goneAt) / HZ });
     }
     if (this.decided) this.phase = 'over';
     else if (this.sim.result) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COVER, CRUMBS, HEN, HZ, PLAYER, ROUND, SOLIDS, YARD } from '../src/config.ts';
+import { COVER, CRUMBS, HEN, HZ, PLAYER, roundOf, SOLIDS, YARD } from '../src/config.ts';
 import type { Hen } from '../src/hens.ts';
 import { Simulation } from '../src/simulation.ts';
 import { hider, IDLE, late, roamer, run } from './bots.ts';
@@ -116,7 +116,7 @@ describe('ayam', () => {
       expect(toss).toBeGreaterThan(log.findIndex((e) => e.type === 'rustle' && e.cover === c));
       return s.time;
     });
-    expect(Math.max(...waits)).toBeLessThan(ROUND);
+    expect(Math.max(...waits)).toBeLessThan(roundOf(1));
   });
 
   it('tempat yang dikais pindah dan bisa dipakai lagi', () => {
@@ -148,18 +148,21 @@ describe('keseimbangan', () => {
       }).length;
       expect(wins(hider)).toBeGreaterThanOrEqual(28);
       expect(wins(() => IDLE)).toBe(0);
-      expect(wins(roamer)).toBeLessThanOrEqual(6);
+      // Hari pertama singkat, jadi yang keluyuran kadang beruntung.
+      expect(wins(roamer)).toBeLessThanOrEqual(day === 1 ? SEEDS.length / 2 : 6);
     }
   }, 30000);
 
-  it('reaksi lambat masih bisa menang di hari pertama, tapi tidak selalu', () => {
-    const won = SEEDS.filter((seed) => {
-      const s = new Simulation({ seed });
+  it('reaksi lambat biasanya lolos hari pertama, lalu makin susah', () => {
+    const [first, third, fifth] = [1, 3, 5].map((day) => SEEDS.filter((seed) => {
+      const s = new Simulation({ seed, day });
       run(s, late(24));
       return s.result!.won;
-    }).length;
-    expect(won).toBeGreaterThan(8);
-    expect(won).toBeLessThan(24);
+    }).length);
+    expect(first).toBeGreaterThan(SEEDS.length * 0.7);
+    expect(third).toBeLessThan(first * 0.7);
+    expect(third).toBeGreaterThan(3);
+    expect(fifth).toBeLessThan(third);
   }, 30000);
 
   it('setelah kepatuk ada waktu kebal, dan nyawa ketiga mengakhiri ronde', () => {
