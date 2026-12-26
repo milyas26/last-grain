@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ROUND } from '../src/config.ts';
 import { compare, dailyNumber, dailyRound, decode, encode, FULL, toScore } from '../src/challenge.ts';
 import { Simulation } from '../src/simulation.ts';
 import { MARKS } from '../src/trail.ts';
@@ -33,12 +34,12 @@ describe('tautan tantangan', () => {
   });
 
   it('menolak yang ngawur', () => {
-    for (const bad of [null, '', 'h12', 'h0-10-0', 'h13-10-0', 'h12-751-0', 'h12-10-6', 'szzzzzzz.1-10-0', 's1.0-10-0', '<b>-1-1', 'h12-10-0x']) expect(decode(bad, 12), String(bad)).toBeNull();
+    for (const bad of [null, '', 'h12', 'h0-10-0', 'h13-10-0', 'h12-1201-0', 'h12-12000-0', 'h12-10-6', 'szzzzzzz.1-10-0', 's1.0-10-0', '<b>-1-1', 'h12-10-0x']) expect(decode(bad, 12), String(bad)).toBeNull();
   });
 
   it('hanya yang selamat mendapat waktu penuh, dan teman jadi penentu seri', () => {
-    expect(toScore({ won: false, time: 74.999, friends: 0 }).time).toBe(FULL - 1);
-    expect(toScore({ won: true, time: 75, friends: 0 }).time).toBe(FULL);
+    expect(toScore({ won: false, time: ROUND - 0.001, friends: 0 }).time).toBe(FULL - 1);
+    expect(toScore({ won: true, time: ROUND, friends: 0 }).time).toBe(FULL);
     expect(compare({ time: 500, friends: 3 }, { time: 500, friends: 1 })).toBeGreaterThan(0);
     expect(compare({ time: 499, friends: 5 }, { time: 500, friends: 0 })).toBeLessThan(0);
   });
@@ -56,7 +57,7 @@ describe('jejak ronde', () => {
     run(lose, roamer);
     const { trail, time } = lose.result!;
     const end = trail.indexOf('eaten');
-    expect(end).toBe(Math.floor((time / 75) * MARKS));
+    expect(end).toBe(Math.floor((time / ROUND) * MARKS));
     expect(trail.slice(end + 1).every((m) => m === 'none')).toBe(true);
     expect(trail.slice(0, end)).not.toContain('none');
   });

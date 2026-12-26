@@ -8,7 +8,9 @@ const way = (ua: string, more = {}) => wayFor({ ua, touchPoints: 5, prompt: fals
 
 it('memilih cara pasang sesuai browsernya', () => {
   expect(way(IPHONE)).toBe('ios');
-  expect(way(MAC)).toBe('ios');
+  expect(way(IPHONE.replace('Version/18.5', 'Version/26.1'))).toBe('ios-menu');
+  expect(way(IPHONE.replace('Version/18.5', 'CriOS/140.0.0.0'))).toBe('ios-side');
+  expect(way(MAC)).toBe('ios-side');
   expect(way(PIXEL)).toBe('android');
   expect(way(PIXEL, { prompt: true })).toBe('prompt');
   expect(way(`${IPHONE} Instagram 350.0`)).toBe('inapp');

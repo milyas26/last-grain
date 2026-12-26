@@ -270,7 +270,7 @@ export class View {
     return sim.survivors.filter((w) => w !== sim.me && w.alive && this.crew.has(w.id)).map((w) => ({ id: w.id, at: this.project(this.v.copy(this.crew.get(w.id)!.root.position).setY(0.55)) }));
   }
 
-  /** Arah ayam berbahaya terdekat yang di luar layar, sebagai sudut layar. */
+  /** Arah ayam berbahaya terdekat yang di luar layar atau sedang tembus pandang, sebagai sudut layar. */
   threat(sim: Simulation): number | null {
     if (sim.result) return null;
     let near: Hen | null = null;
@@ -283,7 +283,7 @@ export class View {
         near = h;
       }
     }
-    if (!near || this.project(this.v.set(near.x, 2.2, near.y)).visible) return null;
+    if (!near || (this.hens[near.id].fade > 0.5 && this.project(this.v.set(near.x, 2.2, near.y)).visible)) return null;
     const dx = near.x - this.heroAt.x;
     const dz = near.y - this.heroAt.z;
     const right = dx * Math.cos(this.yaw) + dz * Math.sin(this.yaw);
@@ -609,7 +609,9 @@ export class View {
       bird.update(dt, clock, p);
 
       const close = Math.min(this.camera.position.distanceTo(this.v.set(x, 2.3, z)), 9);
-      view.fade += ((sim.result ? 1 : clamp((close - 1.6) / 1.5, 0.18, 1)) - view.fade) * damp(12, dt);
+      // Ayam yang menempel ke kamera atau berdiri di antara kamera dan pemain jadi tembus pandang.
+      const clear = Math.min((close - 1.6) / 1.5, (offLine(x, z, this.camera.position, this.heroAt) - 0.7) / 0.6);
+      view.fade += ((sim.result ? 1 : clamp(clear, 0.12, 1)) - view.fade) * damp(12, dt);
       bird.fade(view.fade);
 
       const sight = sim.hens.view(h);

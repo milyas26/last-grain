@@ -45,8 +45,21 @@ const DANGER: Record<Danger, string> = {
   over: '',
 };
 
+const icon = (path: string, more = '') => `<svg class="key ${more}" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${path}" /></svg>`;
+const SHARE = icon('M12 15V3M8 7l4-4l4 4M8 10H5v11h14V10h-3');
+const DOTS = icon('M5 12h.01M12 12h.01M19 12h.01', 'dots');
+const PLUS = icon('M4 4h16v16H4zM12 8v8M8 12h8');
+/** Nama tombol di iPhone mengikuti bahasa HP-nya. */
+const local = navigator.language.toLowerCase().startsWith('id');
+const named = (id: string, en: string) => `<b>${local ? id : en}</b>`;
+const share = `${SHARE} ${named('Bagikan', 'Share')}`;
+const add = `Geser ke bawah, ketuk ${PLUS} ${named('Tambah ke Layar Utama', 'Add to Home Screen')}.`;
+const done = `Ketuk ${named('Tambah', 'Add')} di pojok kanan atas, lalu buka gamenya dari ikon baru.`;
+
 const STEPS: Record<Exclude<Way, 'prompt' | null>, string[]> = {
-  ios: ['Ketuk tombol Bagikan di browser, kotak dengan panah ke atas. Kalau tidak kelihatan, ketuk titik tiga dulu.', 'Geser ke bawah, pilih "Tambah ke Layar Utama", lalu ketuk Tambah.', 'Buka gamenya dari ikon baru di layar utama.'],
+  ios: [`Ketuk ${share} di bawah layar. Kalau HP direbahkan, ada di kanan atas.`, add, done],
+  'ios-menu': [`Ketuk ${DOTS} di samping alamat, lalu ${share}. Kalau ${SHARE} sudah kelihatan, langsung ketuk itu.`, add, `Biarkan ${named('Buka sebagai App Web', 'Open as Web App')} menyala.`, done],
+  'ios-side': [`Ketuk ${share} di samping alamat.`, add, done],
   android: ['Ketuk menu browser, biasanya titik tiga di pojok.', 'Pilih "Instal aplikasi" atau "Tambahkan ke layar utama".', 'Buka gamenya dari ikon baru di layar utama.'],
   inapp: ['Halaman ini terbuka di dalam aplikasi lain, jadi belum bisa dipasang.', 'Buka menu di pojok layar, lalu pilih buka di browser.', 'Dari sana, buka Pengaturan dan ketuk Pasang di layar utama.'],
 };
@@ -188,7 +201,7 @@ export class Ui {
     this.el('guide-steps').replaceChildren(
       ...STEPS[way].map((text) => {
         const step = document.createElement('li');
-        step.textContent = text;
+        step.innerHTML = text;
         return step;
       }),
     );

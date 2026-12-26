@@ -8,7 +8,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Awas Ayam!" />
     <meta property="og:title" content="Kamu beras. Ayamnya lapar." />
-    <meta property="og:description" content="Ngumpet di halaman belakang sampai magrib. Main langsung di browser, 75 detik satu ronde." />
+    <meta property="og:description" content="Ngumpet di halaman belakang sampai magrib. Main langsung di browser, 2 menit satu ronde." />
     <meta property="og:url" content="https://ayam.hubbit.city/" />
     <meta property="og:locale" content="id_ID" />
     <meta property="og:image" content="https://ayam.hubbit.city/pratinjau.jpg" />
@@ -63,6 +63,7 @@
             <button id="nudge-no" class="icon" aria-label="Nanti saja"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </div>
         </div>
+        <button id="wake"><span>Ketuk buat mulai</span></button>
         <p id="loading" class="note" role="status">Menyiapkan halaman belakang...</p>
         <div class="corner">
           <button class="icon open-settings" aria-label="Pengaturan">
@@ -73,7 +74,7 @@
 
       <section id="hud" class="screen" hidden aria-label="Permainan">
         <div class="zone-a">
-          <p class="count"><span>Magrib</span> <strong id="left">75</strong></p>
+          <p class="count"><span>Magrib</span> <strong id="left">120</strong></p>
           <div class="count"><span>Nyawa</span> <div id="lives" role="img"><i></i><i></i><i></i></div></div>
           <p class="count"><span id="friends-label">Teman</span> <strong id="friends">0/5</strong></p>
         </div>
@@ -213,7 +214,10 @@
           <button id="daily" type="button"></button>
           <button id="install" type="button" class="install" hidden>Pasang di layar utama</button>
         </div>
-        <label><input type="checkbox" name="sound" /> Suara</label>
+        <div class="halves">
+          <label><input type="checkbox" name="sound" /> Suara</label>
+          <label><input type="checkbox" name="music" /> Musik latar</label>
+        </div>
         <label><input type="checkbox" name="shake" /> Getaran layar</label>
         <label><input type="checkbox" name="lefty" /> Kontrol kidal, tombol lompat di kiri</label>
         <label><input type="checkbox" name="relaxed" /> Mode santai, ayam lebih lambat sadar</label>

@@ -1,6 +1,6 @@
 # Awas Ayam!
 
-Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, remah roti, atau jagung. Bertahan 75 detik sampai magrib, saat ayam masuk kandang.
+Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, remah roti, atau jagung. Bertahan 2 menit sampai magrib, saat ayam masuk kandang.
 
 | Folder | Isi |
 |---|---|
@@ -120,6 +120,10 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/confi
 | `?hari=3` | Mulai dari hari tertentu |
 | `?debug` | Rekor tidak dicatat. `lastGrain.freeze(detik)` di console melompat ke detik itu lalu membekukan. `lastGrain.freeze()` melanjutkan. |
 | `?debug&kebal` | Pemain tidak bisa kepatuk |
+
+## Musik latar
+
+Musiknya dihitung saat halaman dibuka oleh `app/src/platform/tunes.ts`, jadi tidak ada berkas musik dan tidak ada lisensi yang perlu dicantumkan. `app/src/platform/music.ts` memilih lagu sesuai layar, menambah lapisan tegang saat dikejar, dan memunculkan suara ayam di beranda dan ruang tunggu. Musik bisa dimatikan sendiri di Pengaturan.
 
 ## Rekaman suara ayam
 

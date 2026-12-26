@@ -16,6 +16,7 @@ export class Sfx {
   enabled = true;
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
+  private bus: AudioNode | null = null;
   private noise: AudioBuffer | null = null;
   private readonly takes: Partial<Record<Call, AudioBuffer[]>> = {};
   /** Rekaman ayam, diambil sejak halaman dibuka supaya siap saat ayam pertama keluar. */
@@ -35,6 +36,7 @@ export class Sfx {
         limit.threshold.value = -14;
         limit.ratio.value = 8;
         this.out.connect(limit).connect(this.ctx.destination);
+        this.bus = limit;
         this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
         const d = this.noise.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -84,6 +86,25 @@ export class Sfx {
     const take = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     take.copyToChannel(samples, 0);
     (this.takes[call] ??= []).push(take);
+  }
+
+  /** Jalur untuk musik latar, atau null sebelum ada ketukan pertama. */
+  get deck(): { ctx: AudioContext; bus: AudioNode } | null {
+    return this.ctx && this.bus && { ctx: this.ctx, bus: this.bus };
+  }
+
+  /** Coba menyala tanpa menunggu sentuhan. False berarti browser menolaknya. */
+  async early(): Promise<boolean> {
+    this.unlock();
+    const { ctx } = this;
+    if (!ctx) return false;
+    await Promise.race([ctx.resume().catch(() => {}), new Promise((done) => setTimeout(done, 250))]);
+    return ctx.state === 'running';
+  }
+
+  /** Lanjutkan setelah halaman kembali dibuka, kalau suaranya memang sudah pernah menyala. */
+  wake(): void {
+    if (this.ctx) this.unlock();
   }
 
   suspend(): void {

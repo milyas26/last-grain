@@ -6,6 +6,7 @@ import { Party } from './party';
 import { Sfx } from './platform/audio';
 import { Installer } from './platform/install';
 import { Flock } from './platform/flock';
+import { Music, type Mood } from './platform/music';
 import { Score } from './platform/score';
 import { Input } from './platform/input';
 import { share, shareText } from './platform/share';
@@ -33,6 +34,7 @@ const today = () => dailyNumber(Date.now());
 let challenge = decode(params.get('lawan'), today());
 const sfx = new Sfx();
 const flock = new Flock(sfx);
+const music = new Music(sfx);
 const view = createView();
 const quality = new Quality();
 const stepper = new FixedStepper();
@@ -99,7 +101,9 @@ const ui = new Ui(stage, store, {
 /** Saran di beranda hanya untuk HP, dan diam seminggu setelah ditutup. */
 function offerInstall(): void {
   const rested = Date.now() - store.nudged > 7 * 24 * 3600 * 1000;
-  ui.installable(!!installer.way, rested && matchMedia('(pointer: coarse)').matches);
+  const { way } = installer;
+  // Di Android sarannya menunggu sampai Chrome siap, supaya satu ketukan langsung membuka jendela pasang.
+  ui.installable(!!way, way !== 'android' && rested && matchMedia('(pointer: coarse)').matches);
 }
 installer.onChange = offerInstall;
 offerInstall();
@@ -166,6 +170,7 @@ async function shareResult(): Promise<void> {
 
 function applySettings(): void {
   sfx.enabled = store.settings.sound;
+  music.enabled = store.settings.music;
   input.lefty = store.settings.lefty;
   view.shakeEnabled = store.settings.shake;
   ui.syncSettings();
@@ -256,6 +261,14 @@ function handleEvents(): void {
 
 const stepOnce = () => sim.step(input.read(view.yaw));
 
+const MOODS: Record<Exclude<State, 'party'>, Mood> = { menu: 'home', playing: 'yard', paused: 'yard', ending: 'off', result: 'rest' };
+
+function playMusic(dt: number): void {
+  const mood = state === 'party' ? party!.mood : MOODS[state];
+  const on = state === 'party' ? party!.replica.sim : sim;
+  music.update(mood, mood === 'yard' && on ? on.danger : 'over', dt);
+}
+
 function frame(now: number): void {
   requestAnimationFrame(frame);
   const ms = now - last;
@@ -267,6 +280,7 @@ function frame(now: number): void {
     view.draw(sim, 1, 0, clock, since, false);
     return;
   }
+  playMusic(dt);
   if (state === 'party') {
     if (quality.sample(ms)) view.setLowQuality(true);
     clock += dt;
@@ -306,6 +320,19 @@ function frame(now: number): void {
   ui.overlay(dt, view.headOnScreen(), state === 'playing' ? view.threat(sim) : null);
 }
 
+/** Tampilkan beranda. Kalau browser menolak suara sebelum layar disentuh, minta satu ketukan dulu supaya musiknya langsung ada. */
+async function open(): Promise<void> {
+  const heard = !sfx.enabled || (await sfx.early());
+  stage.classList.toggle('asleep', !heard);
+  stage.classList.remove('booting');
+  if (state === 'menu') document.getElementById(heard ? 'play' : 'wake')!.focus({ preventScroll: true });
+}
+document.getElementById('wake')!.addEventListener('click', () => {
+  sfx.unlock();
+  stage.classList.remove('asleep');
+  document.getElementById('play')!.focus({ preventScroll: true });
+});
+
 function relayout(): void {
   const wasPortrait = stage.classList.contains('portrait');
   const portrait = stage.clientHeight > stage.clientWidth * 1.05;
@@ -335,15 +362,24 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
+  if (document.hidden) {
+    pause();
+    sfx.suspend();
+  } else if (state !== 'paused') sfx.wake();
 });
+// Suara bisa dihentikan sistem, misalnya karena telepon masuk. Sentuhan berikutnya menyalakannya lagi.
+for (const type of ['mousedown', 'pointerup', 'touchend', 'click', 'keydown']) {
+  document.addEventListener(type, () => {
+    if (state !== 'paused') sfx.unlock();
+  });
+}
 new ResizeObserver(relayout).observe(stage);
 
 applySettings();
 view.wear(store.food);
 relayout();
 ui.challenge(challenge);
-stage.classList.remove('booting');
+void open();
 ui.show('menu');
 party?.resume(params.get('ruang'));
 tally.visit(!!challenge);
@@ -355,6 +391,7 @@ if (debug) {
       party,
       quality,
       sfx,
+      music,
       view,
       /** Lompat ke detik ronde tertentu lalu bekukan. Tanpa argumen: lanjutkan. */
       freeze(seconds?: number) {

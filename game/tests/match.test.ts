@@ -141,7 +141,7 @@ describe('permainan bersama', () => {
       play(m, new Map(ids(10).map((id) => [id, late(12 + id * 2)])));
       return m.day;
     });
-    expect(Math.min(...days)).toBeGreaterThanOrEqual(3);
+    expect(Math.min(...days)).toBeGreaterThanOrEqual(2);
     expect(Math.max(...days)).toBeLessThanOrEqual(9);
   }, 30000);
 

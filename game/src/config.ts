@@ -6,8 +6,8 @@ export const ticks = (seconds: number) => Math.round(seconds * HZ);
 export const YARD = { w: 12, h: 9 };
 export const PREP = ticks(2);
 /** Ayam masuk kandang setelah sekian detik. */
-export const ROUND = 75;
-export const DUSK = 12;
+export const ROUND = 120;
+export const DUSK = 15;
 
 export const PLAYER = {
   startX: -2,
@@ -20,7 +20,7 @@ export const PLAYER = {
   lives: 3,
   moving: 0.45,
   /** Kebal setelah kepatuk, supaya sempat kabur. */
-  mercy: ticks(2.2),
+  mercy: ticks(3),
   fling: 5.5,
 };
 
@@ -86,7 +86,7 @@ export const HEN = {
   /** Sedekat ini, menyamar di antara remah tidak mempan lagi. */
   sniff: 2.5,
   /** Peluang tujuan jalan berikutnya ada di sekitar pemain. */
-  drift: 0.55,
+  drift: 0.45,
   hear: 8.5,
   /** Pemain lain harus sedekat ini dibanding sasaran lama supaya ayam berpaling. */
   tempted: 0.6,
@@ -94,9 +94,9 @@ export const HEN = {
 
 /** Detik kemunculan ayam tiap hari. Yang bertanda jago lebih cepat. */
 export const DAYS: { at: number; rooster?: boolean }[][] = [
-  [{ at: 0 }, { at: 4 }, { at: 25 }],
-  [{ at: 0 }, { at: 3 }, { at: 22 }, { at: 45, rooster: true }],
-  [{ at: 0 }, { at: 2 }, { at: 12 }, { at: 28, rooster: true }, { at: 48 }],
+  [{ at: 0 }, { at: 20 }, { at: 75 }],
+  [{ at: 0 }, { at: 15 }, { at: 65 }, { at: 98, rooster: true }],
+  [{ at: 0 }, { at: 8 }, { at: 42 }, { at: 75, rooster: true }, { at: 100 }],
 ];
 
 interface Arrival {
@@ -109,7 +109,7 @@ export const CREW = {
   max: 10,
   /** Lebih dari ini terlalu berat digambar di HP. Setelah mentok, ayamnya yang makin ganas. */
   hens: 8,
-  lastArrival: 45,
+  lastArrival: 72,
   /** Kecepatan, kewaspadaan, dan patukan ayam naik segini tiap hari. Disetel supaya permainan tamat sekitar hari kelima. */
   fury: 0.2,
   furyMax: 2.5,

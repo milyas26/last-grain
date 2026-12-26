@@ -3,6 +3,7 @@ import type { Food } from '@ayam/game/friends';
 
 export interface Settings {
   sound: boolean;
+  music: boolean;
   shake: boolean;
   lefty: boolean;
   relaxed: boolean;
@@ -45,7 +46,7 @@ const KEY = 'last-grain';
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
+  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */

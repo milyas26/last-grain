@@ -37,7 +37,7 @@ export const toScore = (r: { won: boolean; time: number; friends: number }): Sco
 /** Positif kalau `a` lebih bagus. Waktu dulu, lalu jumlah teman. */
 export const compare = (a: Score, b: Score): number => a.time - b.time || a.friends - b.friends;
 
-/** Contoh: `h12-523-2` untuk harian nomor 12, `s1x9k.3-750-1` untuk ronde biasa hari 3, `r` di belakang hari untuk mode santai. */
+/** Contoh: `h12-523-2` untuk harian nomor 12, `s1x9k.3-1200-1` untuk ronde biasa hari 3, `r` di belakang hari untuk mode santai. */
 export function encode({ round, score }: Challenge): string {
   const id = round.daily ? `h${round.daily}` : `s${round.seed.toString(36)}.${round.day}${round.relaxed ? 'r' : ''}`;
   return `${id}-${score.time}-${score.friends}`;
@@ -45,7 +45,7 @@ export function encode({ round, score }: Challenge): string {
 
 /** Tautan bisa diketik siapa saja, jadi apa pun yang tidak masuk akal ditolak. */
 export function decode(code: string | null, today: number): Challenge | null {
-  const m = /^(?:h(\d{1,5})|s([0-9a-z]{1,7})\.(\d{1,3})(r?))-(\d{1,3})-(\d)$/.exec(code ?? '');
+  const m = /^(?:h(\d{1,5})|s([0-9a-z]{1,7})\.(\d{1,3})(r?))-(\d{1,4})-(\d)$/.exec(code ?? '');
   if (!m) return null;
   const score = { time: Number(m[5]), friends: Number(m[6]) };
   if (score.time > FULL || score.friends > FRIENDS.length) return null;

@@ -1,5 +1,5 @@
 /** Cara memasang game di layar utama. Null berarti sudah terpasang atau browser ini tidak bisa. */
-export type Way = 'prompt' | 'ios' | 'android' | 'inapp' | null;
+export type Way = 'prompt' | 'ios' | 'ios-menu' | 'ios-side' | 'android' | 'inapp' | null;
 
 /** Jendela pasang bawaan Chrome, Edge, dan sejenisnya. */
 interface InstallPrompt extends Event {
@@ -18,7 +18,12 @@ export function wayFor(o: { ua: string; touchPoints: number; prompt: boolean; in
   const android = /Android/.test(o.ua);
   if (!ios && !android) return null;
   if (IN_APP.test(o.ua)) return 'inapp';
-  return ios ? 'ios' : 'android';
+  if (!ios) return 'android';
+  // Di Chrome dan sejenisnya, juga di iPad, tombol Bagikan ada di samping alamat.
+  const safari = Number(/Version\/(\d+)/.exec(o.ua)?.[1] ?? 0);
+  if (!safari || !/iPhone|iPod/.test(o.ua) || /CriOS|FxiOS|EdgiOS/.test(o.ua)) return 'ios-side';
+  // Sejak iOS 26, Safari menyimpan Bagikan di dalam menu titik tiga.
+  return safari >= 26 ? 'ios-menu' : 'ios';
 }
 
 export class Installer {

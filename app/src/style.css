@@ -49,7 +49,7 @@ button.primary:hover { background: #1f574b; }
 .landscape #paused .pair { flex-direction: column; }
 
 /* Permainan */
-#hud .zone-a { top: var(--t); left: var(--l); right: auto; bottom: auto; width: auto; flex-flow: row wrap; gap: 6px; max-width: calc(100% - 140px); align-items: stretch; text-align: left; }
+#hud .zone-a { top: var(--t); left: var(--l); right: auto; bottom: auto; width: auto; flex-flow: row wrap; gap: 6px; max-width: calc(100% - 134px); align-items: stretch; text-align: left; }
 .count { padding: 5px 10px 6px; border-radius: 8px; background: var(--plate); font-size: 13px; line-height: 1.1; }
 .count strong { display: block; font: 800 32px/1 var(--sign); font-variant-numeric: tabular-nums; }
 .landscape .count strong { font-size: clamp(32px, 3.6vw, 48px); }
@@ -75,7 +75,14 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 /* Tombol baru muncul setelah bisa ditekan. */
 #loading { display: none; position: absolute; left: 50%; bottom: calc(var(--b) + 24px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); text-align: center; }
 .booting #loading { display: block; }
-.booting #menu .zone-b, .booting #menu .corner { visibility: hidden; }
+.booting #menu .zone-b, .booting #menu .corner, .asleep #menu .zone-b, .asleep #menu .corner { visibility: hidden; }
+/* Layar pembuka: seluruh layar bisa diketuk, karena browser baru mengizinkan suara setelah disentuh. */
+#wake { display: none; position: absolute; inset: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.asleep:not(.booting) #wake { display: block; }
+#wake span { position: absolute; left: 50%; bottom: calc(var(--b) + 56px); transform: translateX(-50%); padding: 14px 26px; border: 2px solid var(--ink); border-radius: 10px; background: var(--green); color: var(--plate); font: 800 25px/1 var(--sign); white-space: nowrap; box-shadow: 3px 3px 0 var(--ink); }
+.landscape #wake span { bottom: calc(var(--b) + 20px); }
+#wake:focus-visible { outline: none; }
+#wake:focus-visible span { outline: 3px solid var(--danger); outline-offset: 3px; }
 .portrait #menu .zone-a { top: calc(var(--t) + 60px); }
 /* Saran memasang, sekali tutup hilang seminggu. */
 #nudge { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--plate); font-size: 14px; line-height: 1.25; pointer-events: auto; }
@@ -88,6 +95,8 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #nudge .install:hover, #install:hover { background: #ffc04d; }
 #menu.dared #nudge { display: none; }
 #guide ol { display: grid; gap: 10px; margin: 6px 0 16px; padding-left: 22px; }
+#guide .key { padding: 3px; border: 2px solid var(--ink); border-radius: 7px; vertical-align: middle; }
+#guide .dots path { stroke-width: 4.5; }
 #menu-only { display: grid; gap: 10px; margin-bottom: 8px; }
 #foods { display: flex; gap: 6px; padding: 0; border: 0; pointer-events: auto; }
 #foods legend { margin-bottom: 6px; padding: 0; }
@@ -104,6 +113,8 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 .portrait.touch #gaze { bottom: calc(var(--b) + 120px); }
 /* Di layar tegak pesan pindah ke atas supaya tidak menutupi pemain. */
 .portrait #message, .portrait.touch #message { bottom: auto; top: calc(var(--t) + 76px); max-width: calc(100% - 28px); }
+/* Main bareng: kolom kanan dipakai daftar pemain, jadi pesan menepi ke kiri. */
+.portrait #crew:not([hidden]) ~ #message { left: var(--l); max-width: calc(100% - var(--l) - var(--r) - 152px); transform: none; font-size: 15px; text-align: left; }
 .corner { position: absolute; display: flex; gap: 8px; top: var(--t); right: var(--r); }
 .icon { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
 .icon[aria-pressed='false'] .on, .icon[aria-pressed='true'] .off { display: none; }
@@ -177,6 +188,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #ranks .me, #members .me { color: var(--danger); }
 #crew { position: absolute; top: calc(var(--t) + 58px); right: var(--r); display: grid; gap: 2px; justify-items: end; }
 #crew li { display: flex; align-items: center; gap: 6px; padding: 1px 7px; border-radius: 6px; background: var(--plate); font-size: 12px; font-weight: 700; line-height: 17px; }
+#crew li > :first-child { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #crew .out { text-decoration: line-through; background: #d9cfb8; }
 #crew .me { background: var(--yolk); }
 #crew i { display: inline-block; width: 6px; height: 10px; margin-left: 2px; border: 1.5px solid var(--ink); border-radius: 50%; background: #fff; }
@@ -194,9 +206,15 @@ dialog::backdrop { background: rgb(23 59 54 / 0.55); }
 dialog form { display: grid; gap: 4px; }
 dialog h2 { font-size: 30px; color: var(--ink); -webkit-text-stroke: 0; margin-bottom: 4px; }
 dialog label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+dialog .halves { display: grid; grid-template-columns: 1fr 1fr; }
 dialog input { flex: none; width: 24px; height: 24px; accent-color: var(--green); }
 dialog .small { margin-bottom: 8px; }
 
+/* HP kecil: ketiga kotak hitungan tetap sebaris walau isinya 10/10. */
+@media (max-width: 400px) {
+  .portrait .count { padding-inline: 7px; }
+  .portrait .count strong { font-size: 27px; }
+}
 @media (max-width: 960px) {
   .landscape #gaze { width: 190px; }
   .landscape #gaze-text { font-size: 18px; }
@@ -211,4 +229,19 @@ dialog .small { margin-bottom: 8px; }
   .landscape #crew li { padding-block: 0; line-height: 16px; }
   .landscape #ranks { gap: 0; font-size: 14px; line-height: 1.2; }
   .landscape #ranks .top { font-size: 18px; }
+}
+/* Safari rebah dengan bilah tab: tinggi halaman tinggal sekitar 260 piksel, jadi tombolnya dijajarkan. */
+@media (max-height: 330px) {
+  .landscape :is(#menu, #result, #form, #lobby, #board) .zone-b { display: grid; grid-template-columns: 1fr 1fr; align-content: center; width: 46vw; gap: 6px; }
+  .landscape :is(#report, #form-back, #members, #ranks, #menu-record, #nudge) { grid-column: 1 / -1; }
+  .landscape #menu .zone-b { align-content: end; }
+  .landscape #nudge { position: static; width: auto; transform: none; }
+  .landscape :is(#lobby, #result) .zone-b { grid-template-columns: 1fr 1fr 1fr; }
+  .landscape :is(#lobby, #result) button { padding-inline: 6px; }
+  .landscape #ranks { padding-block: 4px; font-size: 13px; line-height: 1.1; }
+  #guide { width: min(700px, calc(100vw - 24px)); padding: 10px 18px; }
+  #guide ol { gap: 2px; margin: 0 0 4px; }
+  #guide .key { width: 24px; height: 24px; padding: 1px; }
+  #guide h2 { margin: 0; font-size: 26px; }
+  #guide .primary { min-height: 46px; }
 }

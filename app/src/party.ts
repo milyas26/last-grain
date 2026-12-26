@@ -6,6 +6,7 @@ import type { SimEvent, Simulation } from '@ayam/game/simulation';
 import { FixedStepper } from '@ayam/game/stepper';
 import type { Flock } from './platform/flock';
 import type { Input } from './platform/input';
+import type { Mood } from './platform/music';
 import { Link, savedSeat } from './platform/link';
 import type { Score } from './platform/score';
 import { share } from './platform/share';
@@ -71,6 +72,12 @@ export class Party {
     if (!code) return false;
     this.open(code.toUpperCase());
     return true;
+  }
+
+  /** Suasana musik untuk layar yang sedang tampil. */
+  get mood(): Mood {
+    if (this.stage === 'form' || this.stage === 'lobby') return 'home';
+    return this.stage === 'play' ? 'yard' : this.stage === 'board' ? 'rest' : 'off';
   }
 
   /** Menggambar satu frame permainan. False berarti pemanggil boleh menggambar menu. */

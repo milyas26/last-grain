@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 66 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 70 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, musik latar, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 
@@ -43,6 +43,16 @@ Ronde bersama diukur dengan bot yang reaksinya telat 0,2 sampai 0,55 detik, 11 p
 
 Bot tahu semua posisi, jadi permainan orang kemungkinan lebih singkat.
 
+Angka di atas diukur saat satu hari masih 75 detik. Sejak satu hari jadi 120 detik, ayam datang lebih bertahap, peluang ayam jalan ke arah pemain turun dari 0,55 ke 0,45, dan kebal setelah kepatuk naik dari 2,2 ke 3 detik. Bot ngumpet, menang dari 60 seed:
+
+| Reaksi | Hari 1, 75 dtk | Hari 1, 120 dtk | Hari 2, 75 dtk | Hari 2, 120 dtk | Hari 3, 75 dtk | Hari 3, 120 dtk |
+|---|---|---|---|---|---|---|
+| 0,25 detik | 59 | 60 | 60 | 57 | 56 | 56 |
+| 0,4 detik | 30 | 22 | 22 | 23 | 9 | 12 |
+| 0,55 detik | 25 | 10 | 28 | 12 | 19 | 6 |
+
+Ronde bersama sampai tinggal satu, nilai tengah 9 permainan: 3,4 menit untuk 2 pemain, 3,9 menit untuk 4, dan 5,7 menit untuk 10.
+
 Server diukur 42 detik di laptop, tiap ruangan berisi 10 bot yang tersambung lewat WebSocket:
 
 | Ruangan | Bot | CPU (satu inti) | Memori | Data turun per HP | Jeda kabar p99 |
@@ -57,6 +67,7 @@ Belum diukur di VPS dan lewat jaringan HP.
 - Menu bagikan bawaan HP dan pratinjau tautan di WhatsApp. Berkas dan tag pratinjaunya sudah benar di situs, tapi belum dicoba di aplikasinya.
 - Playtest orang: apakah tegang, adil, dan jelas tanpa dijelaskan.
 - HP fisik, Safari, dan laptop dengan grafis terintegrasi.
+- Musik latar baru dicek dari ukuran: nada, keras, dan sambungan ulangnya. Enak atau tidaknya belum dinilai telinga orang.
 - Suara ayam memakai rekaman asli yang dipotong dari bentuk gelombangnya. Pilihan potongan dan keras pelannya belum dinilai telinga orang.
 
 Pemasangan di layar utama dicoba di simulator iPhone 15 Pro (iOS 17.2): ikon, nama, dan layar penuh sampai tepi bawah benar. Jendela pasang di Android baru dicoba dengan kejadian tiruan, belum di HP asli.
