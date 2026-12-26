@@ -1,4 +1,5 @@
 import type { LocalAudioTrack, Room } from 'livekit-client';
+import { Louder } from './louder';
 
 export type TalkState = 'off' | 'joining' | 'on';
 /** Kenapa belum bisa bicara. */
@@ -36,6 +37,7 @@ export class Talk {
   private readonly muted = new Set<number>();
   /** Pemutar suara tiap pemain. */
   private readonly players = new Map<number, HTMLAudioElement>();
+  private readonly louder = new Louder();
   private tail = 0;
   private patience = 0;
   private notice = 0;
@@ -76,9 +78,10 @@ export class Talk {
         const id = Number(who.identity);
         const el = track.attach() as HTMLAudioElement;
         el.muted = this.muted.has(id);
-        this.players.get(id)?.remove();
+        this.silence(id);
         this.players.set(id, el);
         document.body.append(el);
+        this.louder.add(el, track.mediaStreamTrack);
       });
       room.on(RoomEvent.TrackUnsubscribed, (track, _, who) => {
         track.detach();
@@ -200,7 +203,7 @@ export class Talk {
   hush(id: number): void {
     if (!this.muted.delete(id)) this.muted.add(id);
     const el = this.players.get(id);
-    if (el) el.muted = this.muted.has(id);
+    if (el) this.louder.mute(el, this.muted.has(id));
     this.changed();
   }
 
@@ -243,6 +246,7 @@ const now = performance.now();
     this.trouble = null;
     mic?.stop();
     for (const id of [...this.players.keys()]) this.silence(id);
+    this.louder.close();
     void room?.disconnect();
     if (this.state === 'off') return;
     this.state = 'off';
@@ -252,6 +256,7 @@ const now = performance.now();
   private silence(id: number): void {
     const el = this.players.get(id);
     if (!el) return;
+    this.louder.remove(el);
     el.pause();
     el.srcObject = null;
     el.remove();
