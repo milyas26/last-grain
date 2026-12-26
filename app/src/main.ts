@@ -142,8 +142,6 @@ const party = serverUrl
       url: serverUrl, stage, store, view, ui, input, score, flock,
       sound: (e, on) => play(e, on),
       scene: settle,
-      // Masih diuji di HP: di situs hanya muncul dengan ?suara di alamatnya.
-      voice: import.meta.env.DEV || params.has('suara'),
       shutter: () => sfx.shutter(),
       shared: () => tally.add('bagikan', 'bareng'),
       enter() {

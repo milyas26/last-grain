@@ -35,8 +35,6 @@ export interface PartyParts {
   sound(e: SimEvent, sim: Simulation): void;
   /** Ganti pemandangan di belakang ruang tunggu. */
   scene(place: PlaceChoice): void;
-  /** Tombol suara boleh tampil. */
-  voice: boolean;
   /** Bunyi cekrek saat kartu juara keluar. */
   shutter(): void;
   /** Kartu juara sudah dibagikan. */
@@ -230,7 +228,7 @@ export class Party {
     const { replica } = this;
     if (m.t === 'hello') {
       replica.hello(m.you);
-      this.ui.voiced(!!m.voice && this.p.voice);
+      this.ui.voiced(!!m.voice);
     } else if (m.t === 'voice') void this.talk.join(m.url, m.token);
     else if (m.t === 'room') this.update(m);
     else if (m.t === 'day') {
@@ -423,7 +421,7 @@ export class Party {
 
   private async invite(): Promise<void> {
     if (!this.room) return;
-    const url = `${location.origin}${location.pathname}?ruang=${this.room.code}${this.p.voice && !import.meta.env.DEV ? '&suara' : ''}`;
+    const url = `${location.origin}${location.pathname}?ruang=${this.room.code}`;
     const outcome = await share(`Main bareng yuk, jadi makanan ayam. Masuk ruangan ${this.room.code}: ${url}`);
     if (outcome === 'failed') prompt('Salin tautan ini:', url);
     this.ui.invited(outcome === 'copied');
