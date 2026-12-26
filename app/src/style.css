@@ -98,17 +98,20 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #guide .key { padding: 3px; border: 2px solid var(--ink); border-radius: 7px; vertical-align: middle; }
 #guide .dots path { stroke-width: 4.5; }
 #menu-only { display: grid; gap: 10px; margin-bottom: 8px; }
-/* Pilihan karakter: di HP satu baris yang digeser, di komputer dua baris supaya semuanya terlihat. */
-.foods { flex: none; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; pointer-events: auto; }
+/* Pilihan karakter: satu papan, satu baris. Hanya yang terpilih yang diberi warna. Di HP barisnya digeser. */
+.foods { flex: none; padding: 6px; border-radius: 10px; background: var(--plate); pointer-events: auto; }
+.foods p { padding: 0 6px 3px; font-size: 14px; }
+.foods div { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); }
 .foods label { position: relative; display: block; }
 .foods input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.foods span { display: grid; justify-items: center; align-content: center; min-height: 62px; padding: 4px 2px 5px; border: 2px solid var(--ink); border-radius: 10px; background: var(--plate); font-size: 13px; font-weight: 700; line-height: 1.1; }
-.foods img { width: 60px; height: auto; aspect-ratio: 96 / 52; }
-.foods input:checked + span { background: var(--yolk); box-shadow: inset 0 0 0 2px var(--ink); }
-.foods input:focus-visible + span { outline: 3px solid var(--danger); outline-offset: -5px; }
-.touch .foods { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
-.touch .foods::-webkit-scrollbar { display: none; }
-.touch .foods label { flex: 0 0 68px; }
+.foods span { display: grid; place-items: center; height: 44px; border-radius: 8px; }
+.foods img { width: 100%; max-width: 54px; height: auto; aspect-ratio: 96 / 52; }
+.foods input:hover + span { background: #fff; }
+.foods input:checked + span { background: var(--yolk); }
+.foods input:focus-visible + span { outline: 3px solid var(--danger); outline-offset: -3px; }
+.touch .foods div { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
+.touch .foods div::-webkit-scrollbar { display: none; }
+.touch .foods label { flex: 0 0 58px; }
 #message { position: absolute; left: 50%; bottom: calc(var(--b) + 112px); transform: translateX(-50%); width: max-content; max-width: min(38vw, 420px); padding: 6px 12px; border-radius: 8px; background: var(--ink); color: var(--plate); font: 700 17px/1.2 system-ui, sans-serif; text-align: center; text-wrap: balance; }
 #message:empty { visibility: hidden; }
 .touch #gaze { bottom: var(--b); }
@@ -184,9 +187,11 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #members li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 #members small, #ranks small { font-size: 13px; font-weight: 500; }
 #members .off { text-decoration: line-through; }
-#invite { background: var(--yolk); }
-#invite:hover { background: #ffc04d; }
-#begin:disabled, #rematch:disabled { background: var(--plate); color: var(--ink); box-shadow: none; border-style: dashed; cursor: default; font-size: 20px; }
+#invite:not(.primary) { background: var(--yolk); }
+#invite:not(.primary):hover { background: #ffc04d; }
+#begin { flex: 1.6; }
+#lobby-leave { position: absolute; top: var(--t); left: var(--l); }
+#rematch:disabled { background: var(--plate); color: var(--ink); box-shadow: none; border-style: dashed; cursor: default; font-size: 20px; }
 #ranks { display: grid; gap: 3px; }
 #ranks li { display: grid; grid-template-columns: 34px 1fr auto; align-items: baseline; font-weight: 700; font-variant-numeric: tabular-nums; }
 #ranks .top { font: 800 24px/1.1 var(--sign); }
@@ -230,12 +235,9 @@ dialog .small { margin-bottom: 8px; }
   .landscape #result .zone-b { width: 44vw; gap: 8px; }
   .landscape #stats { grid-template-columns: 1fr 1fr; }
   .landscape #form .zone-b, .landscape #lobby .zone-b, .landscape #board .zone-b { width: 44vw; gap: 6px; }
-  .landscape #lobby .zone-b { display: grid; grid-template-columns: 1fr 1fr 1fr; align-content: center; width: 48vw; }
-  .landscape #lobby :is(#members, .foods) { grid-column: 1 / -1; }
-  .landscape #lobby button { padding-inline: 6px; }
   .landscape #menu .zone-b { width: 40vw; gap: 6px; }
-  .landscape .foods { display: flex; overflow-x: auto; scrollbar-width: none; }
-  .landscape .foods label { flex: 0 0 68px; }
+  /* Tidak cukup tempat untuk rekor dan saran memasang sekaligus. */
+  .landscape #menu-record:has(~ #nudge:not([hidden])) { display: none; }
   .landscape #crew { gap: 1px; }
   .landscape #crew li { padding-block: 0; line-height: 16px; }
   .landscape #ranks { gap: 0; font-size: 14px; line-height: 1.2; }
@@ -243,17 +245,15 @@ dialog .small { margin-bottom: 8px; }
 }
 /* Safari rebah dengan bilah tab: tinggi halaman tinggal sekitar 260 piksel, jadi tombolnya dijajarkan. */
 @media (max-height: 330px) {
-  .landscape :is(#menu, #result, #form, #lobby, #board) .zone-b { display: grid; grid-template-columns: 1fr 1fr; align-content: center; width: 46vw; gap: 6px; }
+  .landscape :is(#menu, #result, #form, #board) .zone-b { display: grid; grid-template-columns: 1fr 1fr; align-content: center; width: 46vw; gap: 6px; }
   .landscape :is(.foods, #report, #form-back, #members, #ranks, #menu-record, #nudge) { grid-column: 1 / -1; }
   .landscape #menu .zone-b { align-content: end; }
-  /* Tidak cukup tempat untuk rekor dan saran memasang sekaligus. */
-  .landscape #menu-record:has(~ #nudge:not([hidden])) { display: none; }
   .landscape #members { gap: 1px 14px; padding-block: 4px; font-size: 14px; line-height: 20px; }
-  .landscape .foods span { min-height: 44px; padding-block: 2px; font-size: 12px; }
-  .landscape .foods img { width: 46px; }
+  .landscape .foods { padding-block: 3px; }
+  .landscape .foods p { display: none; }
   .landscape #nudge { position: static; width: auto; transform: none; }
-  .landscape :is(#lobby, #result) .zone-b { grid-template-columns: 1fr 1fr 1fr; }
-  .landscape :is(#lobby, #result) button { padding-inline: 6px; }
+  .landscape #result .zone-b { grid-template-columns: 1fr 1fr 1fr; }
+  .landscape #result button { padding-inline: 6px; }
   .landscape #ranks { padding-block: 4px; font-size: 13px; line-height: 1.1; }
   #guide { width: min(700px, calc(100vw - 24px)); padding: 10px 18px; }
   #guide ol { gap: 2px; margin: 0 0 4px; }

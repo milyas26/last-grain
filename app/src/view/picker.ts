@@ -11,15 +11,28 @@ export class Picker {
 
   constructor(pick: (food: Food) => void) {
     this.rows.forEach((row, i) => {
+      const strip = document.createElement('div');
+      strip.setAttribute('role', 'radiogroup');
+      strip.setAttribute('aria-label', 'Pilih karaktermu');
       for (const food of FOODS) {
         const label = document.createElement('label');
         const input = Object.assign(document.createElement('input'), { type: 'radio', name: `food-${i}`, value: food });
+        input.setAttribute('aria-label', NAMES[food]);
         const card = document.createElement('span');
-        card.append(Object.assign(document.createElement('img'), { alt: '', width: 96, height: 52, draggable: false }), NAMES[food]);
+        card.append(Object.assign(document.createElement('img'), { alt: '', width: 96, height: 52, draggable: false }));
+        label.title = NAMES[food];
         label.append(input, card);
-        row.append(label);
+        strip.append(label);
       }
-      row.addEventListener('change', (e) => pick((e.target as HTMLInputElement).value as Food));
+      const chosen = document.createElement('p');
+      chosen.setAttribute('aria-hidden', 'true');
+      chosen.append('Kamu jadi ', document.createElement('strong'));
+      row.append(chosen, strip);
+      row.addEventListener('change', (e) => {
+        const food = (e.target as HTMLInputElement).value as Food;
+        pick(food);
+        this.choose(food);
+      });
     });
   }
 
@@ -46,11 +59,13 @@ export class Picker {
   /** Tandai yang terpilih dan geser barisnya supaya kelihatan. Barisnya harus sedang tampil. */
   choose(food: Food): void {
     for (const row of this.rows) {
+      row.querySelector('strong')!.textContent = NAMES[food];
+      const strip = row.lastElementChild!;
       for (const input of row.querySelectorAll('input')) {
         input.checked = input.value === food;
         if (!input.checked) continue;
         const { offsetLeft, offsetWidth } = input.parentElement!;
-        row.scrollLeft = offsetLeft - (row.clientWidth - offsetWidth) / 2;
+        strip.scrollLeft = offsetLeft - (strip.clientWidth - offsetWidth) / 2;
       }
     }
   }

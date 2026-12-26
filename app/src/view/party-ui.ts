@@ -120,11 +120,12 @@ export class PartyUi {
       if (role) li.append(Object.assign(document.createElement('small'), { textContent: role }));
       return li;
     }));
-    for (const id of ['begin', 'rematch']) {
-      const b = this.el(id) as HTMLButtonElement;
-      b.hidden = !mine;
-      b.disabled = !ready;
-    }
+    // Satu tombol utama saja: ajak dulu kalau masih sendirian, mulai kalau temannya sudah ada.
+    this.el('begin').hidden = !mine || !ready;
+    this.el('invite').classList.toggle('primary', !ready);
+    const again = this.el('rematch') as HTMLButtonElement;
+    again.hidden = !mine;
+    again.disabled = !ready;
 
     const first = r.standings.filter((s) => s.place === 1);
     this.el('board-title').textContent = first.length > 2 ? `${first.length} orang juara bareng!` : first.some((s) => s.id === you) ? (first.length > 1 ? 'Kamu juara bareng!' : 'Kamu juara!') : `${first.map((s) => s.name).join(' dan ')} juara!`;
