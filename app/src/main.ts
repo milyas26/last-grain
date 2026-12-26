@@ -120,6 +120,10 @@ const ui = new Ui(stage, store, {
     store.set(key, value);
     applySettings();
   },
+  mix(key, value) {
+    store.mix(key, value);
+    applySettings();
+  },
 });
 
 /** Saran di beranda hanya untuk HP, dan diam seminggu setelah ditutup. */
@@ -200,6 +204,8 @@ const kind = (): Kind => (challenge ? 'tantangan' : round.daily ? 'harian' : 'bi
 function applySettings(): void {
   sfx.enabled = store.settings.sound;
   music.enabled = store.settings.music;
+  music.volume = ambience.volume = store.levels.back / 100;
+  if (party) party.talk.volume = store.levels.voice / 100;
   input.lefty = store.settings.lefty;
   view.shakeEnabled = store.settings.shake;
   ui.syncSettings();

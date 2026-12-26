@@ -7,7 +7,7 @@ export type TalkTrouble = 'mic' | 'server' | 'full' | null;
 
 /** Lebih dari ini suaranya tumpang tindih dan tidak ada yang kedengaran. */
 export const MAX_SPEAKERS = 3;
-const BITRATE = 16_000;
+const BITRATE = 32_000;
 /** Ekor setelah tombol dilepas, supaya suku kata terakhir tidak terpotong. */
 const TAIL = 180;
 const PATIENCE = 12_000;
@@ -77,11 +77,10 @@ export class Talk {
         if (track.kind !== Track.Kind.Audio) return;
         const id = Number(who.identity);
         const el = track.attach() as HTMLAudioElement;
-        el.muted = this.muted.has(id);
         this.silence(id);
         this.players.set(id, el);
         document.body.append(el);
-        this.louder.add(el, track.mediaStreamTrack);
+        this.louder.add(el, track.mediaStreamTrack, this.muted.has(id));
       });
       room.on(RoomEvent.TrackUnsubscribed, (track, _, who) => {
         track.detach();
@@ -134,6 +133,11 @@ export class Talk {
     this.eager = false;
     if (open) this.toggle();
     else this.changed();
+  }
+
+  /** Volume suara teman dari pengaturan, 1 berarti biasa. */
+  set volume(value: number) {
+    this.louder.volume = value;
   }
 
   get ready(): boolean {

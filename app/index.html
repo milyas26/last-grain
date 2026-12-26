@@ -176,6 +176,7 @@
             <button id="begin" class="primary">Mulai</button>
           </div>
         </div>
+        <button id="lobby-settings" class="icon open-settings" aria-label="Pengaturan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 7h8M17 7h4M3 17h4M13 17h8M17 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M13 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0" /></svg></button>
         <button id="lobby-leave" class="icon" aria-label="Keluar dari ruangan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
       </section>
 
@@ -208,7 +209,11 @@
       <form method="dialog">
         <h2 id="leave-title">Ayamnya tetap jalan</h2>
         <p>Main bareng nggak bisa dijeda. Kalau keluar, kamu dihitung kalah.</p>
-        <button class="primary">Lanjut main</button>
+        <div class="mixer">
+          <label>Suara teman <output></output><input type="range" name="voice" min="0" max="200" step="10" /></label>
+          <label>Musik dan suasana <output></output><input type="range" name="back" min="0" max="200" step="10" /></label>
+        </div>
+        <button class="primary" autofocus>Lanjut main</button>
         <button id="leave-now" value="leave">Keluar dari ruangan</button>
       </form>
     </dialog>
@@ -231,6 +236,10 @@
         <div class="halves">
           <label><input type="checkbox" name="sound" /> Suara</label>
           <label><input type="checkbox" name="music" /> Musik latar</label>
+        </div>
+        <div class="mixer">
+          <label>Suara teman <output></output><input type="range" name="voice" min="0" max="200" step="10" /></label>
+          <label>Musik dan suasana <output></output><input type="range" name="back" min="0" max="200" step="10" /></label>
         </div>
         <label><input type="checkbox" name="shake" /> Getaran layar</label>
         <label><input type="checkbox" name="lefty" /> Kontrol kidal, tombol lompat di kiri</label>

@@ -12,6 +12,15 @@ export interface Settings {
 }
 export type Toggle = keyof Settings;
 
+/** Volume dalam persen, 100 berarti biasa. */
+export interface Levels {
+  /** Suara teman saat main bareng. */
+  voice: number;
+  /** Musik, hujan, angin, dan ayam yang mengobrol di beranda. */
+  back: number;
+}
+export const MAX_LEVEL = 200;
+
 export interface Best {
   time: number;
   wins: number;
@@ -31,6 +40,7 @@ export type Mode = 'normal' | 'relaxed';
 interface Saved {
   v: 1;
   settings: Settings;
+  levels: Levels;
   food: Food;
   place: PlaceChoice;
   /** Rekor versi halaman belakang, terpisah dari rekor versi lama. */
@@ -48,7 +58,7 @@ const KEY = 'last-grain';
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', place: 'halaman', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
+  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, levels: { voice: 100, back: 100 }, food: 'rice', place: 'halaman', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */
@@ -62,6 +72,10 @@ export class Store {
       for (const k of Object.keys(this.data.settings) as (keyof Settings)[]) {
         const value = raw.settings?.[k];
         if (typeof value === 'boolean') this.data.settings[k] = value;
+      }
+      for (const k of ['voice', 'back'] as const) {
+        const value = raw.levels?.[k];
+        if (typeof value === 'number' && value >= 0 && value <= MAX_LEVEL) this.data.levels[k] = value;
       }
       if (raw.food && FOODS.includes(raw.food)) this.data.food = raw.food;
       if (raw.place && PLACE_CHOICES.includes(raw.place)) this.data.place = raw.place;
@@ -84,6 +98,15 @@ export class Store {
 
   get settings(): Settings {
     return this.data.settings;
+  }
+
+  get levels(): Levels {
+    return this.data.levels;
+  }
+
+  mix(key: keyof Levels, value: number): void {
+    this.data.levels[key] = value;
+    this.save();
   }
 
   get food(): Food {

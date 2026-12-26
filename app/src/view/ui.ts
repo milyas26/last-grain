@@ -13,7 +13,7 @@ import type { Danger, Result, SimEvent, Simulation } from '@ayam/game/simulation
 import type { Mark } from '@ayam/game/trail';
 import type { Way } from '../platform/install';
 import type { ScreenPoint } from './view';
-import type { Best, Store, Toggle } from '../platform/storage';
+import type { Best, Levels, Store, Toggle } from '../platform/storage';
 
 export type Screen = 'menu' | 'hud' | 'paused' | 'ending' | 'result' | 'form' | 'lobby' | 'board';
 
@@ -34,6 +34,7 @@ export interface UiActions {
   food(food: Food): void;
   place(place: PlaceChoice): void;
   setting(key: Toggle, value: boolean): void;
+  mix(key: keyof Levels, value: number): void;
 }
 
 const TEXT = {
@@ -102,6 +103,8 @@ function causeOf(r: Result): Moment {
 }
 
 export class Ui {
+  /** Pengatur volume, di Pengaturan dan di jendela saat main bareng. */
+  private readonly mixer = document.querySelectorAll<HTMLInputElement>('.mixer input');
   readonly dialog = document.querySelector<HTMLDialogElement>('#settings')!;
   private readonly el = (id: string) => document.getElementById(id)!;
   private readonly screens: Record<Screen, HTMLElement> = {
@@ -155,6 +158,7 @@ export class Ui {
       const input = e.target as HTMLInputElement;
       if (input.type === 'checkbox') actions.setting(input.name as Toggle, input.checked);
     });
+    for (const input of this.mixer) input.addEventListener('input', () => actions.mix(input.name as keyof Levels, input.valueAsNumber));
     // Menahan Enter atau Spasi tidak boleh menekan tombol di layar yang baru muncul.
     addEventListener('keydown', (e) => {
       if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) e.preventDefault();
@@ -188,6 +192,12 @@ export class Ui {
   syncSettings(): void {
     const s = this.store.settings;
     for (const input of this.dialog.querySelectorAll<HTMLInputElement>('[type=checkbox]')) input.checked = s[input.name as Toggle];
+    for (const input of this.mixer) {
+      const level = this.store.levels[input.name as keyof Levels];
+      input.valueAsNumber = level;
+      input.setAttribute('aria-valuetext', `${level} persen`);
+      input.previousElementSibling!.textContent = `${level}%`;
+    }
     this.el('sound').setAttribute('aria-pressed', String(s.sound));
     this.stage.classList.toggle('lefty', s.lefty);
     this.syncRecord();

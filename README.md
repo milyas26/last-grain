@@ -104,6 +104,8 @@ Pemain di satu ruangan bisa saling bicara, dari ruang tunggu sampai papan juara,
 - Di ruang tunggu, ketuk nama pemain untuk membisukannya di HP sendiri.
 - Yang sudah ditelan tetap bisa bicara selama menonton.
 - Di luar Safari, suara teman dikeraskan dengan pembatas supaya tidak pecah (`app/src/platform/louder.ts`), karena di HP Android keluarnya pelan selama mic dipakai.
+- Suara dikirim paling besar 32 kbps per orang yang bicara, dan berhenti saat diam.
+- Volume "Suara teman" dan "Musik dan suasana" bisa diatur 0 sampai 200% di Pengaturan, dari beranda, jeda, ruang tunggu, atau jendela yang muncul saat menekan jeda di main bareng. Di Safari, jalur suaranya baru dibelokkan ke pengeras kalau volumenya diubah.
 - Musik, hujan, dan angin turun jadi setengah selama mic atau suara teman menyala, dan seperlima saat ada yang bicara. Ayam pemburu tetap penuh.
 
 Mencoba di laptop, sekali saja membangun LiveKit (perlu Go):
