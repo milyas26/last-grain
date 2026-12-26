@@ -95,22 +95,6 @@ npm run bots -- KODE 4
 
 Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat pengembangan, dan dari `VITE_SERVER_URL` di `app/.env.production` saat build. `game/src/replica.ts` mengatur gerakannya di HP: butir sendiri langsung mengikuti tombol, yang lain diputar sekitar 0,1 detik terlambat supaya mulus. Alur layarnya ada di `app/src/party.ts`.
 
-## Papan peringkat
-
-Khusus main sendiri dengan ayam biasa, tanpa login. Urutannya dari hari terjauh, lalu detik bertahan di hari itu. Ada papan hari ini (berganti tengah malam WIB) dan sepanjang masa, masing-masing 50 teratas (`api/src/scores.ts`).
-
-- Nama bebas dan boleh sama. Yang membedakan adalah kunci acak di tiap HP, dan server hanya menyimpan sidiknya. Data situs dihapus berarti mulai dari baris baru.
-- Skor baru tercatat setelah pemain mengisi nama di papan peringkat. Nama dari main bareng tidak otomatis dipakai.
-- Server memberi tiket saat ronde mulai dan bukti lolos di akhir hari. Waktu yang lebih lama dari lama mainnya ditolak, dan hari tidak bisa dilompati. Yang belum bisa dicegah: skrip yang benar-benar menunggu selama waktu yang diakuinya.
-- Mode santai, tantangan harian, tantangan teman, serta alamat dengan `?debug` atau `?seed` tidak ikut.
-- Datanya di SQLite, volume Docker `skor`, dengan salinan harian bergantian selama tujuh hari di volume yang sama. Di laptop tanpa `SCORE_FILE`, skornya hilang saat server dimatikan.
-
-Menghapus nama yang tidak pantas, dari folder server di VPS:
-
-```bash
-sudo docker compose -f api/compose.yaml exec ayam-api node -e "new (require('node:sqlite').DatabaseSync)('/data/skor.db').prepare('DELETE FROM scores WHERE name = ?').run(process.argv[1])" "NAMANYA"
-```
-
 ## Suara antar pemain
 
 Pemain di satu ruangan bisa saling bicara, dari ruang tunggu sampai papan juara, lewat [LiveKit](https://livekit.io), server suara yang berjalan terpisah dari server game. Tombolnya hanya muncul kalau server game diberi `VOICE_URL`, `VOICE_KEY`, dan `VOICE_SECRET`.

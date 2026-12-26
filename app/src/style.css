@@ -199,8 +199,6 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 /* Judulnya sudah ada di kartu. */
 #board.framed #board-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .portrait :is(#again, #rematch, #board .places) { grid-column: 1 / -1; }
-/* Tempat di papan peringkat berbagi baris dengan tombol lanjut, supaya kartunya tidak mengecil. */
-.portrait #again:has(+ #placed:not([hidden])) { grid-column: span 2; }
 .landscape .framed { gap: clamp(16px, 4vw, 56px); }
 .landscape .card { width: min(50vw, 620px, (100dvh - var(--beside, 66px)) * 0.8); }
 .landscape #versus:not([hidden]) ~ .card { width: min(50vw, 620px, (100dvh - 112px) * 0.8); }
@@ -286,42 +284,8 @@ dialog .halves { display: grid; grid-template-columns: 1fr 1fr; }
 dialog input { flex: none; width: 24px; height: 24px; accent-color: var(--green); }
 dialog .small { margin-bottom: 8px; }
 
-/* Papan peringkat: hanya daftarnya yang digulir, nama dan tombol tutup selalu kelihatan. */
-#ladder { padding: 14px 16px; overflow: hidden; }
-#ladder[open] { display: flex; flex-direction: column; gap: 10px; height: min(640px, calc(100dvh - 16px)); }
-.head { display: flex; align-items: center; justify-content: space-between; }
-.head h2 { margin: 0; }
-.head .icon { border-color: transparent; background: none; }
-.tabs { display: grid; grid-template-columns: 2fr 3fr; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
-.tabs label { position: relative; display: block; }
-.tabs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.tabs span { display: grid; place-items: center; min-height: 44px; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.tabs input:checked + span { background: var(--green); color: var(--plate); }
-.tabs input:focus-visible + span { outline: 3px solid var(--yolk); outline-offset: -5px; }
-.sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#ladder-state { margin: auto; padding: 12px; text-align: center; }
-#ladder-state:empty { display: none; }
-#ladder-retry { margin: 0 auto auto; }
-#ladder-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
-#ladder-list:focus-visible { outline-offset: -3px; }
-#ladder-list li { display: grid; grid-template-columns: 34px 37px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; padding: 0 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
-#ladder-list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ladder-list small { font-size: 14px; }
-#ladder-list .me { background: var(--yolk); }
-#ladder-list .apart { position: sticky; bottom: 0; margin-top: 6px; }
-#ladder-form { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-top: 8px; border-top: 2px dashed rgb(23 59 54 / 0.35); }
-#ladder-form label { min-height: 0; font-size: 14px; }
-#ladder-name { flex: 1; min-width: 0; width: 0; height: 48px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font: 700 18px/1.2 system-ui, sans-serif; }
-#ladder-save { flex: none; padding-inline: 16px; }
-#ladder-note { margin: 0; }
-#ladder-note:empty { display: none; }
-
 /* HP kecil: ketiga kotak hitungan tetap sebaris walau isinya 10/10. */
 @media (max-width: 400px) {
-  #ladder-list li { grid-template-columns: 24px 30px minmax(0, 1fr) auto; gap: 6px; padding: 0 5px; }
-  #ladder-list img { width: 30px; height: auto; }
-  #ladder-list small { font-size: 13px; }
-  .portrait #placed { font-size: 15px; }
   .portrait .count { padding-inline: 7px; }
   .portrait .count strong { font-size: 27px; }
   .portrait #talk { padding-inline: 2px; font-size: 16px; }
@@ -337,12 +301,6 @@ dialog .small { margin-bottom: 8px; }
 }
 /* HP posisi rebah: kolomnya dilebarkan supaya semua tombol tetap di layar. */
 @media (max-height: 460px) {
-  #ladder { width: min(640px, calc(100vw - 24px)); padding: 8px 12px; }
-  .landscape ~ #ladder[open] { display: grid; grid-template: auto auto 1fr / 1fr 220px; column-gap: 16px; row-gap: 6px; }
-  .landscape ~ #ladder .head { grid-area: 1 / 1 / 2 / 3; }
-  .landscape ~ #ladder .sheet { grid-area: 2 / 1 / 4 / 2; }
-  .landscape ~ #ladder .tabs { grid-area: 2 / 2; }
-  .landscape ~ #ladder #ladder-form { grid-area: 3 / 2; align-content: start; }
   .landscape #form .zone-b, .landscape #lobby .zone-b, .landscape #board .zone-b { width: 44vw; gap: 6px; }
   .landscape #members.voiced { max-height: 104px; }
   .landscape #voice { gap: 6px; }
@@ -362,8 +320,6 @@ dialog .small { margin-bottom: 8px; }
 }
 /* Safari rebah dengan bilah tab: tinggi halaman tinggal sekitar 260 piksel, jadi tombolnya dijajarkan. */
 @media (max-height: 330px) {
-  .landscape #result .zone-b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .landscape #again { grid-column: 1 / -1; }
   .landscape :is(#menu, #form, #board) .zone-b { display: grid; grid-template-columns: 1fr 1fr; align-content: center; width: 46vw; gap: 6px; }
   .landscape :is(.kit, #board .places, #form-back, #members, #ranks, #menu-record, #nudge) { grid-column: 1 / -1; }
   .landscape #menu .zone-b { align-content: end; }

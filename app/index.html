@@ -69,7 +69,6 @@
         <button id="wake"><span>Ketuk buat mulai</span></button>
         <p id="loading" class="note" role="status">Menyiapkan ayamnya...</p>
         <div class="corner">
-          <button id="open-ladder" class="icon" aria-label="Peringkat" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3.500q0 5 4 5M17 6h3.500q0 5-4 5M12 14v5M8 20h8" /></svg></button>
           <button class="icon open-settings" aria-label="Pengaturan">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 7h8M17 7h4M3 17h4M13 17h8M17 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M13 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0" /></svg>
           </button>
@@ -136,7 +135,6 @@
         </div>
         <div class="zone-b">
           <button id="again" class="primary"><span id="again-label">Main lagi</span> <span id="again-left" aria-hidden="true" hidden></span></button>
-          <button id="placed" hidden></button>
           <button class="share">Bagikan</button>
           <button class="save">Simpan</button>
           <button id="home">Menu</button>
@@ -223,30 +221,6 @@
       </form>
     </dialog>
 
-    <dialog id="ladder" aria-labelledby="ladder-title">
-      <div class="head">
-        <h2 id="ladder-title">Peringkat</h2>
-        <button id="ladder-close" class="icon" aria-label="Tutup"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-      </div>
-      <div class="tabs" role="radiogroup" aria-label="Pilih papan">
-        <label><input type="radio" name="ladder-tab" value="today" checked /><span>Hari ini</span></label>
-        <label><input type="radio" name="ladder-tab" value="ever" /><span>Sepanjang masa</span></label>
-      </div>
-      <div class="sheet">
-        <p id="ladder-state" role="status"></p>
-        <button id="ladder-retry" hidden>Coba lagi</button>
-        <ol id="ladder-list" tabindex="0" aria-label="Daftar peringkat" hidden></ol>
-      </div>
-      <form id="ladder-form">
-        <label for="ladder-name">Namamu, bebas. Semua pemain bisa lihat.</label>
-        <div class="pair">
-          <input id="ladder-name" maxlength="12" autocomplete="nickname" spellcheck="false" />
-          <button id="ladder-save">Simpan</button>
-        </div>
-        <p id="ladder-note" class="small" role="status"></p>
-      </form>
-    </dialog>
-
     <dialog id="settings" aria-labelledby="settings-title">
       <form method="dialog">
         <h2 id="settings-title">Pengaturan</h2>
@@ -261,7 +235,7 @@
         <label><input type="checkbox" name="shake" /> Getaran layar</label>
         <label><input type="checkbox" name="lefty" /> Kontrol kidal, tombol lompat di kiri</label>
         <label><input type="checkbox" name="relaxed" /> Mode santai, ayam lebih lambat sadar</label>
-        <p class="small">Mode santai berlaku mulai ronde berikutnya. Rekornya dicatat terpisah dan tidak masuk peringkat. Tantangan harian selalu memakai ayam biasa.</p>
+        <p class="small">Mode santai berlaku mulai ronde berikutnya. Rekornya dicatat terpisah. Tantangan harian selalu memakai ayam biasa.</p>
         <p class="small">Game ini menghitung kunjungan pakai Umami, tanpa cookie dan tanpa mencatat nama pemain.</p>
         <button class="primary">Tutup</button>
       </form>

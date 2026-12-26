@@ -36,12 +36,8 @@ interface Saved {
   /** Rekor versi halaman belakang, terpisah dari rekor versi lama. */
   yard: Record<Mode, Best>;
   daily: Daily;
-  /** Nama untuk main bareng dan papan peringkat. */
+  /** Nama untuk main bareng. */
   name: string;
-  /** Pemainnya sudah setuju namanya tampil di papan peringkat. */
-  signed: boolean;
-  /** Kunci acak pengganti login: skor dengan kunci yang sama milik HP ini. */
-  key: string;
   /** Kapan saran memasang terakhir ditutup, dalam milidetik. */
   nudged: number;
 }
@@ -52,7 +48,7 @@ const KEY = 'last-grain';
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', place: 'halaman', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', signed: false, key: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''), nudged: 0 };
+  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, food: 'rice', place: 'halaman', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0 };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */
@@ -70,8 +66,6 @@ export class Store {
       if (raw.food && FOODS.includes(raw.food)) this.data.food = raw.food;
       if (raw.place && PLACE_CHOICES.includes(raw.place)) this.data.place = raw.place;
       if (typeof raw.name === 'string') this.data.name = raw.name.slice(0, 40);
-      if (typeof raw.signed === 'boolean') this.data.signed = raw.signed;
-      if (/^[0-9a-f]{32}$/.test(raw.key ?? '')) this.data.key = raw.key!;
       if (typeof raw.nudged === 'number' && Number.isFinite(raw.nudged)) this.data.nudged = raw.nudged;
       for (const mode of ['normal', 'relaxed'] as const) {
         for (const k of ['time', 'wins', 'friends', 'day'] as const) {
@@ -117,20 +111,6 @@ export class Store {
   call(name: string): void {
     this.data.name = name;
     this.save();
-  }
-
-  get signed(): boolean {
-    return this.data.signed && !!this.data.name;
-  }
-
-  get key(): string {
-    return this.data.key;
-  }
-
-  /** Pakai nama ini di papan peringkat. Kuncinya ikut tersimpan. */
-  sign(name: string): void {
-    this.data.signed = true;
-    this.call(name);
   }
 
   get nudged(): number {

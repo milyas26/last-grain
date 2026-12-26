@@ -8,7 +8,6 @@ import { Ambience } from './platform/ambience';
 import { Sfx } from './platform/audio';
 import { Installer } from './platform/install';
 import { Flock } from './platform/flock';
-import { Ladder } from './platform/ladder';
 import { Music, type Mood } from './platform/music';
 import { Score } from './platform/score';
 import { Input } from './platform/input';
@@ -18,7 +17,6 @@ import { Tally, type Kind } from './platform/tally';
 import { PHOTO } from './view/card';
 import { endOf, LOST, POSE, WON } from './view/cinema';
 import { forced, SKIES } from './view/forecast';
-import { LadderBoard } from './view/ladder-board';
 import { portraits } from './view/portraits';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
@@ -160,11 +158,6 @@ const party = serverUrl
     })
   : null;
 
-/** Alat uji di situs asli tidak boleh ikut peringkat. */
-const ladder = serverUrl && (import.meta.env.DEV || (!debug && fixedSeed === null)) ? new Ladder(serverUrl.replace(/^ws/, 'http').replace(/\/main$/, '/skor'), store) : null;
-const ladderBoard = ladder && new LadderBoard(ladder, store, ui.picker);
-const ranked = (): boolean => !challenge && !round.daily && !round.relaxed;
-
 function newRound(): Simulation {
   return new Simulation({ ...round, foods: [store.food], invincible: debug && params.has('kebal') });
 }
@@ -229,8 +222,6 @@ function begin(next: Round): void {
   pictured = false;
   flock.reset();
   view.begin();
-  ladderBoard?.placed(null);
-  if (ranked()) ladder?.begin(round.day);
   setState('playing');
   ui.show('hud');
   ui.startRound();
@@ -298,12 +289,6 @@ function handleEvents(): void {
       // Ronde harian dan kiriman teman bukan bagian dari urutan hari, jadi tidak mengubah rekor biasa.
       const fresh = !debug && !challenge && !round.daily && store.record(sim.relaxed ? 'relaxed' : 'normal', result.day, result.time, result.won, result.friends);
       if (!debug && round.daily === today()) store.recordDaily(round.daily, toScore(result));
-      if (ladder && ranked()) {
-        const played = sim;
-        void ladder.finish(result.day, toScore(result).time, store.food).then((p) => {
-          if (sim === played) ladderBoard!.placed(p);
-        });
-      }
       tally.add(result.won ? 'menang' : 'kalah', kind(), Math.floor(result.time));
       ui.result(result, round, challenge, fresh);
       score.start(result, sim);
