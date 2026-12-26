@@ -36,7 +36,7 @@ export type ClientMessage =
   | { t: 'wear'; food: FoodName }
   /** Tuan rumah memilih tempat selama tidak sedang main. */
   | { t: 'place'; place: PlaceChoice }
-  /** Minta izin masuk ruang suara. Hanya di ruang tunggu. */
+  /** Minta izin masuk ruang suara. */
   | { t: 'voice' }
   | { t: 'start' }
   /** `seq` milik tombol pertama. Satu tombol per tick, berurutan. */

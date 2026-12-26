@@ -18,10 +18,11 @@ export interface PartyActions {
   start(): void;
   leave(): void;
   watch(step: 1 | -1): void;
-  /** Nyalakan suara, tahan dan lepas tombol bicara, matikan, lalu bisukan satu orang. */
+  /** Nyalakan suara, tahan dan lepas tombol bicara, ikon mic dan suara teman, lalu bisukan satu orang. */
   voice(): void;
   talk(on: boolean): void;
-  hang(): void;
+  mic(): void;
+  ears(): void;
   hush(id: number): void;
   /** Tulisan yang ikut dibagikan bersama kartu juara. */
   text(): string;
@@ -40,12 +41,21 @@ const REFUSED: Record<Refusal, string> = {
 };
 
 const TROUBLE: Record<NonNullable<TalkTrouble>, string> = {
-  mic: 'Mic-nya belum diizinkan. Kamu tetap bisa dengerin.',
+  mic: 'Mic-nya belum diizinkan. Ketuk ikon mic buat coba lagi.',
   server: 'Suaranya nggak nyambung. Coba lagi sebentar.',
   full: 'Tunggu giliran, tiga orang lagi ngomong.',
 };
 /** Ditekan lebih singkat dari ini berarti belum tahu tombolnya harus ditahan. */
 const TAP = 300;
+
+/** Tanda tuan rumah. Tulisannya terlalu panjang untuk daftar dua kolom. */
+function crown(): HTMLElement {
+  const span = Object.assign(document.createElement('span'), { className: 'host', title: 'Tuan rumah' });
+  span.setAttribute('role', 'img');
+  span.setAttribute('aria-label', 'tuan rumah');
+  span.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 8l4.500 4L12 5l4.500 7L21 8l-2 10H5z" /></svg>';
+  return span;
+}
 
 const lasted = (time: number) => (time < 60 ? `${Math.floor(time)} dtk` : `${Math.floor(time / 60)} mnt ${Math.floor(time % 60)} dtk`);
 
@@ -62,6 +72,8 @@ export class PartyUi {
   private speakers = new Map<number, Speaker>();
   private you = 0;
   private voiceOn = false;
+  private micOpen = false;
+  canTalk = false;
 
   constructor(private readonly stage: HTMLElement, private readonly picker: Picker, private readonly places: PlaceSwitch, private readonly actions: PartyActions) {
     const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
@@ -85,7 +97,7 @@ export class PartyUi {
     click('lobby-leave', actions.leave);
     click('board-leave', actions.leave);
     this.hold(this.el('talk'));
-    click('hang', actions.hang);
+    for (const [name, fn] of [['mic', actions.mic], ['ears', actions.ears]] as const) for (const b of document.querySelectorAll(`.${name}`)) b.addEventListener('click', fn);
     click('watch-prev', () => actions.watch(-1));
     click('watch-next', () => actions.watch(1));
     this.dialog.addEventListener('close', () => {
@@ -146,8 +158,8 @@ export class PartyUi {
       li.append(this.picker.badge(m.food), m.name);
       li.classList.toggle('me', m.id === you);
       li.classList.toggle('off', !m.on);
-      const role = !m.on ? ' putus' : m.id === r.host ? ' tuan rumah' : '';
-      if (role) li.append(Object.assign(document.createElement('small'), { textContent: role }));
+      if (!m.on) li.append(Object.assign(document.createElement('small'), { textContent: ' putus' }));
+      else if (m.id === r.host) li.append(crown());
       return li;
     }));
     this.mark();
@@ -173,7 +185,9 @@ export class PartyUi {
 
   /** Tombol suara hanya ada kalau server suaranya ada. */
   voiced(on: boolean): void {
+    this.canTalk = on;
     this.el('voice').hidden = !on;
+    for (const el of document.querySelectorAll<HTMLElement>('.comms')) el.hidden = !on;
   }
 
   voice(t: Talk): void {
@@ -182,14 +196,26 @@ export class PartyUi {
     this.voiceOn = on;
     talk.disabled = t.state === 'joining' || (on && !t.ready);
     talk.classList.toggle('hold', on);
-    talk.textContent = t.state === 'joining' ? 'Nyambung...' : !on ? 'Nyalain suara' : t.live ? 'Lagi ngomong' : t.trouble === 'mic' ? 'Cuma dengerin' : t.ready ? 'Tahan buat ngomong' : 'Nyiapin mic...';
+    talk.textContent = t.state === 'joining' ? 'Nyambung...' : !on ? 'Nyalain suara' : t.open ? 'Mic nyala' : t.live ? 'Lagi ngomong' : t.ready ? 'Tahan buat ngomong' : t.trouble === 'mic' ? 'Cuma dengerin' : 'Nyiapin mic...';
     if (on) talk.setAttribute('aria-pressed', String(t.live));
     else talk.removeAttribute('aria-pressed');
-    this.el('hang').hidden = !on;
-    this.hint(t.trouble ? TROUBLE[t.trouble] : '');
+    for (const [name, active] of [['mic', t.open], ['ears', on && !t.deaf]] as const) {
+      for (const b of document.querySelectorAll<HTMLButtonElement>(`.${name}`)) {
+        // Di ruang tunggu, satu tombol "Nyalain suara" sudah cukup sampai tersambung.
+        if (b.closest('#voice')) b.hidden = !on;
+        b.disabled = t.state === 'joining';
+        b.setAttribute('aria-pressed', String(active));
+      }
+    }
+    this.micOpen = t.open;
+    this.hint(this.trouble(t));
     this.speakers = t.speakers();
     if (on) this.speakers.set(this.you, { muted: false, speaking: t.live });
     this.mark();
+  }
+
+  trouble(t: Talk): string {
+    return t.trouble ? TROUBLE[t.trouble] : '';
   }
 
   private hint(text: string): void {
@@ -199,6 +225,9 @@ export class PartyUi {
 
   /** Tandai siapa yang menyalakan suara dan siapa yang sedang bicara. Nama orang lain jadi tombol bisukan. */
   private mark(): void {
+    const loud = (id: number) => { const s = this.speakers.get(id); return !!s?.speaking && !s.muted; };
+    for (const li of this.el('crew').children as HTMLCollectionOf<HTMLElement>) li.classList.toggle('speaking', loud(Number(li.dataset.id)));
+    for (const [id, tag] of this.tagOf) tag.classList.toggle('speaking', loud(id));
     const list = this.el('members');
     list.classList.toggle('voiced', this.voiceOn);
     for (const li of list.children as HTMLCollectionOf<HTMLElement>) {
@@ -231,6 +260,8 @@ export class PartyUi {
     const { actions } = this;
     let since = 0;
     const down = () => {
+      // Mic sedang nyala terus: tombol tengah jadi cara cepat mematikannya.
+      if (this.micOpen) return actions.mic();
       since = performance.now();
       actions.talk(true);
     };
@@ -293,6 +324,7 @@ export class PartyUi {
     this.crewShown = key;
     this.el('crew').replaceChildren(...rows.map((o) => {
       const li = document.createElement('li');
+      li.dataset.id = String(o.id);
       li.append(Object.assign(document.createElement('span'), { textContent: o.name }));
       li.classList.toggle('me', o.id === you);
       li.classList.toggle('out', !o.lives);
@@ -310,6 +342,7 @@ export class PartyUi {
       } else li.append(Object.assign(document.createElement('span'), { className: 'unseen', textContent: 'sudah ditelan' }));
       return li;
     }));
+    this.mark();
   }
 
   /** Nama pemain yang sedang ditonton, atau null kalau sedang main sendiri. */
@@ -361,7 +394,7 @@ export class PartyUi {
     this.el('crew').hidden = !party;
     this.el('friends-label').textContent = party ? 'Hidup' : 'Teman';
     this.el('call').textContent = party ? 'Teriak' : 'Panggil';
-    this.el('keys').textContent = party ? 'Spasi lompat · E teriak · Q skill · Geser mouse putar kamera' : 'Spasi lompat · E panggil teman · Q skill · Geser mouse putar kamera';
+    this.el('keys').textContent = party ? `Spasi lompat · E teriak · Q skill${this.canTalk ? ' · M mic' : ''} · Geser mouse putar kamera` : 'Spasi lompat · E panggil teman · Q skill · Geser mouse putar kamera';
     this.el('pause').setAttribute('aria-label', party ? 'Menu' : 'Jeda');
     if (party) return;
     this.watching(null, 0);

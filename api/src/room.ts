@@ -122,9 +122,9 @@ export class Room {
     this.announce();
   }
 
-  /** Izin masuk ruang suara. Selama main belum ada suara. */
+  /** Izin masuk ruang suara, di ruang tunggu maupun di tengah permainan. */
   speak(member: Member): void {
-    if (!this.voice || this.phase !== 'lobby') return;
+    if (!this.voice) return;
     this.send(member, { t: 'voice', url: this.voice.url, token: pass(this.voice, this.hall, member.id) });
   }
 

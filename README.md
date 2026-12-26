@@ -95,13 +95,14 @@ npm run bots -- KODE 4
 
 Tombol "Main bareng" hanya muncul kalau alamat server diketahui: otomatis saat pengembangan, dan dari `VITE_SERVER_URL` di `app/.env.production` saat build. `game/src/replica.ts` mengatur gerakannya di HP: butir sendiri langsung mengikuti tombol, yang lain diputar sekitar 0,1 detik terlambat supaya mulus. Alur layarnya ada di `app/src/party.ts`.
 
-## Suara di ruang tunggu
+## Suara antar pemain
 
-Pemain di ruang tunggu bisa saling bicara lewat [LiveKit](https://livekit.io), server suara yang berjalan terpisah dari server game. Tombolnya hanya muncul kalau server game diberi `VOICE_URL`, `VOICE_KEY`, dan `VOICE_SECRET`. Selama masih diuji, di situs tombolnya hanya muncul dengan `?suara` di alamatnya.
+Pemain di satu ruangan bisa saling bicara, dari ruang tunggu sampai papan juara, lewat [LiveKit](https://livekit.io), server suara yang berjalan terpisah dari server game. Tombolnya hanya muncul kalau server game diberi `VOICE_URL`, `VOICE_KEY`, dan `VOICE_SECRET`. Selama masih diuji, di situs tombolnya hanya muncul dengan `?suara` di alamatnya.
 
 - HP meminta izin lewat pesan `voice`, dan server game membalas dengan izin dua menit untuk mikrofon saja (`api/src/voice.ts`).
-- Mikrofon hanya mengirim selama tombolnya ditahan. Paling banyak tiga orang bicara bersamaan, dijaga di HP (`app/src/platform/talk.ts`).
-- Ketuk nama pemain untuk membisukannya di HP sendiri. Suara berhenti begitu permainan dimulai.
+- Mikrofon mati sampai tombolnya ditahan, atau ikon mic diketuk supaya nyala terus. Pindah aplikasi mematikannya. Ikon headphone berhenti menerima suara dan melepas mikrofon. Di laptop: M untuk mic, N untuk suara teman. Paling banyak tiga orang bicara bersamaan, dijaga di HP (`app/src/platform/talk.ts`).
+- Di ruang tunggu, ketuk nama pemain untuk membisukannya di HP sendiri.
+- Yang sudah ditelan tetap bisa bicara selama menonton.
 
 Mencoba di laptop, sekali saja membangun LiveKit (perlu Go):
 

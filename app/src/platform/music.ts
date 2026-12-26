@@ -22,7 +22,7 @@ interface Voice {
 /** Musik latar yang mengikuti layar dan bahaya, ditambah ayam-ayam di beranda. */
 export class Music {
   enabled = true;
-  /** Ada yang sedang bicara: musik mengecil dan ayam beranda diam. */
+  /** Ada yang sedang bicara: musik mengecil dan ayam beranda diam. Ayam saat main tetap terdengar penuh. */
   hush = false;
   private readonly tapes: Partial<Record<Tune, Float32Array>> = {};
   private readonly buffers: Partial<Record<Tune, AudioBuffer>> = {};
@@ -45,7 +45,7 @@ export class Music {
     const want = (mood === 'yard' && HEAT[danger]) || 0;
     // Tegangnya cepat datang dan pelan hilang.
     this.heat += (want - this.heat) * Math.min(1, dt * (want > this.heat ? 5 : 0.8));
-    this.set('home', on && mood === 'home' ? LEVEL.home * (this.hush ? 0.2 : 1) : on && mood === 'rest' ? LEVEL.rest : 0);
+    this.set('home', on && mood === 'home' ? LEVEL.home : on && mood === 'rest' ? LEVEL.rest : 0);
     this.set('yard', on && mood === 'yard' ? LEVEL.yard : 0);
     // Lapisan tegang ikut berputar tanpa suara, supaya ketukannya selalu pas.
     this.set('rush', on && mood === 'yard' ? Math.max(0.0001, Math.round(this.heat * 20) / 20 * LEVEL.rush) : 0);
@@ -67,6 +67,7 @@ export class Music {
   /** `attack` detik sampai lagunya masuk penuh saat baru dimulai. */
   private set(name: Tune, level: number, attack = 0.35): void {
     const { ctx, bus } = this.sfx.deck!;
+    if (this.hush) level *= name === 'home' ? 0.2 : 0.4;
     let v = this.voices[name];
     const fresh = !v;
     if (!v) {

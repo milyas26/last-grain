@@ -411,6 +411,9 @@ addEventListener('keydown', (e) => {
     else if (state === 'playing') pause();
     else if (state === 'paused') resume();
     else finish();
+  } else if (state === 'party' && !(e.target as Element).closest?.('input') && (e.code === 'KeyM' || e.code === 'KeyN')) {
+    if (e.code === 'KeyM') party!.mic();
+    else party!.ears();
   } else if (e.code === 'Enter' && state === 'ending') {
     // Tanpa ini, Enter yang sama ikut menekan tombol di layar hasil.
     e.preventDefault();

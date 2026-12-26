@@ -10,18 +10,27 @@ const BITRATE = 16_000;
 /** Ekor setelah tombol dilepas, supaya suku kata terakhir tidak terpotong. */
 const TAIL = 180;
 const PATIENCE = 12_000;
+/** Musik baru membesar lagi setelah sepi selama ini, supaya tidak naik turun di sela kata. */
+const HUSH = 1500;
+/** Lama pesan "tunggu giliran" setelah ikon mic diketuk. */
+const NOTICE = 2500;
 
 export interface Speaker {
   muted: boolean;
+  /** Benar-benar bersuara, bukan sekadar mic-nya menyala. */
   speaking: boolean;
 }
 
-/** Suara di ruang tunggu, lewat server LiveKit. Mikrofon hanya mengirim selama tombolnya ditahan. */
+/** Suara main bareng, dari ruang tunggu sampai papan juara, lewat server LiveKit. Mikrofon mati sampai tombolnya ditahan atau ikonnya diketuk. */
 export class Talk {
   state: TalkState = 'off';
   trouble: TalkTrouble = null;
-  /** Tombol sedang ditahan dan suaranya terkirim. */
+  /** Mikrofon sedang mengirim. */
   live = false;
+  /** Dinyalakan lewat ikon mic, jadi tetap mengirim tanpa ditahan. */
+  open = false;
+  /** Speaker mati: tidak mendengar siapa pun. */
+  deaf = false;
   private room: Room | null = null;
   private mic: LocalAudioTrack | null = null;
   private readonly muted = new Set<number>();
@@ -29,18 +38,23 @@ export class Talk {
   private readonly players = new Map<number, HTMLAudioElement>();
   private tail = 0;
   private patience = 0;
+  private notice = 0;
+  private eager = false;
+  private heard = -HUSH;
   /** Bertambah tiap mulai dan berhenti, supaya sambungan yang telat selesai tidak dipakai. */
   private turn = 0;
 
   constructor(private readonly changed: () => void) {
     const drop = () => this.release();
     addEventListener('blur', drop);
-    document.addEventListener('visibilitychange', () => document.hidden && drop());
+    // Pindah aplikasi: mic tidak boleh diam-diam tetap menyala.
+    document.addEventListener('visibilitychange', () => document.hidden && this.shut());
   }
 
-  /** Menunggu izin dari server game. */
-  wait(): void {
+  /** Menunggu izin dari server game. `open` menyalakan mic begitu tersambung. */
+  wait(open = false): void {
     this.leave();
+    this.eager = open;
     this.state = 'joining';
     this.patience = window.setTimeout(() => this.fail(), PATIENCE);
     this.changed();
@@ -51,7 +65,7 @@ export class Talk {
     const turn = this.turn;
     const stale = () => turn !== this.turn;
     try {
-      const { Room, RoomEvent, Track, createLocalAudioTrack } = await import('livekit-client');
+      const { Room, RoomEvent, Track } = await import('livekit-client');
       if (stale()) return;
       const room = new Room({ publishDefaults: { audioPreset: { maxBitrate: BITRATE }, dtx: true, red: false }, disconnectOnPageLeave: true });
       this.room = room;
@@ -69,6 +83,8 @@ export class Talk {
         this.silence(Number(who.identity));
       });
       for (const e of [RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted, RoomEvent.TrackPublished, RoomEvent.TrackUnpublished] as const) room.on(e, () => this.changed());
+      room.on(RoomEvent.ActiveSpeakersChanged, () => this.changed());
+      room.on(RoomEvent.TrackPublished, (p) => this.deaf && p.setSubscribed(false));
       room.on(RoomEvent.Disconnected, () => this.room === room && this.fail());
       await room.connect(url, token);
       if (stale()) return void room.disconnect();
@@ -76,27 +92,33 @@ export class Talk {
       clearTimeout(this.patience);
       this.state = 'on';
       this.changed();
-      let mic: LocalAudioTrack | null = null;
-      try {
-        mic = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 });
-      } catch {
-        // Tanpa mikrofon tetap bisa mendengarkan.
-        if (!stale()) this.trouble = 'mic';
-      }
-      if (stale()) return mic?.stop();
-      if (mic) {
-        await mic.mute();
-        await room.localParticipant.publishTrack(mic).catch((e) => {
-          mic.stop();
-          throw e;
-        });
-        if (stale()) return mic.stop();
-        this.mic = mic;
-      }
-      this.changed();
+      await this.plug();
+      if (!stale() && this.eager && this.mic) this.toggle();
     } catch {
       if (!stale()) this.fail();
     }
+  }
+
+  /** Minta mikrofon. Tanpa mikrofon tetap bisa mendengarkan. */
+  private async plug(): Promise<void> {
+    const { room, turn } = this;
+    if (!room || this.mic) return;
+    const { createLocalAudioTrack } = await import('livekit-client');
+    const mic = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }).catch(() => null);
+    if (turn !== this.turn || this.mic) return mic?.stop();
+    this.trouble = mic ? null : 'mic';
+    if (mic) {
+      await mic.mute();
+      try {
+        await room.localParticipant.publishTrack(mic);
+      } catch (e) {
+        mic.stop();
+        throw e;
+      }
+      if (turn !== this.turn) return mic.stop();
+      this.mic = mic;
+    }
+    this.changed();
   }
 
   get ready(): boolean {
@@ -105,28 +127,61 @@ export class Talk {
 
   press(): void {
     clearTimeout(this.tail);
+    clearTimeout(this.notice);
     if (this.live || !this.mic) return;
     const busy = [...this.speakers().values()].filter((s) => s.speaking).length >= MAX_SPEAKERS;
     this.trouble = busy ? 'full' : null;
     if (!busy) {
       this.live = true;
-      void this.mic.unmute();
+      void this.mic.unmute().catch(() => this.shut());
     }
     this.changed();
   }
 
   release(): void {
+    if (this.open) return;
     if (this.trouble === 'full') {
       this.trouble = null;
       this.changed();
     }
     if (!this.live) return;
     clearTimeout(this.tail);
-    this.tail = window.setTimeout(() => {
-      this.live = false;
-      void this.mic?.mute();
-      this.changed();
-    }, TAIL);
+    this.tail = window.setTimeout(() => this.shut(), TAIL);
+  }
+
+  /** Ikon mic: nyala terus sampai diketuk lagi. Kalau tadi ditolak, minta izin sekali lagi. */
+  toggle(): void {
+    if (this.open) return this.shut();
+    if (!this.mic) {
+      void this.plug().catch(() => this.fail());
+      return;
+    }
+    this.press();
+    this.open = this.live;
+    if (this.trouble === 'full') {
+      this.notice = window.setTimeout(() => {
+        this.trouble = null;
+        this.changed();
+      }, NOTICE);
+    }
+    this.changed();
+  }
+
+  /** Ikon speaker. Mati berarti tidak menerima suara, dan mikrofonnya ikut dilepas. */
+  deafen(): void {
+    this.deaf = !this.deaf;
+    this.room?.remoteParticipants.forEach((p) => p.trackPublications.forEach((t) => t.setSubscribed(!this.deaf)));
+    if (this.deaf) this.shut();
+    else this.changed();
+  }
+
+  private shut(): void {
+    clearTimeout(this.tail);
+    this.live = this.open = false;
+    const { mic } = this;
+    // Track yang dihentikan diminta lagi oleh LiveKit saat mic dinyalakan.
+    void mic?.mute().then(() => this.deaf && !this.live && mic.mediaStreamTrack.stop());
+    this.changed();
   }
 
   /** Bisukan satu orang, hanya di HP ini. */
@@ -143,23 +198,28 @@ export class Talk {
     if (this.state !== 'on') return all;
     this.room?.remoteParticipants.forEach((p) => {
       const id = Number(p.identity);
-      all.set(id, { muted: this.muted.has(id), speaking: [...p.trackPublications.values()].some((t) => !t.isMuted) });
+      all.set(id, { muted: this.muted.has(id), speaking: p.isSpeaking && [...p.trackPublications.values()].some((t) => !t.isMuted) });
     });
     return all;
   }
 
   /** Ada yang sedang bicara, jadi musiknya perlu mengalah. */
   get chatter(): boolean {
-    return this.live || [...this.speakers().values()].some((s) => s.speaking && !s.muted);
+const now = performance.now();
+    const me = this.live && (!this.open || !!this.room?.localParticipant.isSpeaking);
+    if (me || (!this.deaf && [...this.speakers().values()].some((s) => s.speaking && !s.muted))) this.heard = now;
+    return now - this.heard < HUSH;
   }
 
   leave(): void {
     this.turn++;
     clearTimeout(this.tail);
     clearTimeout(this.patience);
+    clearTimeout(this.notice);
     const { room, mic } = this;
     this.room = this.mic = null;
-    this.live = false;
+    this.live = this.open = this.deaf = false;
+    this.heard = -HUSH;
     this.trouble = null;
     mic?.stop();
     for (const id of [...this.players.keys()]) this.silence(id);

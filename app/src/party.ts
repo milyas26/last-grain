@@ -49,13 +49,21 @@ export interface PartyParts {
 export class Party {
   readonly ui: PartyUi;
   readonly replica = new Replica();
-  /** Suara di ruang tunggu. */
-  readonly talk = new Talk(() => this.ui.voice(this.talk));
+  /** Suara antar pemain. */
+  readonly talk = new Talk(() => {
+    this.ui.voice(this.talk);
+    const why = this.ui.trouble(this.talk);
+    const fresh = why !== this.told;
+    this.told = why;
+    if (why && fresh && this.stage === 'play' && this.replica.sim) this.p.ui.say(why, this.replica.sim.time + 3);
+  });
   stage: Stage = 'form';
   private readonly stepper = new FixedStepper();
   private link: Link | null = null;
   private room: RoomState | null = null;
   private since = 0;
+  /** Masalah suara yang terakhir diberitahukan, supaya tidak diulang terus. */
+  private told = '';
   private restUntil = 0;
   private alpha = 1;
   /** Halaman beku tempat adegan ditelan diputar, sementara permainan aslinya jalan terus. */
@@ -73,12 +81,10 @@ export class Party {
       start: () => this.link?.send({ t: 'start' }),
       leave: () => this.quit(),
       watch: (step) => this.watch(step),
-      voice: () => {
-        this.talk.wait();
-        this.link?.send({ t: 'voice' });
-      },
+      voice: () => this.speak(false),
       talk: (on) => (on ? this.talk.press() : this.talk.release()),
-      hang: () => this.talk.leave(),
+      mic: () => this.mic(),
+      ears: () => this.ears(),
       hush: (id) => this.talk.hush(id),
       text: () => {
         const [me, ...rivals] = this.room!.standings;
@@ -177,6 +183,23 @@ export class Party {
     }
   }
 
+  /** Ikon mic dan suara teman, juga tombol M dan N. Kalau suaranya belum menyala, ikut dinyalakan. */
+  mic(): void {
+    if (this.talk.state === 'off') this.speak(true);
+    else if (this.talk.state === 'on') this.talk.toggle();
+  }
+
+  ears(): void {
+    if (this.talk.state === 'off') this.speak(false);
+    else if (this.talk.state === 'on') this.talk.deafen();
+  }
+
+  private speak(open: boolean): void {
+    if (!this.ui.canTalk) return;
+    this.talk.wait(open);
+    this.link?.send({ t: 'voice' });
+  }
+
   /** Tombol menu atau Escape. Permainannya tidak berhenti. */
   menu(): void {
     if (this.stage === 'loss' || this.stage === 'crown') this.skip();
@@ -236,7 +259,6 @@ export class Party {
     const fresh = !this.room;
     if (fresh || this.room!.place !== r.place) this.p.scene(r.place);
     this.room = r;
-    if (r.phase !== 'lobby') this.talk.leave();
     this.p.view.invite(new Map<number, Cast>([...r.standings, ...r.members].map((m) => [m.id, m])));
     this.ui.room(r, this.replica.you);
     this.p.ui.crewSize = r.standings.length;
@@ -434,6 +456,7 @@ export class Party {
     this.replica.sim = null;
     this.ui.dialog.close();
     this.ui.mode(false);
+    this.ui.voiced(false);
     const url = new URL(location.href);
     url.searchParams.delete('ruang');
     history.replaceState(null, '', url);

@@ -165,8 +165,9 @@
         <div class="zone-b">
           <ul id="members" aria-label="Pemain di ruangan"></ul>
           <div id="voice" hidden>
+            <button class="icon mic" aria-label="Mic" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" /><path class="off" d="M4 3l16 18" /></svg></button>
             <button id="talk"></button>
-            <button id="hang" class="icon" aria-label="Matikan suara" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+            <button class="icon ears" aria-label="Suara teman" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 16v-3a8 8 0 0 1 16 0v3M4 14.500h3V21H6a2 2 0 0 1-2-2zM20 14.500h-3V21h1a2 2 0 0 0 2-2z" /><path class="off" d="M4 3l16 18" /></svg></button>
             <p id="talk-note" class="note" role="status" hidden></p>
           </div>
           <div class="kit"><div class="foods"></div><div class="places"></div></div>
@@ -190,10 +191,15 @@
           <button id="rematch" class="primary">Main lagi</button>
           <button class="share">Bagikan</button>
           <button class="save">Simpan</button>
-          <button id="board-leave">Keluar</button>
+          <div class="exit">
+            <span class="comms" hidden><button class="icon mic" aria-label="Mic" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" /><path class="off" d="M4 3l16 18" /></svg></button><button class="icon ears" aria-label="Suara teman" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 16v-3a8 8 0 0 1 16 0v3M4 14.500h3V21H6a2 2 0 0 1-2-2zM20 14.500h-3V21h1a2 2 0 0 0 2-2z" /><path class="off" d="M4 3l16 18" /></svg></button></span>
+            <button id="board-leave">Keluar</button>
+          </div>
           <p class="share-status unseen" role="status"></p>
         </div>
       </section>
+
+      <div id="comms" class="comms" hidden><button class="icon mic" aria-label="Mic" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" /><path class="off" d="M4 3l16 18" /></svg></button><button class="icon ears" aria-label="Suara teman" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 16v-3a8 8 0 0 1 16 0v3M4 14.500h3V21H6a2 2 0 0 1-2-2zM20 14.500h-3V21h1a2 2 0 0 0 2-2z" /><path class="off" d="M4 3l16 18" /></svg></button></div>
 
       <p id="net" class="note alert" role="alert" hidden>Sambungan putus. Nyambung lagi...</p>
     </main>

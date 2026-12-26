@@ -44,12 +44,14 @@ it('memberi izin mikrofon saja, ke ruang suara yang sama untuk satu ruangan', ()
   lobby.close();
 });
 
-it('tidak memberi izin saat main atau kalau server suara tidak dipasang', () => {
+it('memberi izin di tengah permainan, dan tidak sama sekali kalau server suara tidak dipasang', () => {
   const on = open(voice);
   const a = on.enter();
   on.enter(a.room.code);
-  a.room.start(a.member);
-  expect(a.ask()).toBeNull();
+  const before = read(a.ask()!.token).video.room;
+  expect(a.room.start(a.member)).toBeNull();
+  expect(a.room.phase).toBe('day');
+  expect(read(a.ask()!.token).video.room).toBe(before);
   on.lobby.close();
 
   const off = open(null);

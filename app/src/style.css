@@ -232,9 +232,24 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #members .speaking::before, #members .speaking button::before { background: var(--green); box-shadow: 0 0 0 2px var(--yolk); }
 #members .hushed button { opacity: 0.75; }
 #voice { display: flex; flex-wrap: wrap; gap: 8px; }
-#talk { flex: 1; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#talk { flex: 1; padding-inline: 6px; white-space: nowrap; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #talk.hold { touch-action: none; }
 #talk[aria-pressed='true'] { background: var(--green); color: var(--plate); }
+.mic[aria-pressed='true'] { background: var(--green); color: var(--plate); }
+.mic[aria-pressed='false'], .ears[aria-pressed='false'] { color: var(--danger); }
+.comms button:disabled { opacity: 0.6; }
+/* Selama main: di bawah kotak hitungan, jauh dari jempol yang menggerakkan butir. */
+#comms { position: absolute; left: max(14px, env(safe-area-inset-left)); display: none; gap: 8px; }
+.portrait #comms { top: calc(max(12px, env(safe-area-inset-top)) + 130px); }
+.landscape #comms { top: calc(max(12px, env(safe-area-inset-top)) + 74px); }
+:is(#hud, #ending):not([hidden]) ~ #comms:not([hidden]) { display: grid; }
+.exit, .exit .comms:not([hidden]) { display: flex; gap: 8px; }
+.exit > button { flex: 1; padding-inline: 4px; }
+#crew .speaking::before, #tags .speaking::before { content: ''; display: inline-block; flex: none; width: 8px; height: 8px; border: 2px solid var(--ink); border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--yolk); }
+#crew .me.speaking::before { box-shadow: 0 0 0 2px var(--plate); }
+#tags .speaking::before { margin-right: 6px; }
+#members .host { margin-left: 5px; vertical-align: -3px; }
+#members .host path { fill: var(--yolk); stroke: var(--ink); stroke-width: 2; }
 #voice .note { flex-basis: 100%; }
 #invite:not(.primary) { background: var(--yolk); }
 #invite:not(.primary):hover { background: #ffc04d; }
@@ -273,6 +288,7 @@ dialog .small { margin-bottom: 8px; }
 @media (max-width: 400px) {
   .portrait .count { padding-inline: 7px; }
   .portrait .count strong { font-size: 27px; }
+  .portrait #talk { padding-inline: 2px; font-size: 16px; }
 }
 @media (max-width: 960px) {
   .landscape #gaze { width: 190px; }
@@ -287,6 +303,8 @@ dialog .small { margin-bottom: 8px; }
 @media (max-height: 460px) {
   .landscape #form .zone-b, .landscape #lobby .zone-b, .landscape #board .zone-b { width: 44vw; gap: 6px; }
   .landscape #members.voiced { max-height: 104px; }
+  .landscape #voice { gap: 6px; }
+  .landscape #talk { padding-inline: 2px; font-size: 16px; }
   .landscape #menu .zone-b { width: 40vw; gap: 6px; justify-content: flex-end; }
   .landscape .foods p { display: none; }
   /* Tidak cukup tempat untuk rekor dan saran memasang sekaligus. */
@@ -305,6 +323,7 @@ dialog .small { margin-bottom: 8px; }
   .landscape :is(#menu, #form, #board) .zone-b { display: grid; grid-template-columns: 1fr 1fr; align-content: center; width: 46vw; gap: 6px; }
   .landscape :is(.kit, #board .places, #form-back, #members, #ranks, #menu-record, #nudge) { grid-column: 1 / -1; }
   .landscape #menu .zone-b { align-content: end; }
+  .landscape #comms { grid-auto-flow: column; }
   .landscape #menu-record { display: none; }
   .landscape #members { gap: 1px 14px; padding-block: 4px; font-size: 14px; line-height: 20px; }
   .landscape #lobby .zone-b { gap: 4px; }
