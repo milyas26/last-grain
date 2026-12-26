@@ -3,7 +3,7 @@ import { Simulation } from '@ayam/game/simulation';
 import { MARKS } from '@ayam/game/trail';
 import { expect, it } from 'vitest';
 import { roamer, run } from '../../game/tests/bots.ts';
-import { shareText } from '../src/platform/share';
+import { crownText, shareText } from '../src/platform/share';
 
 it('teks bagikan memuat jejak dan tautan yang bisa dibaca lagi', () => {
   const s = new Simulation(dailyRound(1));
@@ -14,4 +14,10 @@ it('teks bagikan memuat jejak dan tautan yang bisa dibaca lagi', () => {
   expect([...lines[2]]).toHaveLength(MARKS);
   const code = new URL(lines[3].slice(lines[3].indexOf('https'))).searchParams.get('lawan');
   expect(decode(code, 1)!.score).toEqual(toScore(s.result!));
+});
+
+it('teks juara menyebut lama bertahan, jumlah lawan, dan tautannya', () => {
+  const text = crownText(83, 4, 'https://contoh.test/');
+  expect(text).toContain('83 detik, ngalahin 4 pemain');
+  expect(text.endsWith('https://contoh.test/')).toBe(true);
 });

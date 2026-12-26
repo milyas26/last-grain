@@ -56,3 +56,8 @@ export async function share(text: string, card: File | null = null): Promise<Sha
   }
   return copied ? 'copied' : 'failed';
 }
+
+/** Teks untuk juara main bareng. */
+export function crownText(seconds: number, rivals: number, base: string): string {
+  return [`Awas Ayam! · Main bareng`, `Aku juara! Bertahan ${seconds} detik, ngalahin ${rivals} pemain.`, `Berani lawan aku? ${base}`].join('\n');
+}

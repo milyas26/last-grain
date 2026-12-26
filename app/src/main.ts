@@ -10,7 +10,7 @@ import { Flock } from './platform/flock';
 import { Music, type Mood } from './platform/music';
 import { Score } from './platform/score';
 import { Input } from './platform/input';
-import { save, share, shareText } from './platform/share';
+import { shareText } from './platform/share';
 import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
 import { PHOTO } from './view/card';
@@ -69,8 +69,7 @@ let pictured = false;
 /** Hitung mundur di layar hasil sebelum hari berikutnya dimulai sendiri. */
 const REST = 15;
 let rest = 0;
-/** Lembar bagikan terbuka atau jendela lain sedang di depan: hitung mundur menunggu. */
-let sharing = false;
+/** Jendela lain sedang di depan: hitung mundur menunggu. */
 let away = false;
 
 const ui = new Ui(stage, store, {
@@ -80,8 +79,8 @@ const ui = new Ui(stage, store, {
     begin(dailyRound(today()));
   },
   again,
-  share: () => void shareResult(),
-  save: () => void saveCard(),
+  text: () => shareText(sim.result!, round, round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1, location.origin + location.pathname),
+  shared: () => tally.add('bagikan', kind()),
   menu() {
     leaveChallenge();
     settle(store.place);
@@ -139,6 +138,8 @@ const party = serverUrl
       url: serverUrl, stage, store, view, ui, input, score, flock,
       sound: (e, on) => play(e, on),
       scene: settle,
+      shutter: () => sfx.shutter(),
+      shared: () => tally.add('bagikan', 'bareng'),
       enter() {
         sfx.unlock();
         leaveChallenge();
@@ -191,24 +192,6 @@ function leaveChallenge(): void {
 }
 
 const kind = (): Kind => (challenge ? 'tantangan' : round.daily ? 'harian' : 'biasa');
-
-async function shareResult(): Promise<void> {
-  const { result } = sim;
-  if (!result) return;
-  const tries = round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1;
-  const text = shareText(result, round, tries, location.origin + location.pathname);
-  sharing = true;
-  const outcome = await share(text, ui.card).finally(() => (sharing = false));
-  if (outcome === 'sent' || outcome === 'saved' || outcome === 'copied') tally.add('bagikan', kind());
-  ui.shared(outcome, text);
-}
-
-async function saveCard(): Promise<void> {
-  if (!ui.card || sharing) return;
-  sharing = true;
-  const outcome = await save(ui.card).finally(() => (sharing = false));
-  if (outcome === 'saved') ui.saved();
-}
 
 function applySettings(): void {
   sfx.enabled = store.settings.sound;
@@ -354,11 +337,11 @@ function frame(now: number): void {
     }
   } else if (state === 'ending' || state === 'result') {
     since += dt;
-    if (state === 'result' && ui.develop()) sfx.shutter();
+    if (state === 'result' && ui.print.develop()) sfx.shutter();
     if (state === 'ending') {
       score.update(since);
       if (since > endOf(sim.result!.won)) finish();
-    } else if (advances() && !sharing && !away && !document.querySelector('dialog[open]')) {
+    } else if (advances() && !ui.print.busy && !away && !document.querySelector('dialog[open]')) {
       rest -= dt;
       ui.countdown(rest);
       if (rest <= 0) again();
@@ -375,7 +358,7 @@ function frame(now: number): void {
     const { pose, at } = POSE[sim.result.won ? 'won' : 'lost'];
     if (since >= at) {
       pictured = true;
-      ui.picture(view.photo(sim, pose, PHOTO.w, PHOTO.h));
+      ui.print.picture(view.photo(sim, pose, PHOTO.w, PHOTO.h));
     }
   }
   view.draw(sim, alpha, state === 'paused' ? 0 : dt, clock, since, state === 'menu');

@@ -343,6 +343,8 @@ export class View {
     this.gl.setPixelRatio(1);
     this.gl.setSize(w, h, false);
     this.camera.aspect = w / h;
+    // Juaranya sendirian di foto, jadi boleh lebih dekat.
+    this.camera.zoom = this.champion ? 1.4 : 1;
     this.camera.updateProjectionMatrix();
     // Detik saat ayamnya tidak berkedip.
     const clock = 1.9;
@@ -354,6 +356,7 @@ export class View {
     this.posing = this.hero.awake = false;
     const copy = Object.assign(document.createElement('canvas'), { width: w, height: h });
     copy.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    this.camera.zoom = 1;
     this.resize();
     return copy;
   }

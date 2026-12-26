@@ -313,8 +313,12 @@ export class Buddy {
 
     // Tinggi pusat elips di atas permukaan untuk kemiringan sekarang, jadi badan naik turun saat terguling.
     this.x.copy(UP).applyQuaternion(this.q.copy(this.tumble.quaternion).invert()).multiply(GRAIN);
-    this.squashV += (-this.squash * 260 - this.squashV * 13) * dt;
-    this.squash = THREE.MathUtils.clamp(this.squash + this.squashV * dt, -0.4, 0.4);
+    // Dihitung dengan langkah kecil: pada langkah besar (HP lambat, foto kartu) pegasnya meledak dan badannya terjepit terus.
+    const steps = Math.ceil(dt * 60);
+    for (let i = 0; i < steps; i++) {
+      this.squashV += (-this.squash * 260 - this.squashV * 13) * (dt / steps);
+      this.squash = THREE.MathUtils.clamp(this.squash + this.squashV * (dt / steps), -0.4, 0.4);
+    }
     const sy = 1 + this.squash;
     this.waving = Math.max(0, this.waving - dt);
     const hop = this.waving > 0 && !air ? Math.abs(Math.sin(this.waving * 9)) * 0.09 : 0;

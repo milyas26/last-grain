@@ -166,29 +166,36 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 
 /* Hasil */
 /* Dunianya digelapkan supaya kartunya jadi satu-satunya yang dilihat. */
-#result { display: flex; align-items: center; justify-content: center; gap: 14px; padding: var(--t) var(--r) var(--b) var(--l); background: rgb(23 59 54 / 0.78); }
-#result .zone-a, #result .zone-b { position: static; width: auto; align-items: center; }
-.portrait #result { flex-direction: column; }
+.framed { display: flex; align-items: center; justify-content: center; gap: 14px; padding: var(--t) var(--r) var(--b) var(--l); background: rgb(23 59 54 / 0.78); }
+.framed .zone-a, .framed .zone-b { position: static; width: auto; align-items: center; }
+.portrait .framed { flex-direction: column; }
 /* Foto polaroid: bingkai putih yang tebal di bawah, miring sedikit. Lebarnya disisakan untuk sudut yang keluar saat dimiringkan. */
-#card { display: block; visibility: hidden; height: auto; padding: 9px 9px 24px; border-radius: 4px; background: #fffdf6; box-shadow: 0 10px 26px rgb(0 0 0 / 0.4); transform: rotate(-2.5deg); pointer-events: auto; -webkit-touch-callout: default; }
-.snapped #card { visibility: visible; animation: drop 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.card { display: block; visibility: hidden; height: auto; padding: 9px 9px 24px; border-radius: 4px; background: #fffdf6; box-shadow: 0 10px 26px rgb(0 0 0 / 0.4); transform: rotate(-2.5deg); pointer-events: auto; -webkit-touch-callout: default; }
+.snapped .card { visibility: visible; animation: drop 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 @keyframes drop { from { transform: translateY(-26px) rotate(5deg) scale(1.12); opacity: 0; } }
 /* Kilat kamera, sekali saja. */
-#result::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-#result.snapped::after { animation: flash 0.4s ease-out; }
+.framed::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.framed.snapped::after { animation: flash 0.4s ease-out; }
 @keyframes flash { from { opacity: 0.85; } }
-@media (prefers-reduced-motion: reduce) { .snapped #card, #result.snapped::after { animation: none; } }
-.portrait #card { width: min(100vw - 46px, 450px, (100dvh - 212px) * 0.8); }
-.portrait #versus:not([hidden]) ~ #card { width: min(100vw - 46px, 450px, (100dvh - 256px) * 0.8); }
-.portrait #result .zone-b { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 460px); }
-.portrait #result .zone-b > * { width: auto; padding-inline: 6px; }
-.portrait #again { grid-column: 1 / -1; }
-.landscape #result { gap: clamp(16px, 4vw, 56px); }
-.landscape #card { width: min(50vw, 620px, (100dvh - 66px) * 0.8); }
-.landscape #versus:not([hidden]) ~ #card { width: min(50vw, 620px, (100dvh - 112px) * 0.8); }
-.landscape #result .zone-b { align-items: stretch; width: clamp(220px, 28vw, 320px); }
-#share { background: var(--yolk); }
-#share:hover { background: #ffc04d; }
+@media (prefers-reduced-motion: reduce) { .snapped .card, .framed.snapped::after { animation: none; } }
+.portrait .card { width: min(100vw - 46px, 450px, (100dvh - var(--taken, 212px)) * 0.8); }
+.portrait #versus:not([hidden]) ~ .card { width: min(100vw - 46px, 450px, (100dvh - 256px) * 0.8); }
+.portrait .framed .zone-b { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 460px); }
+.portrait .framed .zone-b > * { width: auto; padding-inline: 6px; }
+/* Tanpa foto, layar juara tetap papan urutan biasa. */
+#board:not(.framed) :is(.card, .share, .save), #board.framed #ranks { display: none; }
+/* Judulnya sudah ada di kartu. */
+#board.framed #board-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.portrait :is(#again, #rematch, #board .places) { grid-column: 1 / -1; }
+.landscape .framed { gap: clamp(16px, 4vw, 56px); }
+.landscape .card { width: min(50vw, 620px, (100dvh - var(--beside, 66px)) * 0.8); }
+.landscape #versus:not([hidden]) ~ .card { width: min(50vw, 620px, (100dvh - 112px) * 0.8); }
+.portrait #board { --taken: 312px; }
+.portrait #board:has(.places.locked) { --taken: 210px; }
+.landscape #board { --beside: 112px; }
+.landscape .framed .zone-b { align-items: stretch; width: clamp(220px, 28vw, 320px); }
+.share { background: var(--yolk); }
+.share:hover { background: #ffc04d; }
 #versus { font-weight: 800; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

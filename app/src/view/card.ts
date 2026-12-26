@@ -16,6 +16,8 @@ export interface Facts {
   won: boolean;
   notes: string[];
   trail: readonly Mark[];
+  /** Pemain lain yang dikalahkan, dari yang bertahan paling lama. Kalau ada, menggantikan jejak ronde. */
+  rivals?: readonly string[];
 }
 
 const INK = '#173b36';
@@ -78,6 +80,28 @@ function trail(g: Pen, marks: readonly Mark[], y: number): void {
   });
 }
 
+/** Nama-nama yang dikalahkan, paling banyak dua baris. Hurufnya mengecil kalau pemainnya banyak. */
+function rivals(g: Pen, names: readonly string[]): void {
+  g.fillStyle = INK;
+  g.font = `600 40px ${PLAIN}`;
+  g.fillText('Ngalahin', EDGE, 1108);
+  const width = CARD.w - EDGE * 2;
+  let size = 72;
+  let lines: string[];
+  do {
+    size -= 2;
+    g.font = `800 ${size}px ${SIGN}`;
+    lines = [];
+    names.forEach((name, i) => {
+      const word = name + (i < names.length - 1 ? ',' : '');
+      const joined = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && g.measureText(joined).width <= width) lines[lines.length - 1] = joined;
+      else lines.push(word);
+    });
+  } while (size > 20 && (lines.length > 2 || (lines.length > 1 && size > 44)));
+  lines.forEach((line, i) => g.fillText(line, EDGE, lines.length > 1 ? 1150 + i * 46 : 1180));
+}
+
 export function drawCard(photo: CanvasImageSource, f: Facts): HTMLCanvasElement {
   const canvas = Object.assign(document.createElement('canvas'), { width: CARD.w, height: CARD.h });
   const g = canvas.getContext('2d')!;
@@ -106,13 +130,17 @@ export function drawCard(photo: CanvasImageSource, f: Facts): HTMLCanvasElement 
     g.fillText(note, x, 936 + i * 62);
   });
 
-  trail(g, f.trail, 1096);
-  g.fillStyle = INK;
-  g.font = `600 40px ${PLAIN}`;
-  g.fillText('Pagi', EDGE, 1203);
-  g.textAlign = 'right';
-  g.fillText('Magrib', CARD.w - EDGE, 1203);
+  if (f.rivals) rivals(g, f.rivals);
+  else {
+    trail(g, f.trail, 1096);
+    g.fillStyle = INK;
+    g.font = `600 40px ${PLAIN}`;
+    g.fillText('Pagi', EDGE, 1203);
+    g.textAlign = 'right';
+    g.fillText('Magrib', CARD.w - EDGE, 1203);
+  }
 
+  g.textAlign = 'right';
   g.fillStyle = INK;
   g.fillRect(0, FOOTER, CARD.w, CARD.h - FOOTER);
   g.fillStyle = YOLK;

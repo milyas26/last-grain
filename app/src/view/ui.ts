@@ -1,7 +1,7 @@
 import type { PlaceChoice } from '@ayam/game/places';
 import { compare, dailyNumber, dailyRound, fullOf, toScore, type Challenge, type Round } from '@ayam/game/challenge';
 import { PLAYER, roundOf } from '@ayam/game/config';
-import { drawCard, type Facts } from './card';
+import { Print } from './print';
 import { line, type Moment } from './lines';
 import { NAMES, Picker } from './picker';
 import { AT, PlaceSwitch } from './place-switch';
@@ -10,7 +10,6 @@ import { jumpReady } from '@ayam/game/player';
 import type { Danger, Result, SimEvent, Simulation } from '@ayam/game/simulation';
 import type { Mark } from '@ayam/game/trail';
 import type { Way } from '../platform/install';
-import type { Shared } from '../platform/share';
 import type { ScreenPoint } from './view';
 import type { Best, Store, Toggle } from '../platform/storage';
 
@@ -20,8 +19,9 @@ export interface UiActions {
   start(): void;
   daily(): void;
   again(): void;
-  share(): void;
-  save(): void;
+  /** Tulisan yang ikut dibagikan bersama kartu hasil. */
+  text(): string;
+  shared(): void;
   menu(): void;
   pause(): void;
   resume(): void;
@@ -112,9 +112,7 @@ export class Ui {
     board: this.el('board'),
   };
   private readonly shown = { left: -1, ready: -1, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
-  /** Kartu hasil siap bagikan. Null sampai gambarnya jadi. */
-  card: File | null = null;
-  private facts: Facts | null = null;
+  readonly print: Print;
   /** Jumlah pemain sejak permainan bersama dimulai. */
   crewSize = 0;
   private dared = false;
@@ -137,8 +135,7 @@ export class Ui {
       actions.daily();
     });
     click('plain', actions.menu);
-    click('share', actions.share);
-    click('save', actions.save);
+    this.print = new Print(this.screens.result, actions.text, actions.shared);
     click('again', actions.again);
     click('restart', actions.again);
     click('home', actions.menu);
@@ -236,40 +233,6 @@ export class Ui {
     el.textContent = text;
   }
 
-  /** Susun kartu hasil dari foto adegannya, untuk layar dan untuk dibagikan. */
-  picture(photo: HTMLCanvasElement): void {
-    const { facts } = this;
-    if (!facts) return;
-    drawCard(photo, facts).toBlob((blob) => {
-      if (!blob || facts !== this.facts) return;
-      this.card = new File([blob], `awas-ayam-${facts.seconds}-detik.png`, { type: 'image/png' });
-      (this.el('save') as HTMLButtonElement).disabled = false;
-      const img = this.el('card') as HTMLImageElement;
-      URL.revokeObjectURL(img.src);
-      img.src = URL.createObjectURL(blob);
-    }, 'image/png');
-  }
-
-  /** Keluarkan kartunya begitu gambarnya siap. True sekali saja, saat kartunya baru muncul. */
-  develop(): boolean {
-    const { classList } = this.el('result');
-    if (!this.card || classList.contains('snapped') || !(this.el('card') as HTMLImageElement).complete) return false;
-    classList.add('snapped');
-    return true;
-  }
-
-  saved(): void {
-    this.el('save').textContent = 'Tersimpan';
-    this.el('share-status').textContent = 'Gambar kartu tersimpan di unduhan.';
-  }
-
-  shared(outcome: Shared, text: string): void {
-    if (outcome === 'failed') prompt('Salin teks ini:', text);
-    if (outcome !== 'copied' && outcome !== 'saved') return;
-    this.el('share').textContent = outcome === 'saved' ? 'Tersimpan' : 'Tersalin';
-    this.el('share-status').textContent = outcome === 'saved' ? 'Gambar kartu tersimpan di unduhan. Teks dan tautannya sudah tersalin.' : 'Hasil tersalin ke papan klip.';
-  }
-
   startRound(): void {
     this.shown.message = '';
     this.shown.gaze = '';
@@ -340,14 +303,10 @@ export class Ui {
     versus.hidden = !challenge;
     if (challenge) versus.textContent = versusText(r, challenge.score);
     this.el('again-label').textContent = challenge || daily ? 'Coba lagi' : r.won ? `Lanjut hari ${r.day + 1}` : 'Coba lagi';
-    this.el('share').textContent = 'Bagikan';
-    this.el('save').textContent = 'Simpan';
-    (this.el('save') as HTMLButtonElement).disabled = true;
-    this.el('share-status').textContent = '';
     const best = this.store.best(relaxed ? 'relaxed' : 'normal');
     const tried = daily ? this.store.daily(daily) : null;
     const record = fresh ? 'Rekor baru!' : `Rekor ${best.wins ? `lolos hari ${best.day}` : seconds(best.time)}`;
-    this.facts = {
+    const facts = {
       title: this.el('result-title').textContent!,
       cause: this.el('result-cause').textContent!,
       seconds: Math.floor(r.time),
@@ -359,11 +318,7 @@ export class Ui {
       ],
       trail: r.trail,
     };
-    this.card = null;
-    this.el('card').removeAttribute('src');
-    this.el('result').classList.remove('snapped');
-    const { facts } = this;
-    this.el('card').setAttribute('alt', `Kartu hasil. ${facts.won ? 'Selamat sampai magrib' : 'Bertahan'}, ${facts.seconds} detik. ${facts.notes.join('. ')}. Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}.`);
+    this.print.load(facts, `Kartu hasil. ${facts.won ? 'Selamat sampai magrib' : 'Bertahan'}, ${facts.seconds} detik. ${facts.notes.join('. ')}. Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}.`);
   }
 
   /** Kata besar di adegan akhir. Teks kosong menghapusnya. */

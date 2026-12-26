@@ -1,8 +1,9 @@
 import { PLAYER } from '@ayam/game/config';
 import { NET, type Refusal, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
-import type { Picker } from './picker';
-import type { PlaceSwitch } from './place-switch';
+import { NAMES, type Picker } from './picker';
+import { AT, type PlaceSwitch } from './place-switch';
+import { Print } from './print';
 import type { ScreenPoint } from './view';
 
 export type RoomState = Extract<ServerMessage, { t: 'room' }>;
@@ -16,6 +17,9 @@ export interface PartyActions {
   start(): void;
   leave(): void;
   watch(step: 1 | -1): void;
+  /** Tulisan yang ikut dibagikan bersama kartu juara. */
+  text(): string;
+  shared(): void;
 }
 
 const REFUSED: Record<Refusal, string> = {
@@ -34,6 +38,7 @@ const lasted = (time: number) => (time < 60 ? `${Math.floor(time)} dtk` : `${Mat
 /** Semua yang hanya muncul saat main bareng. */
 export class PartyUi {
   readonly dialog = document.querySelector<HTMLDialogElement>('#leave')!;
+  readonly print: Print;
   private readonly el = (id: string) => document.getElementById(id)!;
   private readonly nick = this.el('nick') as HTMLInputElement;
   private readonly code = this.el('code') as HTMLInputElement;
@@ -43,6 +48,7 @@ export class PartyUi {
 
   constructor(private readonly stage: HTMLElement, private readonly picker: Picker, private readonly places: PlaceSwitch, actions: PartyActions) {
     const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
+    this.print = new Print(this.el('board'), actions.text, actions.shared);
     click('together', actions.open);
     click('create', () => actions.create(this.nick.value));
     click('form-back', actions.back);
@@ -141,6 +147,24 @@ export class PartyUi {
       li.append(cell(`${s.place}.`), cell(s.name), cell(`hari ${s.day}, ${lasted(s.time)}`, 'small'));
       return li;
     }));
+  }
+
+  /** Layar juara berisi kartu foto. Null mengembalikannya jadi papan urutan biasa. */
+  crown(standings: RoomState['standings'] | null, sim?: Simulation): void {
+    this.el('board').classList.toggle('framed', !!standings);
+    if (!standings || !sim) return this.print.load(null);
+    const [me, ...rest] = standings;
+    const rivals = rest.map((s) => s.name);
+    const facts = {
+      title: `${me.name} juara!`,
+      cause: `Terakhir bertahan dari ${standings.length} pemain`,
+      seconds: Math.floor(me.time),
+      won: true,
+      notes: [`Sampai hari ${me.day} di ${AT[sim.place.name]}`, `Jadi ${NAMES[me.food].toLowerCase()}`, `Ketahuan ${sim.me.spotted} kali`],
+      trail: [],
+      rivals,
+    };
+    this.print.load(facts, `Kartu juara. ${facts.title} ${facts.cause}, ${facts.seconds} detik. ${facts.notes.join('. ')}. Ngalahin ${rivals.join(', ')}.`);
   }
 
   invited(copied: boolean): void {

@@ -11,9 +11,10 @@ import type { Input } from './platform/input';
 import type { Mood } from './platform/music';
 import { Link, savedSeat } from './platform/link';
 import type { Score } from './platform/score';
-import { share } from './platform/share';
+import { crownText, share } from './platform/share';
 import type { Store } from './platform/storage';
-import { CHAMPION, endOf, LOST, WON } from './view/cinema';
+import { PHOTO } from './view/card';
+import { CHAMPION, endOf, LOST, POSE, WON } from './view/cinema';
 import { PartyUi, type RoomState } from './view/party-ui';
 import type { Ui } from './view/ui';
 import type { Cast, View } from './view/view';
@@ -33,6 +34,10 @@ export interface PartyParts {
   sound(e: SimEvent, sim: Simulation): void;
   /** Ganti pemandangan di belakang ruang tunggu. */
   scene(place: PlaceChoice): void;
+  /** Bunyi cekrek saat kartu juara keluar. */
+  shutter(): void;
+  /** Kartu juara sudah dibagikan. */
+  shared(): void;
   /** Masuk dan keluar dari mode main bareng. */
   enter(): void;
   exit(): void;
@@ -50,6 +55,8 @@ export class Party {
   private alpha = 1;
   /** Halaman beku tempat adegan ditelan diputar, sementara permainan aslinya jalan terus. */
   private still: Simulation | null = null;
+  /** Kartu juara menunggu difoto. Hanya untuk pemain yang juara. */
+  private posing = false;
 
   constructor(private readonly p: PartyParts) {
     this.ui = new PartyUi(p.stage, p.ui.picker, p.ui.places, {
@@ -61,6 +68,11 @@ export class Party {
       start: () => this.link?.send({ t: 'start' }),
       leave: () => this.quit(),
       watch: (step) => this.watch(step),
+      text: () => {
+        const [me, ...rivals] = this.room!.standings;
+        return crownText(Math.floor(me.time), rivals.length, location.origin + location.pathname);
+      },
+      shared: () => p.shared(),
     });
     this.ui.offer();
   }
@@ -127,6 +139,9 @@ export class Party {
     if (this.stage === 'loss' && this.since > endOf(false)) this.skip();
     if (this.stage === 'crown' && this.since > CHAMPION.end) this.board();
     if (this.stage === 'rest') this.ui.rest(sim.day + 1, (this.restUntil - performance.now()) / 1000);
+
+    if (this.posing && this.since >= POSE.won.at) this.pose(sim);
+    if (this.stage === 'board' && this.ui.print.develop()) this.p.shutter();
 
     const scene = this.still ?? sim;
     view.draw(scene, scene.result ? 1 : this.alpha, dt, clock, this.since, false);
@@ -284,9 +299,25 @@ export class Party {
     this.p.view.champion = true;
     this.p.view.aside = false;
     const own = winner.id === this.replica.you;
+    this.posing = own;
+    if (own) this.ui.crown(this.room!.standings, sim);
     this.film('crown', CHAMPION.from);
     this.ui.sign(own ? 'Kamu yang terakhir bertahan!' : `Juaranya ${this.nameOf(winner.id)}!`, true);
     this.p.score.champion(own);
+  }
+
+  /** Foto juaranya dari tengah layar, walau papannya sudah keburu dibuka. */
+  private pose(sim: Simulation): void {
+    const { view } = this.p;
+    const { aside } = view;
+    this.posing = view.aside = false;
+    this.ui.print.picture(view.photo(sim, POSE.won.pose, PHOTO.w, PHOTO.h));
+    view.aside = aside;
+  }
+
+  private uncrown(): void {
+    this.posing = false;
+    this.ui.crown(null);
   }
 
   private film(stage: 'loss' | 'rest' | 'crown', since = 0): void {
@@ -300,6 +331,7 @@ export class Party {
 
   private play(): void {
     this.stage = 'play';
+    this.uncrown();
     this.p.view.champion = false;
     this.since = 0;
     this.p.score.stop();
@@ -379,6 +411,7 @@ export class Party {
     this.p.input.active = false;
     this.p.input.reset();
     this.still = null;
+    this.uncrown();
     this.p.view.champion = false;
     this.replica.sim = null;
     this.ui.dialog.close();
