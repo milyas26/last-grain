@@ -203,8 +203,14 @@ export class Talk {
     return all;
   }
 
-  /** Ada yang sedang bicara, jadi musiknya perlu mengalah. */
-  get chatter(): boolean {
+  /** Sisa keras musik dan suara latar: setengah selama mic atau suara teman menyala, lebih kecil lagi saat ada yang bicara. */
+  get backdrop(): number {
+    if (this.state !== 'on' || (this.deaf && !this.live)) return 1;
+    return this.chatter ? 0.2 : 0.5;
+  }
+
+  /** Ada yang sedang bicara. */
+  private get chatter(): boolean {
 const now = performance.now();
     const me = this.live && (!this.open || !!this.room?.localParticipant.isSpeaking);
     if (me || (!this.deaf && [...this.speakers().values()].some((s) => s.speaking && !s.muted))) this.heard = now;

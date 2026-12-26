@@ -308,7 +308,7 @@ function playMusic(dt: number): void {
   else if (state === 'ending' && since >= WON.party) mood = 'feast';
   else if (state === 'result') mood = lost ? 'encore' : 'merry';
   const on = state === 'party' ? party!.replica.sim : sim;
-  music.hush = !!party?.talk.chatter;
+  music.duck = ambience.duck = party?.talk.backdrop ?? 1;
   music.update(mood, mood === 'yard' && on ? on.danger : 'over', dt);
   view.beat = music.beat;
   ambience.update(view.air, mood === 'yard' && on?.danger === 'hidden');
@@ -456,6 +456,7 @@ if (debug) {
       quality,
       sfx,
       music,
+      ambience,
       view,
       /** Lompat ke detik ronde tertentu lalu bekukan. Tanpa argumen: lanjutkan. */
       freeze(seconds?: number) {

@@ -49,6 +49,8 @@ interface Voice {
 
 /** Bunyi hujan dan angin, mengikuti cuaca yang sedang terlihat. */
 export class Ambience {
+  /** Pengali keras selama suara antar pemain menyala. */
+  duck = 1;
   private readonly buffers: Partial<Record<Kind, AudioBuffer>> = {};
   private readonly voices: Partial<Record<Kind, Voice>> = {};
 
@@ -86,7 +88,7 @@ export class Ambience {
       source.start();
       this.voices[kind] = v = { source, gain, air };
     }
-    v.gain.gain.setTargetAtTime(level * (under ? 0.75 : 1), ctx.currentTime, 0.3);
+    v.gain.gain.setTargetAtTime(level * this.duck * (under ? 0.75 : 1), ctx.currentTime, 0.3);
     v.air.frequency.setTargetAtTime(under ? 1100 : 9000, ctx.currentTime, 0.12);
   }
 

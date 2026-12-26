@@ -103,6 +103,7 @@ Pemain di satu ruangan bisa saling bicara, dari ruang tunggu sampai papan juara,
 - Mikrofon mati sampai tombolnya ditahan, atau ikon mic diketuk supaya nyala terus. Pindah aplikasi mematikannya. Ikon headphone berhenti menerima suara dan melepas mikrofon. Di laptop: M untuk mic, N untuk suara teman. Paling banyak tiga orang bicara bersamaan, dijaga di HP (`app/src/platform/talk.ts`).
 - Di ruang tunggu, ketuk nama pemain untuk membisukannya di HP sendiri.
 - Yang sudah ditelan tetap bisa bicara selama menonton.
+- Musik, hujan, dan angin turun jadi setengah selama mic atau suara teman menyala, dan seperlima saat ada yang bicara. Ayam pemburu tetap penuh.
 
 Mencoba di laptop, sekali saja membangun LiveKit (perlu Go):
 

@@ -22,8 +22,8 @@ interface Voice {
 /** Musik latar yang mengikuti layar dan bahaya, ditambah ayam-ayam di beranda. */
 export class Music {
   enabled = true;
-  /** Ada yang sedang bicara: musik mengecil dan ayam beranda diam. Ayam saat main tetap terdengar penuh. */
-  hush = false;
+  /** Pengali keras selama suara antar pemain menyala. Ayam pemburu saat main tidak ikut mengecil. */
+  duck = 1;
   private readonly tapes: Partial<Record<Tune, Float32Array>> = {};
   private readonly buffers: Partial<Record<Tune, AudioBuffer>> = {};
   private readonly voices: Partial<Record<Tune, Voice>> = {};
@@ -52,7 +52,7 @@ export class Music {
     this.set('grip', on && mood === 'grip' ? LEVEL.grip : 0, 0.02);
     this.set('dance', on && mood === 'dance' ? LEVEL.dance : on && mood === 'encore' ? LEVEL.encore : 0, 0.02);
     this.set('feast', on && mood === 'feast' ? LEVEL.feast : on && mood === 'merry' ? LEVEL.merry : 0, 0.01);
-    if (mood === 'home' && !this.hush) this.hens(ctx.currentTime);
+    if (mood === 'home' && this.duck >= 0.5) this.hens(ctx.currentTime);
     else this.nextHen = 0;
   }
 
@@ -67,7 +67,7 @@ export class Music {
   /** `attack` detik sampai lagunya masuk penuh saat baru dimulai. */
   private set(name: Tune, level: number, attack = 0.35): void {
     const { ctx, bus } = this.sfx.deck!;
-    if (this.hush) level *= name === 'home' ? 0.2 : 0.4;
+    level *= this.duck;
     let v = this.voices[name];
     const fresh = !v;
     if (!v) {
@@ -115,10 +115,10 @@ export class Music {
     let long: number;
     if (now - this.lastCrow > 35 && Math.random() < 0.25) {
       this.lastCrow = now;
-      long = this.sfx.say('crow', { gain: 0.45, pan }, 1, 0.7);
+      long = this.sfx.say('crow', { gain: 0.45 * this.duck, pan }, 1, 0.7);
     } else {
       const pick = Math.random();
-      long = this.sfx.say(pick < 0.55 ? 'cluck' : pick < 0.9 ? 'croon' : 'wonder', { gain: 0.35 + Math.random() * 0.45, pan }, tone, 0.75);
+      long = this.sfx.say(pick < 0.55 ? 'cluck' : pick < 0.9 ? 'croon' : 'wonder', { gain: (0.35 + Math.random() * 0.45) * this.duck, pan }, tone, 0.75);
     }
     // Kadang disahut cepat, kadang sepi agak lama.
     this.nextHen = now + long + (Math.random() < 0.4 ? 0.25 + Math.random() * 0.5 : 2 + Math.random() * 3.5);
