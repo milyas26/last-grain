@@ -1,6 +1,7 @@
 import { PLAYER } from '@ayam/game/config';
 import { NET, type Refusal, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
+import type { Picker } from './picker';
 import type { ScreenPoint } from './view';
 
 export type RoomState = Extract<ServerMessage, { t: 'room' }>;
@@ -39,7 +40,7 @@ export class PartyUi {
   private crewShown = '';
   private restShown = '';
 
-  constructor(private readonly stage: HTMLElement, actions: PartyActions) {
+  constructor(private readonly stage: HTMLElement, private readonly picker: Picker, actions: PartyActions) {
     const click = (id: string, fn: () => void) => this.el(id).addEventListener('click', fn);
     click('together', actions.open);
     click('create', () => actions.create(this.nick.value));
@@ -112,7 +113,7 @@ export class PartyUi {
     this.el('lobby-note').textContent = !ready ? 'Kode ruanganmu. Ajak minimal satu teman.' : mine ? 'Semua sudah siap? Kamu yang mulai.' : `Nunggu ${host?.name} mulai.`;
     this.el('members').replaceChildren(...r.members.map((m) => {
       const li = document.createElement('li');
-      li.textContent = m.name;
+      li.append(this.picker.badge(m.food), m.name);
       li.classList.toggle('me', m.id === you);
       li.classList.toggle('off', !m.on);
       const role = !m.on ? ' putus' : m.id === r.host ? ' tuan rumah' : '';
@@ -146,10 +147,10 @@ export class PartyUi {
   crew(sim: Simulation, r: RoomState, you: number): void {
     const name = (id: number) => r.members.find((m) => m.id === id)?.name ?? r.standings.find((s) => s.id === id)?.name ?? '';
     // Yang ditelan di hari sebelumnya tidak ada lagi di halaman, tapi tetap ada di daftar.
-    const rows = r.standings.map((s) => s.id).sort((a, b) => a - b).map((id) => {
+    const rows = [...r.standings].sort((a, b) => a.id - b.id).map(({ id, food }) => {
       const w = sim.survivors.find((o) => o.id === id);
       const lives = w?.alive ? w.lives : 0;
-      return { id, name: name(id), lives, off: lives > 0 && r.members.find((m) => m.id === id)?.on === false };
+      return { id, name: name(id), food, lives, off: lives > 0 && r.members.find((m) => m.id === id)?.on === false };
     });
     const key = JSON.stringify(rows);
     if (key === this.crewShown) return;
@@ -165,7 +166,7 @@ export class PartyUi {
         pips.setAttribute('role', 'img');
         pips.setAttribute('aria-label', `nyawa ${o.lives}`);
         for (let i = 0; i < PLAYER.lives; i++) {
-          const pip = document.createElement('i');
+          const pip = this.picker.life(o.food);
           pip.classList.toggle('gone', i >= o.lives);
           pips.append(pip);
         }

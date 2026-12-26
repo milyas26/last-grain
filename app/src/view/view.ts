@@ -828,7 +828,8 @@ export class View {
       const sway = Math.sin(clock * 0.45) * 0.22;
       const far = narrow ? 1.5 : 1.25;
       this.eye.set(at.x + Math.sin(sway) * far, 0.42, at.z + Math.cos(sway) * far);
-      this.look.set(at.x, narrow ? 0.15 : 0.4, at.z);
+      // Di layar tegak butirnya dinaikkan, di antara judul dan pilihan karakter.
+      this.look.set(at.x, narrow ? -0.07 : 0.4, at.z);
       this.place();
       return;
     }

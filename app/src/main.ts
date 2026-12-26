@@ -13,6 +13,7 @@ import { share, shareText } from './platform/share';
 import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
 import { endOf, LOST } from './view/cinema';
+import { portraits } from './view/portraits';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
 import { View } from './view/view';
@@ -79,6 +80,8 @@ const ui = new Ui(stage, store, {
   food(food) {
     store.wear(food);
     view.wear(food);
+    sfx.squeak();
+    party?.wear(food);
   },
   pause: () => (state === 'party' ? party?.menu() : pause()),
   resume,
@@ -409,6 +412,10 @@ if (debug) {
     },
   });
 }
+setTimeout(() => {
+  ui.picker.dress(portraits());
+  party?.redraw();
+}, 0);
 requestAnimationFrame((now) => {
   last = now;
   frame(now);

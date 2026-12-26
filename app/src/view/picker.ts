@@ -1,0 +1,57 @@
+import type { Food } from '@ayam/game/friends';
+import { FOODS } from '@ayam/game/protocol';
+import type { portraits } from './portraits';
+
+export const NAMES: Record<Food, string> = { rice: 'Beras', bread: 'Roti', corn: 'Jagung', peanut: 'Kacang', seed: 'Kuaci', popcorn: 'Popcorn', chili: 'Cabai', worm: 'Ulat' };
+
+/** Baris pilihan karakter yang sama di beranda dan ruang tunggu. */
+export class Picker {
+  private readonly rows = [...document.querySelectorAll<HTMLElement>('.foods')];
+  private shots: ReturnType<typeof portraits> | null = null;
+
+  constructor(pick: (food: Food) => void) {
+    this.rows.forEach((row, i) => {
+      for (const food of FOODS) {
+        const label = document.createElement('label');
+        const input = Object.assign(document.createElement('input'), { type: 'radio', name: `food-${i}`, value: food });
+        const card = document.createElement('span');
+        card.append(Object.assign(document.createElement('img'), { alt: '', width: 96, height: 52, draggable: false }), NAMES[food]);
+        label.append(input, card);
+        row.append(label);
+      }
+      row.addEventListener('change', (e) => pick((e.target as HTMLInputElement).value as Food));
+    });
+  }
+
+  /** Potretnya datang belakangan supaya beranda tidak menunggu. */
+  dress(shots: ReturnType<typeof portraits>): void {
+    this.shots = shots;
+    for (const row of this.rows) for (const label of row.querySelectorAll('label')) label.querySelector('img')!.src = shots.lying[label.querySelector('input')!.value as Food];
+  }
+
+  /** Gambar kecil di sebelah nama pemain. */
+  badge(food: Food): HTMLElement {
+    const img = Object.assign(document.createElement('img'), { alt: NAMES[food], width: 37, height: 20 });
+    if (this.shots) img.src = this.shots.lying[food];
+    return img;
+  }
+
+  /** Satu nyawa di daftar pemain. */
+  life(food: Food): HTMLElement {
+    const img = Object.assign(document.createElement('img'), { alt: '', width: 9, height: 17 });
+    if (this.shots) img.src = this.shots.standing[food];
+    return img;
+  }
+
+  /** Tandai yang terpilih dan geser barisnya supaya kelihatan. Barisnya harus sedang tampil. */
+  choose(food: Food): void {
+    for (const row of this.rows) {
+      for (const input of row.querySelectorAll('input')) {
+        input.checked = input.value === food;
+        if (!input.checked) continue;
+        const { offsetLeft, offsetWidth } = input.parentElement!;
+        row.scrollLeft = offsetLeft - (row.clientWidth - offsetWidth) / 2;
+      }
+    }
+  }
+}

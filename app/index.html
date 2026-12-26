@@ -53,6 +53,7 @@
           <p id="dare" class="note" hidden></p>
         </div>
         <div class="zone-b">
+          <div class="foods" role="radiogroup" aria-label="Pilih karaktermu"></div>
           <button id="play" class="primary">Main</button>
           <button id="plain" hidden>Main biasa saja</button>
           <button id="together" hidden>Main bareng</button>
@@ -163,6 +164,7 @@
         </div>
         <div class="zone-b">
           <ul id="members" aria-label="Pemain di ruangan"></ul>
+          <div class="foods" role="radiogroup" aria-label="Pilih karaktermu"></div>
           <button id="invite">Ajak teman</button>
           <button id="begin" class="primary">Mulai</button>
           <button id="lobby-leave">Keluar</button>
@@ -205,12 +207,6 @@
       <form method="dialog">
         <h2 id="settings-title">Pengaturan</h2>
         <div id="menu-only">
-          <fieldset id="foods">
-            <legend>Kamu jadi</legend>
-            <label><input type="radio" name="food" value="rice" /><span>Beras</span></label>
-            <label><input type="radio" name="food" value="bread" /><span>Remah roti</span></label>
-            <label><input type="radio" name="food" value="corn" /><span>Jagung</span></label>
-          </fieldset>
           <button id="daily" type="button"></button>
           <button id="install" type="button" class="install" hidden>Pasang di layar utama</button>
         </div>

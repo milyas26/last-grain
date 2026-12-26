@@ -33,39 +33,115 @@ export function riceGeometry(w: number, h: number): THREE.BufferGeometry {
   return g;
 }
 
-/** Remah roti: kotak membulat dengan permukaan bergelombang. */
-function breadGeometry(): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(1, 28, 20);
+/** Bentuk bola satuan titik demi titik. `shape` boleh mengubah titik dan mengembalikan warnanya. Sumbu panjang Y, wajah di +Z. */
+function mold(w: number, h: number, shape: (v: THREE.Vector3, c: THREE.Color) => void): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, w, h);
   const p = g.attributes.position;
+  const tint = new Float32Array(p.count * 3);
   const v = new THREE.Vector3();
+  const c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const box = Math.pow(Math.abs(v.x) ** 3.4 + Math.abs(v.y) ** 3.4 + Math.abs(v.z) ** 3.4, -1 / 3.4);
-    const bump = 1 - 0.06 * (1 + Math.sin(v.x * 9 + v.y * 7) * Math.sin(v.z * 8 - v.y * 5));
-    v.multiplyScalar(Math.min(box, 1.16) * bump);
-    p.setXYZ(i, v.x, v.y * 0.88, v.z);
+    shape(v.fromBufferAttribute(p, i), c);
+    p.setXYZ(i, v.x, v.y, v.z);
+    c.toArray(tint, i * 3);
   }
+  g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
   g.computeVertexNormals();
   return g;
 }
+
+/** 1 di tengah wajah, 0 di sisi lain. Permukaan di situ harus rata supaya mata dan mulut tetap menempel. */
+const faceOf = (v: THREE.Vector3) => THREE.MathUtils.smoothstep(v.z, 0.35, 0.8) * (1 - THREE.MathUtils.smoothstep(Math.abs(v.y), 0.45, 0.75));
+
+const riceBody = () => {
+  const g = riceGeometry(24, 18);
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
+  return g;
+};
+
+/** Remah roti: kotak membulat dengan permukaan bergelombang. */
+const breadBody = () => mold(28, 20, (v, c) => {
+  const box = Math.pow(Math.abs(v.x) ** 3.4 + Math.abs(v.y) ** 3.4 + Math.abs(v.z) ** 3.4, -1 / 3.4);
+  const bump = 1 - 0.06 * (1 + Math.sin(v.x * 9 + v.y * 7) * Math.sin(v.z * 8 - v.y * 5));
+  v.multiplyScalar(Math.min(box, 1.16) * bump);
+  v.y *= 0.88;
+  c.set(0xe0a45c);
+});
 
 /** Jagung pipil: tumpul di satu ujung, meruncing di ujung lain. */
-function cornGeometry(): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(1, 24, 18);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    const s = y > 0 ? 1.12 - 0.1 * y : 1.12 + 0.42 * y;
-    p.setXYZ(i, p.getX(i) * s, y > 0.75 ? 0.75 + (y - 0.75) * 0.5 : y, p.getZ(i) * s);
-  }
-  g.computeVertexNormals();
-  return g;
-}
+const cornBody = () => mold(24, 18, (v, c) => {
+  const s = v.y > 0 ? 1.12 - 0.1 * v.y : 1.12 + 0.42 * v.y;
+  v.set(v.x * s, v.y > 0.75 ? 0.75 + (v.y - 0.75) * 0.5 : v.y, v.z * s);
+  c.set(0xffc527);
+});
 
-const bodies: Record<Food, { geo: THREE.BufferGeometry; tint: number }> = {
-  rice: { geo: riceGeometry(24, 18), tint: 0xffffff },
-  bread: { geo: breadGeometry(), tint: 0xe0a45c },
-  corn: { geo: cornGeometry(), tint: 0xffc527 },
+/** Kacang tanah: dua gelembung berpinggang, kulitnya berlekuk seperti jala. */
+const peanutBody = () => mold(40, 32, (v, c) => {
+  const face = faceOf(v);
+  const waist = 1.12 - 0.42 * Math.exp(-((v.y / 0.3) ** 2));
+  const around = Math.atan2(v.x, v.z);
+  const net = Math.abs(Math.sin(around * 4) * Math.sin(v.y * 11));
+  const dent = 1 - 0.07 * (1 - net) * (1 - face);
+  // Pinggangnya mengecil ke samping saja di sisi wajah.
+  v.set(v.x * waist * dent * 1.06, v.y, v.z * THREE.MathUtils.lerp(waist, 1.02, Math.max(face, 0.35)) * dent);
+  c.set(0xd9a05b).lerp(SHADE.set(0xa9692f), (1 - net) * (1 - face) * 0.75);
+});
+
+/** Kuaci: runcing di satu ujung, belang hitam putih. */
+const seedBody = () => mold(48, 24, (v, c) => {
+  const around = Math.atan2(v.x, v.z);
+  const s = v.y > 0 ? 1.08 * (1 - 0.62 * v.y ** 1.6) / Math.sqrt(1 - Math.min(0.96, v.y * v.y) * 0.35) : 1.08;
+  v.set(v.x * s * 1.08, v.y * 1.06, v.z * (v.y > 0 ? s : 1.04) * 0.98);
+  const stripe = Math.abs(around) > 0.72 && Math.sin((Math.abs(around) - 0.72) * 7.4) > 0;
+  c.set(stripe ? 0x2c2a30 : 0xf4ecdc);
+});
+
+/** Popcorn: gumpalan mekar, bagian lekuknya kuning mentega. */
+const PUFFS = [[0, 0.72, 0.1], [0.75, 0.42, 0.1], [-0.75, 0.45, 0], [0.8, -0.35, 0], [-0.8, -0.3, 0.1], [0.05, -0.76, 0], [0.3, 0.3, -0.85], [-0.3, -0.35, -0.85], [0, 0, 0.72]].map(([x, y, z]) => new THREE.Vector3(x, y, z).normalize());
+const popcornBody = () => mold(44, 32, (v, c) => {
+  let near = -1;
+  for (const p of PUFFS) near = Math.max(near, v.dot(p));
+  const puff = THREE.MathUtils.smoothstep(near, 0.76, 0.98);
+  const face = faceOf(v);
+  v.multiplyScalar(THREE.MathUtils.lerp(0.74 + 0.48 * Math.sqrt(puff), 1.02, face));
+  v.y *= 0.92;
+  c.set(0xf6b93b).lerp(SHADE.set(0xfffaea), Math.max(face, THREE.MathUtils.smoothstep(puff, 0.05, 0.55)));
+});
+
+/** Cabai rawit: ramping dan bengkok ke ujung, tangkai hijau di pangkal. */
+const chiliBody = () => mold(28, 36, (v, c) => {
+  const { y } = v;
+  const cap = y > 0.72;
+  const thin = y < 0 ? 1 - 0.72 * (-y) ** 1.7 : y > 0.86 ? 0.5 : 1.02;
+  v.set(v.x * thin + (y < 0 ? -0.5 * y * y : 0), y > 0.86 ? 0.86 + (y - 0.86) * 2.4 : y, v.z * thin);
+  if (cap && y <= 0.86) v.set(v.x * 1.14, v.y, v.z * 1.14);
+  c.set(cap ? 0x4f9d3a : 0xe0382a);
+});
+
+/** Ulat: badan beruas dengan bintik kuning di samping. */
+const wormBody = () => mold(36, 48, (v, c) => {
+  const { y } = v;
+  const ring = Math.abs(Math.cos(y * 7.6));
+  const face = faceOf(v);
+  // Ujungnya tumpul supaya ruas pertama dan terakhir tetap gembung.
+  const full = Math.min(1.25, (1 - y ** 6) ** 0.5 / Math.max(0.2, Math.sqrt(1 - y * y)));
+  const s = full * THREE.MathUtils.lerp(0.78 + 0.26 * ring ** 0.6, 1, face * 0.9);
+  const spot = ring > 0.8 && Math.abs(Math.abs(Math.atan2(v.x, v.z)) - 1.5) < 0.3;
+  v.set(v.x * s, y, v.z * s);
+  c.set(0x8ccb4a).lerp(SHADE.set(0x4c8f35), (1 - ring) * (1 - face));
+  if (spot) c.set(0xffd23f);
+});
+
+const SHADE = new THREE.Color();
+const bodies: Record<Food, { geo: THREE.BufferGeometry; glow: number }> = {
+  rice: { geo: riceBody(), glow: 0xffffff },
+  bread: { geo: breadBody(), glow: 0xe0a45c },
+  corn: { geo: cornBody(), glow: 0xffc527 },
+  peanut: { geo: peanutBody(), glow: 0xd9a05b },
+  seed: { geo: seedBody(), glow: 0x8c867c },
+  popcorn: { geo: popcornBody(), glow: 0xfff0c4 },
+  chili: { geo: chiliBody(), glow: 0xe0382a },
+  worm: { geo: wormBody(), glow: 0x8ccb4a },
 };
 export const ball = new THREE.SphereGeometry(1, 16, 12);
 const smileGeo = new THREE.TorusGeometry(0.055, 0.013, 6, 12, Math.PI);
@@ -108,6 +184,7 @@ export class Buddy {
   mood: Mood = 'calm';
   waving = 0;
   private readonly tumble = new THREE.Group();
+  private readonly face = new THREE.Group();
   private readonly eyes: THREE.Group[] = [];
   private readonly brows: THREE.Mesh[] = [];
   private readonly smile: THREE.Mesh;
@@ -133,7 +210,7 @@ export class Buddy {
     const model = new THREE.Group();
     model.scale.setScalar(BUILD);
     const size = GRAIN.clone().divideScalar(BUILD);
-    this.skin = mesh(bodies.rice.geo, std(0xffffff, 0.45));
+    this.skin = mesh(bodies.rice.geo, std(0xffffff, 0.45, { vertexColors: true }));
     this.skin.scale.copy(size);
     this.line = mesh(bodies.rice.geo, outlineMat, 0, 0, 0, false);
     this.line.scale.copy(size).addScalar(hero ? 0.026 : 0.017);
@@ -141,7 +218,7 @@ export class Buddy {
     this.wear(food);
 
     // Wajah dibuat tegak lalu diputar supaya melebar mengikuti badan yang rebah.
-    const face = new THREE.Group();
+    const { face } = this;
     face.rotation.z = -Math.PI / 2;
     face.position.z = 0.014;
     for (const s of [-1, 1]) {
@@ -185,13 +262,18 @@ export class Buddy {
     if (this.sprout) this.sprout.visible = !on;
   }
 
+  /** Wajah untuk potret berdiri: tegak mengikuti sumbu panjang badan dan dirapatkan supaya muat. */
+  stand(): void {
+    this.face.rotation.z = 0;
+    this.face.scale.set(0.72, 1, 1);
+  }
+
   /** Ganti jenis makanan. Ukuran dan wajahnya tetap. */
   wear(food: Food): void {
-    const { geo, tint } = bodies[food];
+    const { geo, glow } = bodies[food];
     this.skin.geometry = this.line.geometry = geo;
     const m = this.skin.material as THREE.MeshStandardMaterial;
-    m.color.set(tint);
-    m.emissive.set(tint);
+    m.emissive.set(glow);
     m.emissiveIntensity = 0.12;
   }
 

@@ -1,5 +1,6 @@
 import { compare, dailyNumber, FULL, toScore, type Challenge, type Round } from '@ayam/game/challenge';
 import { PLAYER } from '@ayam/game/config';
+import { Picker } from './picker';
 import { FRIENDS, type Food } from '@ayam/game/friends';
 import { jumpReady } from '@ayam/game/player';
 import type { Danger, Result, SimEvent, Simulation } from '@ayam/game/simulation';
@@ -107,6 +108,7 @@ export class Ui {
   /** Jumlah pemain sejak permainan bersama dimulai. */
   crewSize = 0;
   private dared = false;
+  readonly picker: Picker;
   private messageUntil = 0;
   private bubbleLeft = 0;
   constructor(
@@ -125,7 +127,7 @@ export class Ui {
     click('again', actions.again);
     click('restart', actions.again);
     click('home', actions.menu);
-    this.el('foods').addEventListener('change', (e) => actions.food((e.target as HTMLInputElement).value as Food));
+    this.picker = new Picker(actions.food);
     click('pause', actions.pause);
     click('resume', actions.resume);
     click('skip', actions.skip);
@@ -161,9 +163,10 @@ export class Ui {
     }
     if (focus && !(name === 'form' && this.stage.classList.contains('touch'))) this.el(focus).focus({ preventScroll: true });
     else (document.activeElement as HTMLElement | null)?.blur();
-    // Ganti makanan dan tantangan harian hanya dari beranda, bukan di tengah ronde.
+    // Tantangan harian hanya dari beranda, bukan di tengah ronde.
     this.el('menu-only').hidden = name !== 'menu';
     if (name === 'menu') this.syncRecord();
+    else if (name === 'lobby') this.picker.choose(this.store.food);
   }
 
   syncSettings(): void {
@@ -365,6 +368,6 @@ export class Ui {
     const n = dailyNumber(Date.now());
     const d = this.store.daily(n);
     this.el('daily').textContent = d ? `Harian #${n}: ${d.time >= FULL ? 'selamat' : seconds(d.time / 10)}` : `Tantangan harian #${n}`;
-    for (const input of this.el('foods').querySelectorAll('input')) input.checked = input.value === this.store.food;
+    this.picker.choose(this.store.food);
   }
 }

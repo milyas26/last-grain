@@ -51,6 +51,18 @@ describe('ruangan', () => {
     expect(b.bot.room).toMatchObject({ phase: 'day', host: a.member.id });
   });
 
+  it('karakter bisa diganti di ruang tunggu dan terlihat semua orang, tapi tidak selama main', () => {
+    const room = new Room('BCDFG');
+    const [a, b] = [sit(room), sit(room)];
+    const seen = () => b.bot.room!.members[0].food;
+    room.wear(a.member, 'worm');
+    expect(seen()).toBe('worm');
+    room.start(a.member);
+    room.wear(a.member, 'chili');
+    expect(a.member.food).toBe('worm');
+    expect(b.bot.room!.standings.find((s) => s.id === a.member.id)!.food).toBe('worm');
+  });
+
   it('tombol tiap HP menggerakkan butirnya sendiri, dan semua HP melihat posisi yang sama', () => {
     const { room, seats: [a, b] } = playing(2);
     const from = a.bot.sim!.survivors.map((w) => w.body.x);
@@ -167,7 +179,7 @@ describe('ruangan', () => {
 
 describe('pesan dari internet', () => {
   it('menolak yang ngawur', () => {
-    for (const bad of ['', '{', 'null', '[]', '1', '{}', '{"t":"x"}', '{"t":"join"}', '{"t":"back","code":"A"}', '{"t":"input","seq":1,"a":[]}', '{"t":"input","seq":-1,"a":[[0,0,0]]}', '{"t":"input","seq":1,"a":[[null,0,0]]}', '{"t":"input","seq":1,"a":[[0,0,0.5]]}', `{"t":"input","seq":1,"a":${JSON.stringify(Array(13).fill([0, 0, 0]))}}`, `{"t":"join","code":"${'A'.repeat(99)}"}`]) expect(parse(bad), bad).toBeNull();
+    for (const bad of ['', '{', 'null', '[]', '1', '{}', '{"t":"x"}', '{"t":"join"}', '{"t":"back","code":"A"}', '{"t":"wear"}', '{"t":"wear","food":"batu"}', '{"t":"input","seq":1,"a":[]}', '{"t":"input","seq":-1,"a":[[0,0,0]]}', '{"t":"input","seq":1,"a":[[null,0,0]]}', '{"t":"input","seq":1,"a":[[0,0,0.5]]}', `{"t":"input","seq":1,"a":${JSON.stringify(Array(13).fill([0, 0, 0]))}}`, `{"t":"join","code":"${'A'.repeat(99)}"}`]) expect(parse(bad), bad).toBeNull();
   });
 
   it('merapikan nama, makanan, dan arah', () => {

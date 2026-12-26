@@ -1,3 +1,4 @@
+import type { Food } from '@ayam/game/friends';
 import { HZ, ROUND } from '@ayam/game/config';
 import { dayOf, openDay, putSnap, snapOf } from '@ayam/game/mirror';
 import type { ClientMessage, ServerMessage } from '@ayam/game/protocol';
@@ -48,7 +49,7 @@ export class Party {
   private still: Simulation | null = null;
 
   constructor(private readonly p: PartyParts) {
-    this.ui = new PartyUi(p.stage, {
+    this.ui = new PartyUi(p.stage, p.ui.picker, {
       open: () => this.open(''),
       create: (name) => this.connect({ t: 'create', name, food: p.store.food }, name),
       join: (code, name) => this.connect({ t: 'join', code, name, food: p.store.food }, name),
@@ -72,6 +73,16 @@ export class Party {
     if (!code) return false;
     this.open(code.toUpperCase());
     return true;
+  }
+
+  /** Ganti karakter di ruang tunggu. Pemain lain langsung melihatnya. */
+  wear(food: Food): void {
+    if (this.stage === 'lobby') this.link?.send({ t: 'wear', food });
+  }
+
+  /** Gambar karakter baru siap: isi daftar pemain yang sudah terlanjur tampil. */
+  redraw(): void {
+    if (this.room) this.ui.room(this.room, this.replica.you);
   }
 
   /** Suasana musik untuk layar yang sedang tampil. */

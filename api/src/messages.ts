@@ -40,6 +40,10 @@ export function parse(raw: string): ClientMessage | null {
       return { t: 'create', name: cleanName(m.name), food: foodOf(m.food) };
     case 'join':
       return text(m.code, 16) ? { t: 'join', code: m.code.trim().toUpperCase(), name: cleanName(m.name), food: foodOf(m.food) } : null;
+    case 'wear': {
+      const food = FOODS.find((f) => f === m.food);
+      return food ? { t: 'wear', food } : null;
+    }
     case 'back':
       return text(m.code, 16) && text(m.key, 64) ? { t: 'back', code: m.code.toUpperCase(), key: m.key } : null;
     case 'input': {

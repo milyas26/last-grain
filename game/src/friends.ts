@@ -1,9 +1,10 @@
 import { DT, FRIEND, PLAYER } from './config.ts';
 import { confine, type Player } from './player.ts';
+import type { FoodName } from './protocol.ts';
 import type { Rng } from './rng.ts';
 import type { Cover } from './yard.ts';
 
-export type Food = 'rice' | 'bread' | 'corn';
+export type Food = FoodName;
 export interface Friend {
   id: number;
   name: string;

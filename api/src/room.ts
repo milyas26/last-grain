@@ -18,7 +18,7 @@ export interface Member {
   readonly id: number;
   readonly key: string;
   readonly name: string;
-  readonly food: FoodName;
+  food: FoodName;
   peer: Peer | null;
   /** Sisa tick sebelum tempatnya dilepas. */
   hold: number;
@@ -97,6 +97,13 @@ export class Room {
     member.peer = null;
     this.forfeit(member.id);
     this.passHost();
+    this.announce();
+  }
+
+  /** Ganti karakter. Selama main diabaikan, supaya butir yang sedang dikejar tidak berubah rupa. */
+  wear(member: Member, food: FoodName): void {
+    if (this.phase === 'day' || this.phase === 'rest' || member.food === food) return;
+    member.food = food;
     this.announce();
   }
 

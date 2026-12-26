@@ -16,7 +16,8 @@ export const NET = {
   maxMembers: CREW.max,
 };
 
-export const FOODS = ['rice', 'bread', 'corn'] as const;
+/** Karakter yang bisa dipilih. Bedanya hanya tampilan. */
+export const FOODS = ['rice', 'bread', 'corn', 'peanut', 'seed', 'popcorn', 'chili', 'worm'] as const;
 export type FoodName = (typeof FOODS)[number];
 
 /** Satu tick tombol: arah x, arah y, lalu bit tombol. */
@@ -29,6 +30,8 @@ export type ClientMessage =
   | { t: 'join'; code: string; name: string; food: FoodName }
   /** Masuk lagi ke tempat yang sama setelah terputus. */
   | { t: 'back'; code: string; key: string }
+  /** Ganti karakter selama tidak sedang main. */
+  | { t: 'wear'; food: FoodName }
   | { t: 'start' }
   /** `seq` milik tombol pertama. Satu tombol per tick, berurutan. */
   | { t: 'input'; seq: number; a: Press[] }

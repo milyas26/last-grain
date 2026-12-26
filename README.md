@@ -1,6 +1,6 @@
 # Awas Ayam!
 
-Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, remah roti, atau jagung. Bertahan 2 menit sampai magrib, saat ayam masuk kandang.
+Game 3D di browser. Kamu makanan ayam di halaman belakang: beras, roti, jagung, kacang, kuaci, popcorn, cabai, atau ulat. Bertahan 2 menit sampai magrib, saat ayam masuk kandang.
 
 | Folder | Isi |
 |---|---|
@@ -120,6 +120,10 @@ Jenis makanan hanya mengubah tampilan. Angka keseimbangan ada di `game/src/confi
 | `?hari=3` | Mulai dari hari tertentu |
 | `?debug` | Rekor tidak dicatat. `lastGrain.freeze(detik)` di console melompat ke detik itu lalu membekukan. `lastGrain.freeze()` melanjutkan. |
 | `?debug&kebal` | Pemain tidak bisa kepatuk |
+
+## Karakter
+
+Daftarnya `FOODS` di `game/src/protocol.ts`, bentuk badannya di `app/src/view/models.ts`, dan namanya di `app/src/view/picker.ts`. Semua karakter seukuran dan bergerak sama. Di ruang tunggu, pergantian dikirim lewat pesan `wear`. Karakter baru perlu server dan situs ditayangkan bersama, server lebih dulu.
 
 ## Musik latar
 

@@ -2,7 +2,7 @@
 
 ## Sudah diuji
 
-Tes otomatis (`npm test`, 73 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, musik latar, teman, determinisme, keseimbangan, dan tantangan.
+Tes otomatis (`npm test`, 74 tes) mencakup gerak, pandangan ayam, penyamaran, patukan, pengaisan, suara ayam, musik latar, teman, determinisme, keseimbangan, dan tantangan.
 
 Ayam dibuat lebih galak setelah masukan pemain. Bot ngumpet dengan reaksi terlambat, menang dari 60 seed:
 
@@ -67,6 +67,7 @@ Belum diukur di VPS dan lewat jaringan HP.
 - Menu bagikan bawaan HP dan pratinjau tautan di WhatsApp. Berkas dan tag pratinjaunya sudah benar di situs, tapi belum dicoba di aplikasinya.
 - Playtest orang: apakah tegang, adil, dan jelas tanpa dijelaskan.
 - HP fisik, Safari, dan laptop dengan grafis terintegrasi.
+- Delapan karakter dan pilihannya dicek di emulasi 360x640, 740x360, dan 725x262, juga di ruangan berisi 10 orang. Belum digeser dengan jari di HP asli.
 - Musik latar baru dicek dari ukuran: nada, keras, dan sambungan ulangnya. Enak atau tidaknya belum dinilai telinga orang.
 - Suara ayam memakai rekaman asli yang dipotong dari bentuk gelombangnya. Pilihan potongan dan keras pelannya belum dinilai telinga orang.
 

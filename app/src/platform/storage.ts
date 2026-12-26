@@ -1,5 +1,6 @@
 import { compare, type Score } from '@ayam/game/challenge';
 import type { Food } from '@ayam/game/friends';
+import { FOODS } from '@ayam/game/protocol';
 
 export interface Settings {
   sound: boolean;
@@ -9,7 +10,6 @@ export interface Settings {
   relaxed: boolean;
 }
 export type Toggle = keyof Settings;
-const FOODS: Food[] = ['rice', 'bread', 'corn'];
 
 export interface Best {
   time: number;
