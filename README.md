@@ -169,6 +169,12 @@ Di main sendiri, setelah selamat sampai magrib layar hasil menghitung mundur 10 
 
 Omongan butir, adegan akhir, judul hasil, dan kabar pemain ada di `app/src/view/lines.ts`, termasuk yang khusus tiap karakter. Batas panjangnya diperiksa di `app/tests/lines.test.ts`. Peringatan penting, tombol, dan pesan error sengaja tetap.
 
+## Cuaca
+
+Tiap hari cuacanya diacak: cerah, mendung, hujan, atau salju, dan bisa berganti di tengah hari. Hujan dan salju selalu didahului mendung. Aturannya di `app/src/view/forecast.ts` dan hanya bergantung pada seed ronde, jadi semua pemain main bareng melihat cuaca yang sama tanpa data tambahan dari server. Cuaca hanya tampilan dan suara, tidak mengubah gerak pemain atau ayam.
+
+`app/src/view/weather.ts` menggambar butirannya di kartu grafis dan membuat tanah basah atau bersalju. Di HP yang lambat atau kalau pemain meminta sedikit gerak, butirannya dikurangi. Bunyinya di `app/src/platform/ambience.ts`, teredam saat pemain ngumpet. Untuk mencoba satu cuaca: `?debug&cuaca=hujan` (atau `cerah`, `mendung`, `salju`).
+
 ## Musik latar
 
 Musiknya dihitung saat halaman dibuka oleh `app/src/platform/tunes.ts`, jadi tidak ada berkas musik dan tidak ada lisensi yang perlu dicantumkan. `app/src/platform/music.ts` memilih lagu sesuai layar, menambah lapisan tegang saat dikejar, dan memunculkan suara ayam di beranda dan ruang tunggu. Saat pemain ditelan, kendang dan terompetnya makin rapat lalu meletus jadi lagu joget bertema "pok pok pok petok", dan ayamnya joget mengikuti ketukannya (`app/src/view/dance.ts`). Saat selamat sampai magrib atau jadi juara, lagunya pesta berterompet dan lompatannya mendarat di ketukan. Musik bisa dimatikan sendiri di Pengaturan.

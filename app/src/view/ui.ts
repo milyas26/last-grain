@@ -5,6 +5,7 @@ import { Print } from './print';
 import { line, type Moment } from './lines';
 import { NAMES, Picker } from './picker';
 import { SKILL_CARDS } from './skills';
+import { forecastOf } from './forecast';
 import { AT, PlaceSwitch } from './place-switch';
 import { FRIENDS, type Food } from '@ayam/game/friends';
 import { jumpReady, skillReady } from '@ayam/game/player';
@@ -113,7 +114,7 @@ export class Ui {
     lobby: this.el('lobby'),
     board: this.el('board'),
   };
-  private readonly shown = { left: -1, ready: -1, skill: -1, food: '', taught: false, doubt: -1, gaze: '', lives: -1, friends: '', message: '' };
+  private readonly shown = { left: -1, ready: -1, skill: -1, food: '', taught: false, doubt: -1, gaze: '', lives: -1, friends: '', message: '', sky: '' };
   readonly print: Print;
   /** Jumlah pemain sejak permainan bersama dimulai. */
   crewSize = 0;
@@ -238,6 +239,7 @@ export class Ui {
   startRound(): void {
     this.shown.message = '';
     this.shown.gaze = '';
+    this.shown.sky = '';
     this.say(this.stage.classList.contains('touch') ? TEXT.hintTouch : TEXT.hintKeys, Infinity);
   }
 
@@ -294,6 +296,12 @@ export class Ui {
       this.el('doubt').style.setProperty('--doubt', `${(doubt / 40) * 100}%`);
     }
     if (sim.time >= this.messageUntil) this.say('', Infinity);
+    const { sky } = forecastOf(sim).at(sim.time - 3);
+    if (s.sky !== sky) {
+      // Cuaca awal tidak dikomentari, dan yang sedang dikejar tidak sempat melihat langit.
+      if (s.sky && danger !== 'chase' && this.bubbleLeft <= 0) this.utter(sky);
+      s.sky = sky;
+    }
   }
 
   event(e: SimEvent, sim: Simulation): void {

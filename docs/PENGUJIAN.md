@@ -101,6 +101,7 @@ Ronde bersama dengan skill, nilai tengah 15 permainan: 2,3 menit untuk 2 pemain,
 
 ## Masih terbuka
 
+- Cuaca dicek di browser laptop dan ukuran layar HP. Kelancaran hujan dan salju di HP asli, juga bunyinya, belum dinilai.
 - Skill baru dimainkan bot dan dicoba di emulasi layar HP. Seru dan adilnya di tangan orang, juga bunyinya, belum dinilai.
 - Empat tempat dicek di browser laptop dan emulasi layar HP. Kelancarannya di HP asli belum diukur.
 - Menu bagikan bawaan HP dan pratinjau tautan di WhatsApp. Berkas dan tag pratinjaunya sudah benar di situs, tapi belum dicoba di aplikasinya.

@@ -15,8 +15,10 @@ import { dance } from './dance';
 import { CHAMPION, Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine, PARTY, planLeaf, planLoss, planWin, type Shot, SUNSET, winShot, WON } from './cinema';
 import { Buddy, decoyModel, emote, fanGeometry, GRAIN, marker, riceGeometry, sprout } from './models';
 import { SCENERY } from './places';
-import type { Live } from './places/decor';
+import { CLOUDS, type Live } from './places/decor';
 import { bake } from './places/bake';
+import { type Air, forecastOf } from './forecast';
+import { outdoor, Weather } from './weather';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 const clamp01 = (v: number) => clamp(v, 0, 1);
@@ -27,6 +29,10 @@ const DUSK_SKY = new THREE.Color(0xf2a565);
 const EMBER_SKY = new THREE.Color(0xee8a4e);
 const NIGHT_SKY = new THREE.Color(0x6a648f);
 const SAD_SKY = new THREE.Color(0x8b9ba6);
+const GREY_SKY = new THREE.Color(0x8fa0ab);
+const SNOW_SKY = new THREE.Color(0xc2ced9);
+const GREY_CLOUD = new THREE.Color(0x8c98a3);
+const WHITE = new THREE.Color(0xffffff);
 const DAY_SUN = new THREE.Color(0xfff1d6);
 const DUSK_SUN = new THREE.Color(0xff9a4a);
 const CALM = new THREE.Color(0xfff27a);
@@ -122,6 +128,11 @@ export class View {
   private readonly skylight = new THREE.HemisphereLight(0xdff2ff, 0xb98d5c, 1.1);
   private readonly flakes = new Flakes(110);
   private readonly dusk = new Dusk();
+  private readonly weather = new Weather();
+  private clouds: THREE.MeshStandardMaterial | null = null;
+  /** Cuaca yang sedang terlihat. */
+  air: Air = { sky: 'cerah', cloud: 0, rain: 0, snow: 0, wet: 0, white: 0 };
+  private readonly grey = new THREE.Color();
   private readonly leftover = sprout();
   private loss: LossPlan | null = null;
   private stage: { x: number; z: number } | null = null;
@@ -152,7 +163,7 @@ export class View {
 
     this.leftover.scale.setScalar(0.85);
     this.leftover.visible = false;
-    this.scene.add(this.skylight, this.flakes.mesh, this.dusk.root, this.leftover);
+    this.scene.add(this.skylight, this.flakes.mesh, this.dusk.root, this.leftover, this.weather.root);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
@@ -345,7 +356,9 @@ export class View {
     this.drawBits(dt);
     this.drawStar(dt, clock, menu);
     if (!this.calm.matches) this.live?.move(clock);
+    this.air = this.breathe(sim, since, won);
     this.drawSky(menu ? 0 : sim.time / sim.round, since, lost, won);
+    this.weather.draw(this.air, clock, this.camera, this.canvas.height, this.lowQuality || this.calm.matches);
     if (!this.blind) this.gl.render(this.scene, this.camera);
   }
 
@@ -383,12 +396,13 @@ export class View {
     const look = SCENERY[name];
     let set = this.scenery.get(name);
     if (!set) {
-      set = { still: bake(look.build(createRng(77), solids, coop.x)), live: look.live(createRng(78)) };
+      set = { still: outdoor(bake(look.build(createRng(77), solids, coop.x))), live: look.live(createRng(78)) };
       this.scenery.set(name, set);
       this.scene.add(set.still, set.live.root);
     }
     for (const o of this.scenery.values()) o.still.visible = o.live.root.visible = o === set;
     this.live = set.live;
+    this.clouds = (set.live.root.getObjectByName(CLOUDS) as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial;
     this.daySky.set(look.sky);
     (this.bits.material as THREE.MeshStandardMaterial).color.set(look.dirt);
   }
@@ -413,7 +427,7 @@ export class View {
     }
     this.covers.length = this.coverFade.length = 0;
     for (const c of sim.covers.list) {
-      const o = bake(SCENERY[sim.place.name].covers[c.kind](c.r, c.id));
+      const o = outdoor(bake(SCENERY[sim.place.name].covers[c.kind](c.r, c.id)));
       this.covers.push(o);
       this.coverFade.push(1);
       this.scene.add(o);
@@ -869,17 +883,29 @@ export class View {
     this.star.update(dt, clock, p);
   }
 
+  /** Hujannya reda waktu magrib supaya mataharinya kelihatan. Saljunya tetap turun pelan di pesta. */
+  private breathe(sim: Simulation, since: number, won: boolean): Air {
+    const air = forecastOf(sim).at(sim.time);
+    if (!won) return air;
+    const clear = smoothstep(since, 0, WON.peek);
+    return { ...air, cloud: air.cloud * (1 - clear * 0.8), rain: air.rain * (1 - clear), snow: air.snow * (1 - clear * 0.5) };
+  }
+
   /** `day` 0 pagi, 1 magrib. */
   private drawSky(day: number, since: number, lost: boolean, won: boolean): void {
     const k = smoothstep(day, 0.45, 1);
     const ember = won && !this.champion ? smoothstep(since, 0, WON.peek) : 0;
     const night = won && !this.champion ? smoothstep(since, WON.party, WON.end) : 0;
     const sad = lost ? smoothstep(since, LOST.snap, LOST.dance) * (0.75 - smoothstep(since, LOST.dance, LOST.landed) * 0.4) : 0;
-    this.sky.lerpColors(this.daySky, DUSK_SKY, k).lerp(EMBER_SKY, ember).lerp(NIGHT_SKY, night).lerp(SAD_SKY, sad);
+    const { cloud, snow } = this.air;
+    this.grey.lerpColors(GREY_SKY, SNOW_SKY, Math.max(snow, this.air.white * 0.6));
+    this.sky.lerpColors(this.daySky, DUSK_SKY, k).lerp(this.grey, cloud * (0.9 - k * 0.45)).lerp(EMBER_SKY, ember).lerp(NIGHT_SKY, night).lerp(SAD_SKY, sad);
     (this.scene.fog as THREE.Fog).color.copy(this.sky);
     this.sun.color.lerpColors(DAY_SUN, DUSK_SUN, k);
-    this.sun.intensity = lerp(2.7, 2.1, k) * (1 - night * 0.45) * (1 - sad * 0.4);
-    this.skylight.intensity = 1.1 - ember * 0.25 - night * 0.1;
+    this.sun.intensity = lerp(2.7, 2.1, k) * (1 - night * 0.45) * (1 - sad * 0.4) * (1 - cloud * 0.62);
+    this.skylight.intensity = 1.1 - ember * 0.25 - night * 0.1 + cloud * 0.45;
+    this.clouds?.color.lerpColors(WHITE, GREY_CLOUD, cloud);
+    if (this.clouds) this.clouds.emissiveIntensity = 0.25 * (1 - cloud * 0.8);
     const at = this.loss || this.stage ? this.focus : this.heroAt;
     this.sun.target.position.set(at.x, 0, at.z);
     this.sun.position.set(at.x - lerp(7, 13, k), lerp(16, 7.5, k) - ember * 2.5, at.z + 6);

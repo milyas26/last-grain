@@ -4,6 +4,7 @@ import type { Hen } from '@ayam/game/hens';
 import { Simulation, type SimEvent } from '@ayam/game/simulation';
 import { FixedStepper } from '@ayam/game/stepper';
 import { Party } from './party';
+import { Ambience } from './platform/ambience';
 import { Sfx } from './platform/audio';
 import { Installer } from './platform/install';
 import { Flock } from './platform/flock';
@@ -15,6 +16,7 @@ import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
 import { PHOTO } from './view/card';
 import { endOf, LOST, POSE, WON } from './view/cinema';
+import { forced, SKIES } from './view/forecast';
 import { portraits } from './view/portraits';
 import { Quality } from './view/quality';
 import { Ui } from './view/ui';
@@ -25,6 +27,7 @@ type State = 'menu' | 'playing' | 'paused' | 'ending' | 'result' | 'party';
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 const fixedSeed = params.get('seed');
+if (debug) forced.sky = SKIES.find((s) => s === params.get('cuaca'));
 
 const stage = document.getElementById('stage')!;
 const store = new Store();
@@ -38,6 +41,7 @@ let challenge = decode(params.get('lawan'), today());
 const sfx = new Sfx();
 const flock = new Flock(sfx);
 const music = new Music(sfx);
+const ambience = new Ambience(sfx);
 const view = createView();
 const quality = new Quality();
 const stepper = new FixedStepper();
@@ -306,6 +310,7 @@ function playMusic(dt: number): void {
   const on = state === 'party' ? party!.replica.sim : sim;
   music.update(mood, mood === 'yard' && on ? on.danger : 'over', dt);
   view.beat = music.beat;
+  ambience.update(view.air, mood === 'yard' && on?.danger === 'hidden');
 }
 
 function frame(now: number): void {

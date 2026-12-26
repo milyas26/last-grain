@@ -148,10 +148,14 @@ export function flowerpot(rng: Rng, clay: number, bloom: number): THREE.Group {
   return g;
 }
 
+/** Nama awan, supaya warnanya bisa ikut cuaca. */
+export const CLOUDS = 'awan';
+
 /** Awan yang bergeser pelan. */
 export function clouds(rng: Rng, spots: readonly Spot[]): Live {
   const list = spots.flatMap(([x, y, z]) => Array.from({ length: 7 }, (_, i) => ({ at: [x + (i - 3) * 1.9, y + rng() * 0.9 - Math.abs(i - 3) * 0.25, z + rng() * 2] as const, size: [2.4 + rng(), 1.5 + rng() * 0.9 - Math.abs(i - 3) * 0.2, 1.8] as const })));
   const root = many(new THREE.IcosahedronGeometry(1, 2), std(0xffffff, 1, { emissive: 0xffffff, emissiveIntensity: 0.25 }), list, false);
+  root.name = CLOUDS;
   return { root, move: (t) => void (root.position.x = Math.sin(t * 0.012) * 9) };
 }
 

@@ -15,6 +15,11 @@ const LINES = {
   skill: ['Jurus rahasia!', 'Nih, lihat!', 'Rasain jurusku!', 'Kejutan!', 'Tunggu tanggal mainnya!', 'Ini baru namanya aksi!'],
   /** Kulit kacang menahan patukan. */
   block: ['Keras kan?', 'Nggak mempan!', 'Paruhmu aman?', 'Untung berkulit!', 'Tok tok, siapa ya?', 'Coba lagi besok!'],
+  /** Cuaca berganti. */
+  cerah: ['Nah, cerah lagi!', 'Panas lagi, deh.', 'Matahari, hai!', 'Jemur badan dulu!', 'Silau, silau!', 'Pakai kacamata, ah!', 'Terang lagi, waduh!', 'Cuaca piknik!'],
+  mendung: ['Kok gelap?', 'Mendung, nih.', 'Jemuranku!', 'Awannya cemberut.', 'Adem, enak.', 'Kayaknya mau turun.', 'Siap-siap payung!', 'Langitnya ngambek.'],
+  hujan: ['Yah, hujan!', 'Basah, basah!', 'Payungku mana?', 'Mandi gratis!', 'Neduh di daun, yuk!', 'Hujaaan!', 'Aku lembek nanti!', 'Ayam takut air nggak?', 'Enaknya makan mi.', 'Kecipak kecipuk!'],
+  salju: ['Lho, salju?!', 'Dingiiin!', 'Brrr!', 'Es serut gratis!', 'Kok bisa salju?', 'Bikin boneka, yuk!', 'Aku butuh syal!', 'Gigiku gemeretak!', 'Serasa di kulkas!', 'Ini kampung apa kutub?'],
   /** Memanggil teman saat main sendiri. */
   call: ['Woi!', 'Sini, cepet!', 'Ngumpet bareng yuk!', 'Ikut aku!', 'Psst, sini!', 'Merapat, gengs!', 'Ayo, jangan bengong!', 'Buruan sini!', 'Rombongan, kumpul!', 'Hei, ke sini!', 'Yang mau selamat, ikut!', 'Ayo pindah!'],
   /** Teriak saat main bareng. */
