@@ -146,6 +146,7 @@ const party = serverUrl
       url: serverUrl, stage, store, view, ui, input, score, flock,
       sound: (e, on) => play(e, on),
       scene: settle,
+      speaker: () => sfx.deck?.bus ?? null,
       shutter: () => sfx.shutter(),
       shared: () => tally.add('bagikan', 'bareng'),
       enter() {

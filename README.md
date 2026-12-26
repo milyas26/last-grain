@@ -104,7 +104,7 @@ Pemain di satu ruangan bisa saling bicara, dari ruang tunggu sampai papan juara,
 - Di ruang tunggu, ketuk nama pemain untuk membisukannya di HP sendiri.
 - Yang sudah ditelan tetap bisa bicara selama menonton.
 - Suara teman dijernihkan dan dikeraskan dengan pembatas supaya tidak pecah (`app/src/platform/louder.ts`).
-- Supaya keluar dari loudspeaker, mic di Android diminta tanpa peredam gema bawaan. Kalau diminta, Chrome memindahkan semua suara ke jalur telepon yang pelan dan mendem. Gantinya pengatur giliran di `app/src/platform/gate.ts`: selama teman bicara mic ditutup, selama kita bicara suara teman dipelankan. Di iPhone peredamnya harus tetap menyala, karena tanpa itu suaranya keluar dari speaker telinga.
+- Supaya keluar dari loudspeaker, mic di Android diminta tanpa peredam gema bawaan. Kalau diminta, Chrome memindahkan semua suara ke jalur telepon yang pelan dan mendem. Gantinya peredam gema sendiri di `app/src/platform/echo.ts`, yang membuang suara teman dan suara game dari rekaman mic, jadi semua orang bisa bicara bersamaan. Kalau peredamnya gagal dimuat, mic dikirim apa adanya. Di iPhone peredamnya harus tetap menyala, karena tanpa itu suaranya keluar dari speaker telinga.
 - Suara dikirim paling besar 32 kbps per orang yang bicara, dan berhenti saat diam.
 - Volume "Suara teman" dan "Musik dan suasana" bisa diatur 0 sampai 200% di Pengaturan, dari beranda, jeda, ruang tunggu, atau jendela yang muncul saat menekan jeda di main bareng.
 - Musik, hujan, dan angin turun jadi setengah selama mic atau suara teman menyala, dan seperlima saat ada yang bicara. Ayam pemburu tetap penuh.

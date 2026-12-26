@@ -1,5 +1,3 @@
-import { loudness } from './gate';
-
 /** Pengeras suara teman. Kiriman dari HP pelan dan mendem, apalagi selama mic dipakai. */
 const BOOST = 5;
 
@@ -12,15 +10,14 @@ interface Voice {
 interface Desk {
   ctx: AudioContext;
   entry: AudioNode;
-  ear: AnalyserNode;
-  tape: Float32Array<ArrayBuffer>;
+  /** Simpul terakhir sebelum speaker. */
+  exit: AudioNode;
   knob: GainNode;
 }
 
 export class Louder {
   private desk: Desk | null = null;
   private loud = 1;
-  private aside = 1;
   private readonly voices = new Map<HTMLAudioElement, Voice>();
 
   /** Volume dari pengaturan, 1 berarti biasa. */
@@ -29,16 +26,9 @@ export class Louder {
     this.turn();
   }
 
-  /** Pengali sementara selama kita sendiri yang bicara. */
-  set duck(value: number) {
-    if (value === this.aside) return;
-    this.aside = value;
-    this.turn();
-  }
-
-  /** Keras suara teman yang sedang keluar dari speaker. */
-  level(): number {
-    return this.desk && this.voices.size ? loudness(this.desk.ear, this.desk.tape) : 0;
+  /** Tempat peredam gema menyadap suara teman. */
+  get exit(): AudioNode {
+    return this.open().exit;
   }
 
   add(el: HTMLAudioElement, track: MediaStreamTrack, hushed: boolean): void {
@@ -74,13 +64,12 @@ export class Louder {
   close(): void {
     const { desk } = this;
     this.desk = null;
-    this.aside = 1;
     this.voices.clear();
     if (desk) void desk.ctx.close().catch(() => {});
   }
 
   private turn(): void {
-    if (this.desk) this.desk.knob.gain.setTargetAtTime(this.loud * this.aside, this.desk.ctx.currentTime, 0.03);
+    if (this.desk) this.desk.knob.gain.setTargetAtTime(this.loud, this.desk.ctx.currentTime, 0.03);
     this.wake();
   }
 
@@ -120,7 +109,7 @@ export class Louder {
     limit.knee.value = 6;
     limit.release.value = 0.2;
     const knob = ctx.createGain();
-    knob.gain.value = this.loud * this.aside;
+    knob.gain.value = this.loud;
     // Penjaga terakhir, supaya 200% tidak pecah.
     const guard = ctx.createDynamicsCompressor();
     guard.threshold.value = -6;
@@ -129,10 +118,7 @@ export class Louder {
     guard.attack.value = 0.002;
     guard.release.value = 0.15;
     low.connect(crisp).connect(gain).connect(limit).connect(knob).connect(guard).connect(ctx.destination);
-    const ear = ctx.createAnalyser();
-    ear.fftSize = 2048;
-    guard.connect(ear);
-    this.desk = { ctx, entry: low, ear, tape: new Float32Array(ear.fftSize), knob };
+    this.desk = { ctx, entry: low, exit: guard, knob };
     ctx.addEventListener('statechange', () => {
       if (this.desk?.ctx !== ctx) return;
       for (const [el, voice] of this.voices) this.hand(el, voice);

@@ -35,6 +35,8 @@ export interface PartyParts {
   sound(e: SimEvent, sim: Simulation): void;
   /** Ganti pemandangan di belakang ruang tunggu. */
   scene(place: PlaceChoice): void;
+  /** Simpul terakhir suara game sebelum speaker. */
+  speaker(): AudioNode | null;
   /** Bunyi cekrek saat kartu juara keluar. */
   shutter(): void;
   /** Kartu juara sudah dibagikan. */
@@ -54,7 +56,7 @@ export class Party {
     const fresh = why !== this.told;
     this.told = why;
     if (why && fresh && this.stage === 'play' && this.replica.sim) this.p.ui.say(why, this.replica.sim.time + 3);
-  });
+  }, () => this.p.speaker());
   stage: Stage = 'form';
   private readonly stepper = new FixedStepper();
   private link: Link | null = null;
