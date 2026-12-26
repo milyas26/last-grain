@@ -146,7 +146,7 @@ Ukuran lapangan dan jumlah tempat ngumpet sama di semua tempat, jadi rekornya di
 
 ## Lanjut ke hari berikutnya
 
-Di main sendiri, setelah selamat sampai magrib layar hasil menghitung mundur 15 detik lalu hari berikutnya mulai sendiri. Tombolnya bisa ditekan kalau tidak mau menunggu. Hitungannya berhenti selama membagikan hasil atau membuka jendela lain. Tantangan harian dan kiriman teman tidak punya hari berikutnya, jadi tidak dihitung mundur.
+Di main sendiri, setelah selamat sampai magrib layar hasil menghitung mundur 10 detik lalu hari berikutnya mulai sendiri. Tombolnya bisa ditekan kalau tidak mau menunggu. Hitungannya berhenti selama membagikan hasil atau membuka jendela lain. Tantangan harian dan kiriman teman tidak punya hari berikutnya, jadi tidak dihitung mundur.
 
 ## Kalimat acak
 

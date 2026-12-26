@@ -67,7 +67,7 @@ let frozen = false;
 /** Kartu hasil ronde ini sudah difoto. */
 let pictured = false;
 /** Hitung mundur di layar hasil sebelum hari berikutnya dimulai sendiri. */
-const REST = 15;
+const REST = 10;
 let rest = 0;
 /** Jendela lain sedang di depan: hitung mundur menunggu. */
 let away = false;
