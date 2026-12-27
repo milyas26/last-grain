@@ -4,7 +4,7 @@ import { compare, dailyNumber, dailyRound, decode, encode, fullOf, toScore } fro
 import { PLACE_NAMES } from '../src/places.ts';
 import { Simulation } from '../src/simulation.ts';
 import { MARKS } from '../src/trail.ts';
-import { hider, roamer, run } from './bots.ts';
+import { hider, IDLE, run } from './bots.ts';
 
 describe('tantangan harian', () => {
   it('berganti tengah malam WIB', () => {
@@ -72,7 +72,7 @@ describe('jejak ronde', () => {
     expect(win.result!.trail).toContain('safe');
 
     const lose = new Simulation(dailyRound(1));
-    run(lose, roamer);
+    run(lose, () => IDLE);
     const { trail, time } = lose.result!;
     const end = trail.indexOf('eaten');
     expect(end).toBe(Math.floor((time / lose.round) * MARKS));

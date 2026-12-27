@@ -155,7 +155,9 @@ const leafMat = std(0x4f9d3a, 0.55, { side: THREE.DoubleSide });
 
 export type Mood = 'calm' | 'panic' | 'happy' | 'hide';
 
-/** Setengah ukuran butir makanan dalam satuan dunia. Pemain, teman, dan remah yang berserakan memakai angka yang sama. */
+/** Pengecil butir selama main. Beranda dan adegan dari dekat memakai ukuran penuh supaya wajahnya jelas. */
+export const SMALL = 0.63;
+/** Setengah ukuran penuh butir makanan dalam satuan dunia. Pemain, teman, dan remah yang berserakan memakai angka yang sama. */
 export const GRAIN = new THREE.Vector3(0.088, 0.22, 0.086);
 /** Model dibuat lebih besar supaya koordinat wajah mudah dibaca, lalu dikecilkan ke ukuran butir. */
 const BUILD = 0.42;
@@ -221,6 +223,10 @@ export class Buddy {
   /** Jangan berkedip, untuk difoto. */
   awake = false;
   waving = 0;
+  /** Besar badan dibanding ukuran penuh. */
+  size = 1;
+  /** Seberapa mendongak wajahnya saat diam, dalam radian. */
+  lean = 0.5;
   private readonly tumble = new THREE.Group();
   private readonly face = new THREE.Group();
   private readonly eyes: THREE.Group[] = [];
@@ -338,6 +344,8 @@ export class Buddy {
    * menghadap pemain saat berhenti.
    */
   update(dt: number, clock: number, vx: number, vz: number, lift: number, ground: number, yaw: number): void {
+    this.root.scale.setScalar(this.size);
+    lift /= this.size;
     const speed = Math.hypot(vx, vz);
     const air = lift > 0.01;
     this.ground += (ground - this.ground) * (1 - Math.exp(-dt * 12));
@@ -346,9 +354,9 @@ export class Buddy {
       // Sumbu putar tegak lurus arah laju. Badan yang searah laju jadi jungkir balik, yang melintang jadi menggelinding.
       if (speed > 0.25) this.axis.set(vz, 0, -vx).divideScalar(speed);
       else this.axis.set(-Math.cos(yaw), 0, -Math.sin(yaw));
-      this.tumble.quaternion.premultiply(this.q.setFromAxisAngle(this.axis, (speed / 0.27 + (air ? 6 : 0)) * dt));
+      this.tumble.quaternion.premultiply(this.q.setFromAxisAngle(this.axis, (speed / (0.27 * this.size) + (air ? 6 : 0)) * dt));
     } else {
-      const lean = 0.5;
+      const { lean } = this;
       const rock = Math.sin((clock + this.phase) * 2.6) * (this.waving > 0 ? 0.5 : 0.1);
       this.toCam.set(-Math.sin(yaw), 0, Math.cos(yaw));
       this.z.copy(this.toCam).multiplyScalar(Math.cos(lean)).addScaledVector(UP, Math.sin(lean));
@@ -424,7 +432,7 @@ export class Buddy {
 
   /** Tinggi pusat badan relatif ke root. */
   get height(): number {
-    return this.tumble.position.y;
+    return this.tumble.position.y * this.size;
   }
 }
 
@@ -443,7 +451,7 @@ export function sprout(): THREE.Group {
 /** Segitiga penunjuk di atas pemain, karena ukurannya sama dengan ratusan remah lain. */
 export function marker(): THREE.Group {
   const g = new THREE.Group();
-  const cone = new THREE.ConeGeometry(0.07, 0.12, 4).rotateX(Math.PI);
+  const cone = new THREE.ConeGeometry(0.1, 0.16, 4).rotateX(Math.PI);
   const line = new THREE.Mesh(cone, outlineMat);
   line.scale.setScalar(1.35);
   g.add(new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: 0xffa81f })), line);

@@ -39,6 +39,14 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 - **Teman:** lima, ikut setelah disentuh atau dipanggil. Ayam dalam jarak 8,5 satuan ikut mendengar panggilan.
 - **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak. Mulai hari kedua ada jago yang lebih cepat.
 
+## Kamera
+
+Selama main kameranya dari atas miring dan boleh keluar pagar. Pagar di sisi kamera, benda di antara kamera dan pemain, dan yang tergantung di atas kepala dibuat tembus pandang oleh `app/src/view/cutaway.ts`.
+
+## Ukuran aset
+
+Besar ayam dan tempat ngumpet diatur `SIZE` di `game/src/config.ts`, benda keras oleh `SOLID_SIZE` di `game/src/places.ts`, rumput dan hiasan tanah oleh `LOW` di `app/src/view/places/kit.ts`, dan butirnya oleh `SMALL` di `app/src/view/models.ts`. Jangkauan patuk dan tabrakan ikut berubah, jadi jalankan `npx vitest run game` setelah menggantinya.
+
 ## Tulisan di layar
 
 Selama main hanya ada satu strip tipis: detik sampai magrib, nyawa, dan teman yang ikut (di main bareng teman diganti daftar pemain). Stripnya kuning di 15 detik terakhir. Pil status muncul saat ngumpet, mulai dicurigai, atau dikejar. Petunjuk cara main dan peringatan pertama tampil dua kali saja per perangkat, penjelasan skill sekali per karakter, dihitung `Store.teach`. Daftar tombol laptop pindah ke layar jeda.

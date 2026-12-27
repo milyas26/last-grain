@@ -39,7 +39,7 @@ export class Covers {
   }
 
   at(x: number, y: number, tick: number): Cover | null {
-    return this.list.find((c) => tick >= c.landAt && Math.hypot(x - c.x, y - c.y) < c.r - 0.1) ?? null;
+    return this.list.find((c) => tick >= c.landAt && Math.hypot(x - c.x, y - c.y) < c.r + COVER.edge) ?? null;
   }
 
   near(x: number, y: number, reach: number, tick: number): Cover | null {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { YARD } from '@ayam/game/config';
-import type { Solid } from '@ayam/game/places';
+import { SOLID_SIZE, type Solid } from '@ayam/game/places';
 import type { Rng } from '@ayam/game/rng';
 import { halo, LAMP } from '../glow';
 import { mesh, std } from '../models';
@@ -23,6 +23,11 @@ export interface Scenery {
 }
 
 export const pick = <T>(rng: Rng, list: readonly T[]) => list[Math.floor(rng() * list.length)];
+/** Benda dengan ukuran modelnya, dan `size` untuk mengecilkannya setelah jadi. */
+export const modelled = (list: readonly Solid[]) => list.map((s) => ({ ...s, r: s.r / SOLID_SIZE[s.kind], size: SOLID_SIZE[s.kind] }));
+/** Rumput, bunga, jamur, dan serpihan di tanah ikut mengecil bersama tempat ngumpetnya. */
+export const LOW = 0.55;
+const COOP = 0.8;
 export const two = { side: THREE.DoubleSide } as const;
 
 /** Daun kering melengkung seperti tenda, jadi ada ruang di bawahnya. `cuts` kecil untuk daun kecil yang banyak. */
@@ -75,14 +80,14 @@ export function ground(skin: Surface, tint: (x: number, z: number, c: THREE.Colo
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, std(0xffffff, 1, { ...skin, vertexColors: true }));
+  const m = new THREE.Mesh(geo, std(0xffffff, 1, { ...skin, vertexColors: true, userData: { ...skin.userData, floor: true } }));
   m.receiveShadow = true;
   return m;
 }
 
 /** Tanah luas di kejauhan, supaya cakrawalanya tidak terpotong. */
 export function beyond(color: number, y: number, rough = 1): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(88, 48).rotateX(-Math.PI / 2), std(color, rough));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(88, 48).rotateX(-Math.PI / 2), std(color, rough, { userData: { floor: true } }));
   m.position.y = y;
   return m;
 }
@@ -93,7 +98,7 @@ export function scatter(rng: Rng, geo: THREE.BufferGeometry, n: number, y: numbe
   const c = new THREE.Color();
   const m = new THREE.InstancedMesh(geo, std(0xffffff, 0.85, extra), n);
   for (let i = 0; i < n; i++) {
-    const s = size[0] + rng() * (size[1] - size[0]);
+    const s = (size[0] + rng() * (size[1] - size[0])) * LOW;
     o.position.set((rng() * 2 - 1) * (YARD.w + 1), y, (rng() * 2 - 1) * (YARD.h + 1));
     o.rotation.set((rng() - 0.5) * 0.35, rng() * 6.3, (rng() - 0.5) * 0.35);
     o.scale.setScalar(s);
@@ -155,7 +160,7 @@ export function tufts(rng: Rng, n: number, hue: readonly [number, number, number
 
 /** Jarak pagar dari tepi main. Pintu ayam memotong sisi belakang. */
 export const RIM = { w: YARD.w + 1.6, h: YARD.h + 1.6 };
-export const GAP = 2.7;
+export const GAP = 2.7 * COOP;
 
 /** Titik di sekeliling tempat main dengan jarak `step`, tanpa bagian pintu ayam. */
 export function around(step: number, coopX: number): { at: [number, number, number]; turn: number }[] {
@@ -228,6 +233,7 @@ export function coop(x: number, look: CoopLook): THREE.Group {
   const wall = std(look.wall, 0.9, { ...planksUp });
   const trim = std(look.trim, 0.8);
   g.position.set(x, 0, -YARD.h - 1.9);
+  g.scale.setScalar(COOP);
   // Dinding depan disusun mengelilingi pintu supaya ayam benar-benar keluar dari lubang.
   g.add(
     mesh(new THREE.BoxGeometry(1, 5, 0.2), wall, -2.2, 2.5, 1.5), mesh(new THREE.BoxGeometry(1, 5, 0.2), wall, 2.2, 2.5, 1.5),

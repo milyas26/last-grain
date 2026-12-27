@@ -6,7 +6,7 @@ import { grassy } from '../ground';
 import { canvasTexture, mesh, std } from '../models';
 import { grainFlat, grainUp, mud as mudSkin, veins, weave } from '../surfaces';
 import { bushes, butterflyWing, clouds, flowers, painted, paint, parade, strung, together, tracks, winged } from './decor';
-import { fenceLights, lantern, around, beyond, boulder, coop, ground, jar, leafGeometry, many, palm, pick, rails, RIM, sack, scatter, tube, tufts, two, type Scenery } from './kit';
+import { LOW, fenceLights, lantern, around, beyond, boulder, coop, ground, jar, leafGeometry, many, palm, pick, rails, RIM, sack, scatter, tube, tufts, two, modelled, type Scenery } from './kit';
 
 const STRAW = 0xe2bd5e;
 const BAMBOO = 0xb9a552;
@@ -28,7 +28,7 @@ function stubble(rng: Rng): THREE.InstancedMesh {
     const z = Math.round((rng() * 2 - 1) * 8 * 1.4) / 1.4 + (rng() - 0.5) * 0.15;
     // Tempat mulai dibersihkan, supaya tidak menutupi pemain di beranda.
     if (Math.hypot(x - PLAYER.startX, z - PLAYER.startY) < 2.4) return null;
-    return { x, z, tall: 0.2, wide: 0.7 };
+    return { x, z, tall: 0.2 * LOW, wide: 0.55 };
   });
 }
 
@@ -39,7 +39,7 @@ function paddy(rng: Rng, coopX: number): THREE.InstancedMesh {
     const z = (rng() * 2 - 1) * (YARD.h + 7);
     if (Math.abs(x) < RIM.w + 0.4 && Math.abs(z) < RIM.h + 0.4) return null;
     if (z < 0 && Math.abs(x - coopX) < 3.4) return null;
-    return { x, z, tall: 3 + rng() * 0.8, wide: 2.2 };
+    return { x, z, tall: (3 + rng() * 0.8) * 0.7, wide: 1.8 };
   });
 }
 
@@ -112,9 +112,10 @@ function mortar(r: number): THREE.Group {
 
 function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
   const g = new THREE.Group();
-  for (const s of list) {
+  for (const { size, ...s } of modelled(list)) {
     const o = s.kind === 'hay' ? hay(rng, s.r) : s.kind === 'scarecrow' ? scarecrow() : s.kind === 'sack' ? sack(s.r, 0xcfae7a, 0xf1d98c) : s.kind === 'jar' ? jar(s.r, 0xa9583a) : s.kind === 'mortar' ? mortar(s.r) : new THREE.Group().add(boulder(s, 0x9c978c));
     o.position.set(s.x, 0, s.y);
+    o.scale.setScalar(size);
     g.add(o);
   }
   return g;
@@ -219,8 +220,8 @@ function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
   const bamboo = std(BAMBOO, 0.7);
   g.add(
     soil(), stubble(rng), paddy(rng, coopX), solids(rng, list),
-    scatter(rng, new THREE.CylinderGeometry(0.016, 0.022, 1, 4).rotateZ(Math.PI / 2), 420, 0.03, [0.3, 0.9], [0xf0d27c, 0xd6ac4a, 0xc79a3c]),
-    scatter(rng, new THREE.DodecahedronGeometry(1, 0), 70, 0.02, [0.04, 0.12], [0x9a7a54, 0x8b867d]),
+    scatter(rng, new THREE.CylinderGeometry(0.016, 0.022, 1, 4).rotateZ(Math.PI / 2), 90, 0.03, [0.3, 0.9], [0xf0d27c, 0xd6ac4a, 0xc79a3c]),
+    scatter(rng, new THREE.DodecahedronGeometry(1, 0), 18, 0.02, [0.04, 0.12], [0x9a7a54, 0x8b867d]),
     many(new THREE.CylinderGeometry(0.13, 0.15, 2.3, 9), std(0xffffff, 0.7), around(2.05, coopX).map(({ at: [x, , z] }) => ({ at: [x, 1.05, z] as const, tint: pick(rng, [BAMBOO, 0xc9b765, 0xa3954a]) }))),
     rails(0.75, 0.09, coopX, bamboo), rails(1.6, 0.09, coopX, bamboo),
     coop(coopX, { wall: 0xc9a764, trim: 0x8a6239, roof: 0xb08a45, ramp: 0xa87c50 }),

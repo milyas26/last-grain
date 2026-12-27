@@ -5,7 +5,7 @@ import { halo, LAMP, PANE } from '../glow';
 import { canvasTexture, mesh, std } from '../models';
 import { grainFlat, grainUp, planksUp, sand as sandSkin, veins, weave } from '../surfaces';
 import { bushes, clouds, moving, painted, paint, parade, sign, strung, together, tracks, winged } from './decor';
-import { around, beyond, boulder, coop, fenceLights, ground, leafGeometry, many, palm, pick, rails, RIM, scatter, tube, tufts, two, type Scenery } from './kit';
+import { LOW, around, beyond, boulder, coop, fenceLights, ground, leafGeometry, many, palm, pick, rails, RIM, scatter, tube, tufts, two, modelled, type Scenery } from './kit';
 
 /** Lautnya di sebelah kiri, tempat matahari tenggelam. */
 const SHORE = -RIM.w - 2.6;
@@ -164,9 +164,10 @@ function castle(r: number): THREE.Group {
 
 function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
   const g = new THREE.Group();
-  for (const s of list) {
+  for (const { size, ...s } of modelled(list)) {
     const o = s.kind === 'palm' ? palm(9.5, s.x < 0 ? -2 : 2, rng, s.r / 0.72) : s.kind === 'boat' ? boat(s.r) : s.kind === 'umbrella' ? umbrella() : s.kind === 'ball' ? new THREE.Group().add(ball(s.r)) : s.kind === 'castle' ? castle(s.r) : new THREE.Group().add(boulder(s, 0x8d8f92));
     o.position.set(s.x, 0, s.y);
+    o.scale.setScalar(size);
     g.add(o);
   }
   return g;
@@ -228,7 +229,7 @@ function extras(g: THREE.Group, rng: Rng): void {
     const u = rng() * 2 - 1;
     const side = rng();
     const off = rng() * rng() * 1.2;
-    return side < 0.4 ? { x: u * 13, z: -10.1 - off, tall: 0.9, wide: 1.6 } : side < 0.7 ? { x: 13.1 + off, z: u * 10, tall: 0.9, wide: 1.6 } : { x: u * 13, z: 10.2 + off, tall: 0.6, wide: 1.6 };
+    return side < 0.4 ? { x: u * 13, z: -10.1 - off, tall: 0.9 * LOW, wide: 1.1 } : side < 0.7 ? { x: 13.1 + off, z: u * 10, tall: 0.9 * LOW, wide: 1.1 } : { x: u * 13, z: 10.2 + off, tall: 0.6 * LOW, wide: 1.1 };
   }), tracks(rng, 7, 0xb08a52, 0.3));
   // Dermaga ke laut dengan perahu tertambat.
   for (let i = 0; i < 15; i++) put(mesh(new THREE.BoxGeometry(0.9, 0.16, 3), wood, 0, 0, 0, false), -15 - i, 0.75, -12.5, (rng() - 0.5) * 0.04);
@@ -276,9 +277,9 @@ function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
   const g = new THREE.Group();
   g.add(
     sand(), sea(), solids(rng, list),
-    scatter(rng, new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 0.8), 130, 0.01, [0.05, 0.13], [0xffffff, 0xf6c9b8, 0xe8a68c, 0xfbe6c8]),
-    scatter(rng, starfish(), 16, 0.02, [0.16, 0.26], [0xe8743f, 0xd9543f, 0xf0a04a]),
-    scatter(rng, new THREE.CylinderGeometry(0.05, 0.07, 1, 6).rotateZ(Math.PI / 2), 34, 0.04, [0.4, 1.2], [0xc9b8a0, 0xa8957c]),
+    scatter(rng, new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 0.8), 32, 0.01, [0.05, 0.13], [0xffffff, 0xf6c9b8, 0xe8a68c, 0xfbe6c8]),
+    scatter(rng, starfish(), 8, 0.02, [0.16, 0.26], [0xe8743f, 0xd9543f, 0xf0a04a]),
+    scatter(rng, new THREE.CylinderGeometry(0.05, 0.07, 1, 6).rotateZ(Math.PI / 2), 10, 0.04, [0.4, 1.2], [0xc9b8a0, 0xa8957c]),
     many(new THREE.CylinderGeometry(0.2, 0.22, 2, 12), std(0xffffff, 0.8), around(2.7, coopX).map(({ at: [x, , z] }, i) => ({ at: [x, 0.9, z] as const, tint: i % 2 ? 0xfaf3e3 : 0x2f8f94 }))),
     rails(1.45, 0.075, coopX, std(0xd8bb84, 0.95)), rails(0.8, 0.075, coopX, std(0xd8bb84, 0.95)),
     coop(coopX, { wall: 0x4aa7ad, trim: 0xfff6e2, roof: 0xe4694a, ramp: 0xc9a878 }),

@@ -30,10 +30,15 @@ export const PLAYER = {
 
 export const JUMP = { duration: 0.48, height: 0.5, boost: 1.35, cooldown: ticks(1.2), buffer: ticks(0.1) };
 
+/** Besar ayam dan tempat ngumpet dibanding modelnya. Ukuran di aturan main ikut angka ini, jadi selalu cocok dengan gambarnya. */
+export const SIZE = { hen: 0.7, cover: 0.5 };
+
 export const COVER = {
-  leaf: { r: 0.95, windup: 1.25 },
-  twigs: { r: 0.9, windup: 1.6 },
-  shell: { r: 0.8, windup: 2.2 },
+  leaf: { r: 0.95 * SIZE.cover, windup: 1.25 },
+  twigs: { r: 0.9 * SIZE.cover, windup: 1.6 },
+  shell: { r: 0.8 * SIZE.cover, windup: 2.2 },
+  /** Daunnya kecil, jadi menyentuh tepinya sudah dihitung ngumpet. */
+  edge: 0.35,
   gap: 2.3,
   fly: ticks(0.8),
   /** Terlalu lama di sekitar tempat yang sama mengundang ayam, tersembunyi atau tidak. */
@@ -45,7 +50,11 @@ export const COVER = {
 export const CRUMBS = { total: 95, clusters: 5, perCluster: 15, spread: 0.8, hideRadius: 0.75, hideCount: 5, bite: 0.45, biteMax: 5 };
 
 export const HEN = {
-  body: 0.95,
+  body: 0.95 * SIZE.hen,
+  /** Jarak antarayam, supaya badannya tidak tembus. */
+  apart: 2.1 * SIZE.hen,
+  /** Letak paruh saat mematuk remah, dari tengah badan. */
+  graze: 1.9 * SIZE.hen,
   walk: 1.55,
   curious: 2.3,
   chase: 3.35,
@@ -53,21 +62,25 @@ export const HEN = {
   turn: 2.6,
   turnChase: 4.2,
   /** Jangkauan paruh dari tengah badan. Lebih dekat dari minimum berarti kamu di kolongnya. */
-  reachMin: 1.1,
-  reachMax: 2.35,
+  reachMin: 1.1 * SIZE.hen,
+  reachMax: 2.35 * SIZE.hen,
+  /** Tambahan jangkauan saat menerjang. */
+  lunge: 0.9 * SIZE.hen,
+  /** Ayam ikut maju paling jauh segini saat mematuk. Tanpa ini, lari lurus selalu lolos. */
+  dash: 0.8,
   view: 7.8,
   viewAngle: 0.8,
   chaseView: 9,
   chaseAngle: 1.7,
   /** Detik sampai yakin, untuk sasaran bergerak dan diam di tempat terbuka. */
-  noticeMoving: 0.62,
-  noticeStill: 2.5,
+  noticeMoving: 0.6,
+  noticeStill: 2.4,
   calm: 0.23,
-  tell: 0.54,
+  tell: 0.66,
   strike: ticks(0.12),
   recover: 0.58,
   full: 1.7,
-  hit: 0.44,
+  hit: 0.36,
   lead: 0.95,
   /** Sedekat ini, menyamar di antara remah tidak mempan lagi. */
   sniff: 2.5,

@@ -7,7 +7,7 @@ import { halo, LAMP, PANE } from '../glow';
 import { canvasTexture, mesh, std } from '../models';
 import { bark as barkSkin, grainFlat, grainUp, soil as soilSkin, stone, veins } from '../surfaces';
 import { bushes, butterflies, clouds, flowerpot, flowers, mushrooms, painted, paint, parade, together, tracks } from './decor';
-import { around, boulder, coop, fenceLights, ground, leafGeometry, many, pick, scatter, tube, RIM, tufts, two, type Scenery } from './kit';
+import { around, boulder, coop, fenceLights, GAP, ground, leafGeometry, LOW, many, pick, scatter, tube, RIM, tufts, two, modelled, type Scenery } from './kit';
 
 const LEAF_TINTS = [0xc8752c, 0xd99a35, 0xa9552a, 0x9a9a3c, 0xb8432a];
 const bark = std(0x8a6244, 1, { ...barkSkin });
@@ -24,22 +24,22 @@ function meadow(rng: Rng): THREE.InstancedMesh {
     const z = (rng() * 2 - 1) * (YARD.h + 1.5);
     const out = Math.abs(x) > YARD.w - 0.2 || Math.abs(z) > YARD.h - 0.2;
     if (rng() > grassy('halaman', x, z) ** 1.6 + (out ? 0.4 : 0)) return null;
-    return { x, z, tall: out ? 1.1 : 0.32 };
+    return { x, z, tall: (out ? 1.1 : 0.32) * LOW, wide: 0.75 };
   });
 }
 
 /** Daun kecil, kerikil, dan patahan ranting. */
 function litter(rng: Rng): THREE.Group {
   return new THREE.Group().add(
-    scatter(rng, leafGeometry(1, 0.55, 0.22, 6), 230, 0.03, [0.16, 0.36], [...LEAF_TINTS, 0x8aa040], { ...veins, ...two }),
-    scatter(rng, new THREE.DodecahedronGeometry(1, 0), 150, 0.02, [0.04, 0.13], [0xa7a196, 0x8b867d, 0xc4b9a4]),
-    scatter(rng, new THREE.CylinderGeometry(0.045, 0.06, 1, 5).rotateZ(Math.PI / 2), 90, 0.04, [0.4, 1.3], [0x7a5236, 0x94694a, 0x5f4029]),
+    scatter(rng, leafGeometry(1, 0.55, 0.22, 6), 50, 0.03, [0.16, 0.36], [...LEAF_TINTS, 0x8aa040], { ...veins, ...two }),
+    scatter(rng, new THREE.DodecahedronGeometry(1, 0), 30, 0.02, [0.04, 0.13], [0xa7a196, 0x8b867d, 0xc4b9a4]),
+    scatter(rng, new THREE.CylinderGeometry(0.045, 0.06, 1, 5).rotateZ(Math.PI / 2), 18, 0.04, [0.4, 1.3], [0x7a5236, 0x94694a, 0x5f4029]),
   );
 }
 
 function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
   const g = new THREE.Group();
-  for (const s of list) {
+  for (const { size, ...s } of modelled(list)) {
     const o = new THREE.Group();
     o.position.set(s.x, 0, s.y);
     if (s.kind === 'tree') {
@@ -110,6 +110,7 @@ function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
       o.add(float);
     }
     o.traverse((m) => (m.receiveShadow = true));
+    o.scale.setScalar(size);
     g.add(o);
   }
   return g;
@@ -165,12 +166,12 @@ function extras(g: THREE.Group, rng: Rng, coopX: number): void {
   // Palang pagar.
   for (const y of [1, 3.5]) {
     g.add(mesh(new THREE.BoxGeometry(RIM.w * 2, 0.24, 0.12), wood, 0, y, RIM.h - 0.14), mesh(new THREE.BoxGeometry(0.12, 0.24, RIM.h * 2), wood, -RIM.w + 0.14, y, 0), mesh(new THREE.BoxGeometry(0.12, 0.24, RIM.h * 2), wood, RIM.w - 0.14, y, 0));
-    const left = coopX - 2.9 + RIM.w;
-    const right = RIM.w - coopX - 2.9;
+    const left = coopX - GAP - 0.2 + RIM.w;
+    const right = RIM.w - coopX - GAP - 0.2;
     g.add(mesh(new THREE.BoxGeometry(left, 0.24, 0.12), wood, -RIM.w + left / 2, y, -RIM.h + 0.14), mesh(new THREE.BoxGeometry(right, 0.24, 0.12), wood, RIM.w - right / 2, y, -RIM.h + 0.14));
   }
   // Batu pijakan dari kandang.
-  for (let i = 0; i < 7; i++) put(mesh(new THREE.CylinderGeometry(0.52 + rng() * 0.16, 0.6, 0.07, 9), std(pick(rng, [0xb5ada0, 0xa39c90, 0xc4bcae]), 0.95), 0, 0.01, 0), 5.9 - i * 0.55 + rng() * 0.3, -6.7 + i * 1.25, rng() * 3);
+  for (let i = 0; i < 7; i++) put(mesh(new THREE.CylinderGeometry(0.4 + rng() * 0.12, 0.46, 0.05, 9), std(pick(rng, [0xb5ada0, 0xa39c90, 0xc4bcae]), 0.95), 0, 0.01, 0), 5.9 - i * 0.55 + rng() * 0.3, -6.7 + i * 1.25, rng() * 3);
   // Rak pot, tumpukan bata, sapu lidi, garu, dan selang.
   [[-11.4, 0xe8577a], [-10.4, 0xfff6e2], [-9.5, 0xf5aa24], [0.8, 0xc65ad0], [1.8, 0xe8577a], [11.6, 0xf5aa24]].forEach(([x, bloom], i) => put(flowerpot(rng, i % 2 ? 0xc8683c : 0xa9583a, bloom), x, -RIM.h + 0.65));
   for (let i = 0; i < 9; i++) put(mesh(new THREE.BoxGeometry(0.62, 0.24, 0.32), std(pick(rng, [0xb8553a, 0xc9654a, 0xa34a34]), 0.95), 0, 0.12 + Math.floor(i / 3) * 0.25, 0), 12.9, 5.4 + (i % 3) * 0.68 + (Math.floor(i / 3) % 2) * 0.2, Math.PI / 2 + (rng() - 0.5) * 0.12);

@@ -172,7 +172,7 @@ export class Hens {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const d = Math.hypot(dx, dy) || 1e-3;
-        const push = (2.1 - d) * 0.1;
+        const push = (HEN.apart - d) * 0.1;
         if (push <= 0) continue;
         a.x -= (dx / d) * push;
         a.y -= (dy / d) * push;
@@ -241,14 +241,14 @@ export class Hens {
     const done = t >= h.until;
     if (h.state === 'walk') {
       h.look = Math.sin((t - h.since) * 0.035) * 0.45;
-      const stop = h.cover ? 1.75 : h.curious ? 2 : 0.5;
+      const stop = h.cover ? HEN.graze : h.curious ? 2 : 0.5;
       if (this.go(h, h.tx, h.ty, h.curious ? HEN.curious : HEN.walk, HEN.turn) < stop) this.arrive(h, sim);
       else if (done) this.wander(h, sim);
     } else if (h.state === 'graze') {
       h.look = 0;
       if ((t - h.since) % 34 === 17) {
-        const x = h.x + Math.cos(h.dir) * 1.9;
-        const y = h.y + Math.sin(h.dir) * 1.9;
+        const x = h.x + Math.cos(h.dir) * HEN.graze;
+        const y = h.y + Math.sin(h.dir) * HEN.graze;
         sim.crumbs.bite(x, y);
         this.emit({ type: 'nibble', hen: h });
       }
@@ -313,6 +313,10 @@ export class Hens {
       this.turn(h, Math.atan2(h.ty - h.y, h.tx - h.x), HEN.turnChase);
       if (done) this.enter(h, 'strike', t, 0);
     } else if (h.state === 'strike') {
+      const far = Math.hypot(h.tx - h.x, h.ty - h.y);
+      const step = Math.max(0, far - HEN.reachMax - HEN.lunge) / Math.max(1, h.until + HEN.strike - t);
+      h.x += ((h.tx - h.x) / (far || 1)) * step;
+      h.y += ((h.ty - h.y) / (far || 1)) * step;
       if (t - h.since < HEN.strike) return;
       this.emit({ type: 'peck', hen: h });
       let hit = sim.peck(h);
@@ -348,7 +352,7 @@ export class Hens {
       // Membidik ke depan arah lari, jadi lari lurus terus pasti kena.
       let x = p.x + p.vx * (tell + 0.12) * HEN.lead;
       let y = p.y + p.vy * (tell + 0.12) * HEN.lead;
-      const k = Math.min(1, (HEN.reachMax + 0.9) / (Math.hypot(x - h.x, y - h.y) || 1));
+      const k = Math.min(1, (HEN.reachMax + HEN.lunge + HEN.dash) / (Math.hypot(x - h.x, y - h.y) || 1));
       x = h.x + (x - h.x) * k;
       y = h.y + (y - h.y) * k;
       h.tx = x;

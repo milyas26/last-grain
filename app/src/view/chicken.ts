@@ -279,6 +279,8 @@ const SIDES = 14;
 export class Chicken {
   readonly root = new THREE.Group();
   readonly head = new THREE.Group();
+  /** Besar badannya. Pose dan `headAt` tetap memakai ukuran model. */
+  size = 1;
   readonly headAt = new THREE.Vector3(0, 4.1, 1.35);
   /** Letak gumpalan yang sedang ditelan: 1 di kepala, 0 di bahu, 9 tidak ada. */
   lump = 9;
@@ -682,7 +684,8 @@ export class Chicken {
 
   update(dt: number, clock: number, p: HenPose): void {
     const k = 1 - Math.exp(-dt * p.snap);
-    this.stride += (p.speed * dt * Math.PI) / (2 * STEP);
+    this.root.scale.setScalar(this.size);
+    this.stride += (p.speed * dt * Math.PI) / (2 * STEP * this.size);
     const step = Math.sin(this.stride);
     const go = Math.min(1, p.speed / 0.8);
     this.down += (p.down - this.down) * k;

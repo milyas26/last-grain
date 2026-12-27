@@ -5,7 +5,7 @@ import { halo, LAMP, PANE } from '../glow';
 import { canvasTexture, mesh, std } from '../models';
 import { grainFlat, grainUp, paving as pavingSkin, planksUp, veins, weave } from '../surfaces';
 import { bushes, clouds, flowerpot, moving, painted, paint, parade, sign, strung, together, tracks, winged } from './decor';
-import { around, coop, ground, jar, leafGeometry, many, pick, RIM, sack, scatter, sheet, tube, two, type Scenery } from './kit';
+import { around, coop, ground, jar, leafGeometry, many, pick, RIM, sack, scatter, sheet, tube, two, modelled, type Scenery } from './kit';
 
 /** Lantai paving abu kemerahan, beberapa petak lebih gelap. */
 function paving(): THREE.Mesh {
@@ -94,9 +94,10 @@ function jug(r: number): THREE.Group {
 function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
   const g = new THREE.Group();
   let crates = 0;
-  for (const s of list) {
+  for (const { size, ...s } of modelled(list)) {
     const o = s.kind === 'crate' ? crate(rng, s.r, crates++ ? [0xe0452f, 0xd9382a, 0xea6a3a] : [0xf39a2b, 0xf7b13c, 0xe8862a]) : s.kind === 'sack' ? sack(s.r, 0xd8c39a, 0xfbf6e6) : s.kind === 'melon' ? melon(s.r) : s.kind === 'drum' ? drum(s.r) : s.kind === 'jug' ? jug(s.r) : jar(s.r, 0xb06a3c);
     o.position.set(s.x, 0, s.y);
+    o.scale.setScalar(size);
     g.add(o);
   }
   return g;
@@ -364,9 +365,9 @@ function build(rng: Rng, list: readonly Solid[], coopX: number): THREE.Group {
   const g = new THREE.Group();
   g.add(
     paving(), solids(rng, list), lights(),
-    scatter(rng, leafGeometry(1, 0.6, 0.2, 6), 90, 0.03, [0.12, 0.28], [0x7fae4a, 0xa4c25a, 0xd8cf7a, 0x5f9440], { ...veins, ...two }),
-    scatter(rng, new THREE.SphereGeometry(1, 8, 6).scale(1, 0.8, 1), 70, 0.03, [0.05, 0.09], [0xd9382a, 0x7a9a3a, 0x8c4a7a, 0xf5e6c8]),
-    scatter(rng, new THREE.BoxGeometry(1, 0.03, 0.7), 34, 0.03, [0.16, 0.4], [0xf4ecdc, 0xe0cfae, 0xc9a878]),
+    scatter(rng, leafGeometry(1, 0.6, 0.2, 6), 24, 0.03, [0.12, 0.28], [0x7fae4a, 0xa4c25a, 0xd8cf7a, 0x5f9440], { ...veins, ...two }),
+    scatter(rng, new THREE.SphereGeometry(1, 8, 6).scale(1, 0.8, 1), 16, 0.03, [0.05, 0.09], [0xd9382a, 0x7a9a3a, 0x8c4a7a, 0xf5e6c8]),
+    scatter(rng, new THREE.BoxGeometry(1, 0.03, 0.7), 10, 0.03, [0.16, 0.4], [0xf4ecdc, 0xe0cfae, 0xc9a878]),
     coop(coopX, { wall: 0xd99a3a, trim: 0xfff6e2, roof: 0x8a3f33, ramp: 0xa87c50 }),
   );
   // Lapak mengelilingi lorong, kecuali di depan pintu ayam.

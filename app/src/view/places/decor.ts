@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { SIZE } from '@ayam/game/config';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Rng } from '@ayam/game/rng';
 import { canvasTexture, mesh, std } from '../models';
-import { leafGeometry, many, pick, two } from './kit';
+import { LOW, leafGeometry, many, pick, two } from './kit';
 
 /** Bagian latar yang bergerak pelan. `t` dalam detik. */
 export interface Live {
@@ -41,11 +42,11 @@ export function tracks(rng: Rng, walks: number, color: number, opacity = 0.5): T
     let dir = rng() * 6.3;
     for (let k = 0; k < 11; k++) {
       dir += (rng() - 0.5) * 0.4;
-      x -= Math.sin(dir) * 0.72;
-      z -= Math.cos(dir) * 0.72;
+      x -= Math.sin(dir) * 0.72 * SIZE.hen;
+      z -= Math.cos(dir) * 0.72 * SIZE.hen;
       if (Math.abs(x) > 11.6 || Math.abs(z) > 8.6) break;
-      const s = k % 2 ? 0.24 : -0.24;
-      list.push({ at: [x + Math.cos(dir) * s, 0.012, z - Math.sin(dir) * s] as const, turn: dir });
+      const s = (k % 2 ? 0.24 : -0.24) * SIZE.hen;
+      list.push({ at: [x + Math.cos(dir) * s, 0.012, z - Math.sin(dir) * s] as const, turn: dir, size: SIZE.hen });
     }
   }
   const m = many(foot, std(color, 1, { transparent: true, opacity, depthWrite: false }), list, false);
@@ -56,8 +57,8 @@ export function tracks(rng: Rng, walks: number, color: number, opacity = 0.5): T
 /** Bunga bertangkai. Letaknya di tepi, atau sangat pendek di tengah rumput. */
 export function flowers(rng: Rng, n: number, tints: readonly number[], spot: () => { x: number; z: number; tall: number }): THREE.Group {
   const petals = mergeGeometries(Array.from({ length: 6 }, (_, i) => new THREE.CircleGeometry(0.075, 8).scale(1, 0.62, 1).rotateX(-Math.PI / 2).translate(0.1, 0.012, 0).rotateY((i / 6) * Math.PI * 2)));
-  const at = Array.from({ length: n }, spot);
-  const turn = at.map(() => ({ turn: rng() * 6.3, tilt: (rng() - 0.3) * 0.9, size: 0.8 + rng() * 0.8, tint: pick(rng, tints) }));
+  const at = Array.from({ length: n }, spot).map((s) => ({ ...s, tall: s.tall * LOW }));
+  const turn = at.map(() => ({ turn: rng() * 6.3, tilt: (rng() - 0.3) * 0.9, size: (0.8 + rng() * 0.8) * 0.7, tint: pick(rng, tints) }));
   return new THREE.Group().add(
     many(petals, std(0xffffff, 0.7, two), at.map(({ x, z, tall }, i) => ({ at: [x, tall, z] as const, ...turn[i] })), false),
     many(new THREE.SphereGeometry(0.045, 8, 6), std(0xf7b928, 0.7), at.map(({ x, z, tall }, i) => ({ at: [x, tall + 0.02, z] as const, size: turn[i].size })), false),
@@ -67,7 +68,7 @@ export function flowers(rng: Rng, n: number, tints: readonly number[], spot: () 
 
 /** Jamur kecil bergerombol. */
 export function mushrooms(rng: Rng, spots: readonly Spot[], cap = 0xd0452f): THREE.Group {
-  const list = spots.flatMap(([x, z, size]) => Array.from({ length: 4 }, (_, i) => ({ x: x + Math.cos(i * 1.7) * 0.22 * size, z: z + Math.sin(i * 1.7) * 0.22 * size, s: size * (0.6 + rng() * 0.5) })));
+  const list = spots.flatMap(([x, z, size]) => Array.from({ length: 4 }, (_, i) => ({ x: x + Math.cos(i * 1.7) * 0.22 * size * LOW, z: z + Math.sin(i * 1.7) * 0.22 * size * LOW, s: size * LOW * (0.6 + rng() * 0.5) })));
   const dots = list.flatMap(({ x, z, s }) => Array.from({ length: 5 }, (_, i) => ({ at: [x + Math.cos(i * 1.26) * 0.09 * s, 0.31 * s, z + Math.sin(i * 1.26) * 0.09 * s] as const, size: s })));
   return new THREE.Group().add(
     many(new THREE.CylinderGeometry(0.035, 0.05, 0.24, 8).translate(0, 0.12, 0), std(0xf6ead2, 0.8), list.map(({ x, z, s }) => ({ at: [x, 0, z] as const, size: s }))),
