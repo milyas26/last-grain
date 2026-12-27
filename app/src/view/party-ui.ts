@@ -68,7 +68,6 @@ export class PartyUi {
   private readonly code = this.el('code') as HTMLInputElement;
   private readonly tagOf = new Map<number, HTMLElement>();
   private crewShown = '';
-  private restShown = '';
   private speakers = new Map<number, Speaker>();
   private you = 0;
   private voiceOn = false;
@@ -370,18 +369,11 @@ export class PartyUi {
     for (const [id, tag] of this.tagOf) tag.hidden = !seen.has(id);
   }
 
-  /** Hitung mundur ke hari berikutnya. Null menyembunyikannya. */
-  rest(day: number, left: number | null): void {
-    this.sign(left === null ? '' : `Hari ${day} mulai dalam ${Math.max(1, Math.ceil(left))}`, false);
-  }
-
-  /** Tulisan di atas adegan. */
+  /** Tulisan di atas adegan, boleh kosong. `skippable` menampilkan tombol Lewati. */
   sign(text: string, skippable: boolean): void {
-    if (text === this.restShown) return;
-    this.restShown = text;
-    this.el('rest').hidden = !text;
-    this.el('rest').textContent = text;
-    this.el('skip').hidden = !!text && !skippable;
+    this.el('skip').hidden = !skippable;
+    this.el('sign').hidden = !text;
+    this.el('sign').textContent = text;
   }
 
   online(on: boolean): void {
@@ -399,7 +391,7 @@ export class PartyUi {
     if (party) return;
     this.watching(null, 0);
     this.tags([]);
-    this.rest(0, null);
+    this.sign('', true);
     this.online(true);
   }
 }

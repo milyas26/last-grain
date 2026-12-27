@@ -1,5 +1,5 @@
 import type { Food } from '@ayam/game/friends';
-import { HZ } from '@ayam/game/config';
+import { CREW, HZ } from '@ayam/game/config';
 import { dayOf, openDay, putSnap, snapOf } from '@ayam/game/mirror';
 import type { PlaceChoice } from '@ayam/game/places';
 import type { ClientMessage, ServerMessage } from '@ayam/game/protocol';
@@ -157,7 +157,14 @@ export class Party {
     if (this.stage === 'loss' || this.stage === 'rest' || this.stage === 'crown') score.update(this.since);
     if (this.stage === 'loss' && this.since > endOf(false)) this.skip();
     if (this.stage === 'crown' && this.since > CHAMPION.end) this.board();
-    if (this.stage === 'rest') this.ui.rest(sim.day + 1, (this.restUntil - performance.now()) / 1000);
+    if (this.stage === 'rest') {
+      ui.countdown(this.restLeft);
+      if (this.since >= WON.party && !view.low) {
+        view.low = true;
+        ui.passed(sim.result!);
+        ui.show('passed');
+      }
+    }
 
     if (this.posing && this.since >= POSE.won.at) this.pose(sim);
     if (this.stage === 'board' && this.ui.print.develop()) this.p.shutter();
@@ -234,6 +241,7 @@ export class Party {
     } else if (m.t === 'voice') void this.talk.join(m.url, m.token);
     else if (m.t === 'room') this.update(m);
     else if (m.t === 'day') {
+      const before = replica.sim?.day;
       replica.day(m);
       this.p.flock.reset();
       if (this.room?.phase === 'over') return;
@@ -241,6 +249,7 @@ export class Party {
       this.p.view.begin();
       this.play();
       this.p.ui.startRound();
+      if (before !== undefined && m.day > before) this.p.ui.entering(m.day);
     } else if (m.t === 'snap') {
       const first = !replica.sim?.hens.list.length && !replica.settled;
       replica.snap(m, m.ack);
@@ -321,8 +330,17 @@ export class Party {
   private magrib(sim: Simulation): void {
     const others = sim.survivors.filter((w) => w.alive && w !== sim.me).length;
     sim.result = { won: true, day: sim.day, time: sim.round, friends: others, spotted: sim.me.spotted, hen: null, trail: [] };
-    this.film('rest');
+    // Yang baru selesai menonton adegan ditelan langsung menyusul ke detik istirahat yang sama.
+    const late = CREW.rest / HZ - this.restLeft;
+    this.film('rest', late > 1 ? late : 0);
+    this.ui.sign('', false);
     this.p.score.start(sim.result, sim);
+    this.p.score.skip(this.since);
+  }
+
+  /** Sisa detik istirahat sebelum hari berikutnya. */
+  private get restLeft(): number {
+    return (this.restUntil - performance.now()) / 1000;
   }
 
   /** Semua orang menonton juaranya dirayakan. */
@@ -362,6 +380,7 @@ export class Party {
   private film(stage: 'loss' | 'rest' | 'crown', since = 0): void {
     this.stage = stage;
     this.since = since;
+    this.p.view.low = false;
     this.p.input.active = false;
     this.p.input.reset();
     this.ui.dialog.close();
@@ -371,13 +390,13 @@ export class Party {
   private play(): void {
     this.stage = 'play';
     this.uncrown();
-    this.p.view.champion = false;
+    this.p.view.champion = this.p.view.low = false;
     this.since = 0;
     this.p.score.stop();
     this.p.ui.caption('');
     this.p.input.active = true;
     this.p.input.reset();
-    this.ui.rest(0, null);
+    this.ui.sign('', true);
     this.p.ui.show('hud');
     this.look();
   }
@@ -385,12 +404,13 @@ export class Party {
   private board(): void {
     this.stage = 'board';
     this.p.view.aside = true;
+    this.p.view.low = false;
     // Perayaan yang dilewati langsung ke bagian bermahkota.
     if (this.p.view.champion) this.since = Math.max(this.since, CHAMPION.crowned);
     this.p.input.active = false;
     this.p.input.reset();
     this.p.score.stop();
-    this.ui.rest(0, null);
+    this.ui.sign('', true);
     this.ui.dialog.close();
     this.p.ui.show('board');
   }
@@ -452,7 +472,7 @@ export class Party {
     this.p.input.reset();
     this.still = null;
     this.uncrown();
-    this.p.view.champion = false;
+    this.p.view.champion = this.p.view.low = false;
     this.replica.sim = null;
     this.ui.dialog.close();
     this.ui.mode(false);

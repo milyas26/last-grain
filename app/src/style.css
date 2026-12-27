@@ -256,7 +256,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 #comms { position: absolute; left: max(14px, env(safe-area-inset-left)); display: none; gap: 8px; }
 .portrait #comms { top: calc(max(12px, env(safe-area-inset-top)) + 130px); }
 .landscape #comms { top: calc(max(12px, env(safe-area-inset-top)) + 74px); }
-:is(#hud, #ending):not([hidden]) ~ #comms:not([hidden]) { display: grid; }
+:is(#hud, #ending, #passed):not([hidden]) ~ #comms:not([hidden]) { display: grid; }
 .exit, .exit .comms:not([hidden]) { display: flex; gap: 8px; }
 .exit > button { flex: 1; padding-inline: 4px; }
 #crew .speaking::before, #tags .speaking::before { content: ''; display: inline-block; flex: none; width: 8px; height: 8px; border: 2px solid var(--ink); border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--yolk); }
@@ -290,7 +290,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 [data-watching] #gaze, [data-watching] #keys, .touch[data-watching] #jump, .touch[data-watching] #call, [data-watching] #skill, [data-watching]::after { display: none; }
 #tags span { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 6px; background: var(--plate); font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 #net { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
-#rest { position: absolute; z-index: 1; left: 50%; top: calc(9% + 12px); transform: translateX(-50%); font: 800 26px/1.1 var(--sign); white-space: nowrap; }
+#sign { position: absolute; z-index: 1; left: 50%; top: calc(9% + 12px); transform: translateX(-50%); font: 800 26px/1.1 var(--sign); white-space: nowrap; }
 
 dialog { margin: auto; width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 20px; border: 2px solid var(--ink); border-radius: 10px; background: var(--plate); color: var(--ink); }
 dialog::backdrop { background: rgb(23 59 54 / 0.55); }

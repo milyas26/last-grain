@@ -43,7 +43,7 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 
 Dimainkan lewat tombol "Main bareng". `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
 
-- Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 10 detik, lalu halaman baru dengan nyawa penuh.
+- Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 10 detik, lalu halaman baru dengan nyawa penuh. Tulisan "Hari 1 lolos!", hitung mundur, dan "Memasuki hari ke-2" sama dengan main sendiri.
 - Yang ditelan jadi penonton sampai selesai. Begitu tinggal satu yang hidup, permainan tamat dan dia dirayakan sebagai juara. Urutannya dari lamanya bertahan.
 - Ayam mengejar yang paling mencolok, dan berpaling ke pemain lain yang jauh lebih dekat. Satu patukan hanya mengenai satu pemain.
 - Ayam bertambah tiap hari sampai delapan. Kecepatan, kewaspadaan, dan patukannya naik 20% per hari sampai 2,5 kali. Angkanya ada di `CREW`, `game/src/config.ts`.
