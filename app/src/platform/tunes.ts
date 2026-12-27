@@ -33,12 +33,22 @@ const HOME: [string, string][] = [
   ['F', 'A5 . A5 G5 F5 . C5 .'], ['C', 'G5 . G5 E5 C5 . . .'], ['F', 'F5 . A5 C6 . A5 F5 .'], ['C', 'G5 . E5 . G5 . . .'],
   ['Dm', 'F5 . F5 E5 D5 . A4 .'], ['G', 'G5 . F5 D5 B4 . . .'], ['F', 'A5 . F5 C5 F5 . A5 .'], ['G', 'G5 G5 . G5 . . . .'],
 ];
+/** Jinjit jenaka: berjingkat, berhenti menoleh, lalu lari kecil. Bagian tengahnya riang, bagian akhirnya bersahutan. */
 const YARD: [string, string][] = [
-  ['Am', 'A4 . C5 . E5 . . .'], ['Am', 'D#5 E5 . C5 . . . .'], ['Dm', 'D5 . F5 . A5 . . .'], ['E', 'G#5 . E5 . B4 . . .'],
-  ['Am', 'A4 . C5 . E5 . C5 .'], ['F', 'F5 . E5 C5 . . . .'], ['E', 'B4 . D5 . G#4 . . .'], ['Am', 'A4 . . . . . . .'],
-  ['C', 'G5 . E5 . C5 . . .'], ['G', 'D5 . B4 . . . . .'], ['Am', 'C5 . E5 . A5 . . .'], ['Em', 'G5 . . E5 . . . .'],
-  ['F', 'A5 . F5 . C5 . . .'], ['Dm', 'F5 . D5 . A4 . . .'], ['E', 'G#4 . B4 . D5 . E5 .'], ['E', '. . . . E5 . D#5 .'],
+  ['Am', 'A4 . C5 . E5 . D#5 E5'], ['Am', '. . C5 . A4 . . .'], ['Dm', 'D5 . F5 . A5 . G#5 A5'], ['E', '. . E5 . B4 . . .'],
+  ['Am', 'A4 . C5 . E5 . D#5 E5'], ['F', 'F5 . E5 . C5 . A4 .'], ['Dm E', 'D5 . F5 . E5 . G#4 .'], ['Am', 'A4 . E5 . A4 . . .'],
+  ['C', 'G5 . E5 G5 . E5 C5 .'], ['G', 'D5 . B4 D5 . . G4 .'], ['F', 'A5 . F5 A5 . F5 C5 .'], ['C', 'E5 . C5 E5 . . . .'],
+  ['F', 'C5 . F5 . A5 . F5 .'], ['C', 'G5 . E5 . C5 . . .'], ['Dm', 'F5 . D5 F5 . D5 A4 .'], ['G', 'G5 . F5 . D5 . B4 .'],
+  ['C', 'C5 E5 G5 . . . . .'], ['G', 'B4 D5 G5 . . . . .'], ['Am', 'A4 C5 E5 . . . . .'], ['F', 'F5 . E5 . C5 . . .'],
+  ['Dm', 'D5 F5 A5 . . . . .'], ['Am', 'C5 E5 A5 . . . . .'], ['E', 'B4 . D5 . E5 . G#5 .'], ['E', 'E5 . . . E5 D#5 E5 .'],
 ];
+/** Tiupan rendah yang menyahut saat melodinya diam. */
+const REPLY: Record<number, string> = {
+  1: '. . . . . . E4 A3', 3: '. . . . . . B3 E4', 7: '. . . . . . E4 A3', 11: '. . . . . G4 E4 C4', 13: '. . . . . G4 E4 C4',
+  16: '. . . . G4 . C4 .', 17: '. . . . G4 . D4 .', 18: '. . . . E4 . A3 .', 19: '. . . . . . C4 A3', 20: '. . . . F4 . D4 .', 21: '. . . . E4 . C4 .',
+};
+const YARD_BEAT = 60 / 116;
+const YARD_SWING = 0.13;
 /**
  * Joget ayam: "pok pok pok petok" ditiup terompet. Empat birama satu putaran joget, dan ketukan terakhirnya selalu
  * dihentak karena di situ ayamnya membusungkan dada.
@@ -110,6 +120,12 @@ export class Tape {
       const part = i * speed - k;
       return (string[k] * (1 - part) + string[k + 1] * part) * Math.min(1, (0.8 - t) * 8);
     });
+  }
+
+  /** Tiupan kayu pendek, seperti fagot yang ikut mengendap-endap. */
+  reed(at: number, note: number, volume: number): void {
+    const w = 2 * Math.PI * hertz(note);
+    this.add(at, 0.24, volume, (_, t) => (Math.sin(w * t) + 0.55 * Math.sin(2 * w * t) + 0.5 * Math.sin(3 * w * t) + 0.22 * Math.sin(5 * w * t)) * Math.min(1, t * 90) * Math.exp(-t * 7) * Math.min(1, (0.24 - t) * 25));
   }
 
   bass(at: number, note: number, volume: number, long = 6): void {
@@ -248,31 +264,42 @@ export function tune(name: Tune, rate = TUNE_RATE): Float32Array {
   if (name === 'grip') return grip(rate);
   if (name === 'dance') return polka(rate);
   if (name === 'feast') return feast(rate);
-  const tape = new Tape(rate, 60 / 94, YARD.length * 4);
+  const tape = new Tape(rate, YARD_BEAT, YARD.length * 4);
   if (name === 'yard') {
-    melody(tape, YARD, 0.06, 0.42);
+    melody(tape, YARD, YARD_SWING, 0.42);
     for (let bar = 0; bar < YARD.length; bar++) {
-      const [low, fifth, ...notes] = chordAt(YARD, bar, false);
-      // Berjingkat: dua langkah, lalu diam mendengarkan.
-      tape.pluck(bar * 4, low + 12, 0.5, 0.97);
-      tape.pluck(bar * 4 + 1, fifth + 12, 0.36, 0.97);
-      tape.pluck(bar * 4 + 2, low + 12, 0.44, 0.97);
-      tape.bass(bar * 4, low, 0.2, 9);
-      notes.forEach((n, i) => tape.pluck(bar * 4 + 3 + i * 0.03, n, 0.14, 0.975));
-      if (bar % 2) tape.block(bar * 4 + 3.5, 0.1, 760);
+      const at = bar * 4;
+      const merry = bar > 7 && bar < 16;
+      for (const half of [0, 1]) {
+        const [low, fifth, ...notes] = chordAt(YARD, bar, half === 1);
+        // Langkah jinjit di ketukan, petikan kecil di selanya.
+        tape.pluck(at + half * 2, (half && !YARD[bar][0].includes(' ') ? fifth : low) + 12, 0.46, 0.97);
+        tape.bass(at + half * 2, low, 0.2, 9);
+        notes.forEach((n, i) => tape.pluck(at + half * 2 + 1 + i * 0.02, n, 0.2, 0.972));
+        if (merry) notes.forEach((n, i) => tape.pluck(at + half * 2 + swung(3, YARD_SWING) + i * 0.02, n, 0.12, 0.972));
+      }
+      for (let i = 0; i < 8; i++) if (i % 2 || merry) tape.shaker(at + swung(i, YARD_SWING), i % 2 ? 0.06 : 0.03);
+      tape.block(at + 1, 0.08, 760);
+      tape.block(at + 3, 0.09, 980);
+      if (bar % 4 === 3) tape.block(at + swung(7, YARD_SWING), 0.1, 1180);
+      REPLY[bar]?.split(' ').forEach((n, i) => {
+        if (n !== '.') tape.reed(at + swung(i, YARD_SWING), midi(n), 0.2);
+      });
     }
     return tape.level(0.1);
   }
   for (let bar = 0; bar < YARD.length; bar++) {
-    const [low] = chordAt(YARD, bar, false);
+    const at = bar * 4;
     for (let i = 0; i < 8; i++) {
-      tape.bass(bar * 4 + i / 2, low + (i % 4 === 3 ? 12 : 0), i % 2 ? 0.3 : 0.42, 11);
-      tape.shaker(bar * 4 + i / 2, i % 2 ? 0.16 : 0.09);
-      if (i % 2) tape.block(bar * 4 + i / 2, 0.16, i % 4 === 3 ? 1180 : 880);
+      const [low] = chordAt(YARD, bar, i > 3);
+      const beat = at + swung(i, YARD_SWING);
+      tape.bass(beat, low + (i % 4 === 3 ? 12 : 0), i % 2 ? 0.3 : 0.42, 11);
+      tape.shaker(beat, i % 2 ? 0.16 : 0.09);
+      if (i % 2) tape.kendang(beat, 0.24, i % 4 === 3 ? 330 : 240);
     }
-    tape.drum(bar * 4, 0.7);
-    tape.drum(bar * 4 + 2, 0.6);
-    tape.drum(bar * 4 + 3.5, 0.4);
+    tape.drum(at, 0.7);
+    tape.drum(at + 2, 0.6);
+    tape.drum(at + swung(7, YARD_SWING), 0.4);
   }
   return tape.level(0.12);
 }
