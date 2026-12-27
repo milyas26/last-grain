@@ -12,6 +12,8 @@ export const SITE = 'ayam.hubbit.city';
 export interface Facts {
   title: string;
   cause: string;
+  /** Hari yang sudah dilewati sebelum ronde ini. Kosong atau nol berarti hanya detiknya yang ditulis. */
+  days?: number;
   seconds: number;
   won: boolean;
   notes: string[];
@@ -102,6 +104,33 @@ function rivals(g: Pen, names: readonly string[]): void {
   lines.forEach((line, i) => g.fillText(line, EDGE, lines.length > 1 ? 1150 + i * 46 : 1180));
 }
 
+/** Angka besar lama bertahan, misalnya "5 hari 77 detik". Mengembalikan tepi kanannya. */
+function tally(g: Pen, f: Facts): number {
+  const parts: [number, string][] = [[f.seconds, 'detik']];
+  if (f.days) parts.unshift([f.days, 'hari']);
+  const write = (big: number): number => {
+    let x = EDGE - 6;
+    let edge = x;
+    for (const [count, unit] of parts) {
+      g.font = `800 ${big}px ${SIGN}`;
+      g.fillText(String(count), x, 1058);
+      x += g.measureText(String(count)).width + big * 0.07;
+      g.font = `800 ${big * 0.33}px ${SIGN}`;
+      g.fillText(unit, x, 1058);
+      edge = x + g.measureText(unit).width;
+      x = edge + big * 0.14;
+    }
+    return edge;
+  };
+  if (!f.days) return write(222);
+  // Ukur dulu di luar kanvas, lalu kecilkan kalau angkanya panjang, supaya keterangannya tetap kebagian tempat.
+  g.save();
+  g.translate(0, CARD.h * 2);
+  const wide = write(176);
+  g.restore();
+  return write(176 * Math.min(1, 640 / wide));
+}
+
 export function drawCard(photo: CanvasImageSource, f: Facts): HTMLCanvasElement {
   const canvas = Object.assign(document.createElement('canvas'), { width: CARD.w, height: CARD.h });
   const g = canvas.getContext('2d')!;
@@ -117,17 +146,11 @@ export function drawCard(photo: CanvasImageSource, f: Facts): HTMLCanvasElement 
   fit(g, f.cause, CARD.w - EDGE * 2, 48, (s) => `600 ${s}px ${PLAIN}`);
   g.fillText(f.cause, EDGE, 862);
 
-  g.font = `800 222px ${SIGN}`;
-  const count = String(f.seconds);
-  g.fillText(count, EDGE - 6, 1058);
-  const after = EDGE + g.measureText(count).width + 16;
-  g.font = `800 72px ${SIGN}`;
-  g.fillText('detik', after, 1058);
-
-  const x = Math.max(570, after + g.measureText('detik').width + 40);
+  const x = Math.max(570, tally(g, f) + 40);
+  const [size, step] = f.notes.length > 3 ? [38, 47] : [46, 62];
   f.notes.forEach((note, i) => {
-    fit(g, note, CARD.w - EDGE - x, 46, (s) => `600 ${s}px ${PLAIN}`);
-    g.fillText(note, x, 936 + i * 62);
+    fit(g, note, CARD.w - EDGE - x, size, (s) => `600 ${s}px ${PLAIN}`);
+    g.fillText(note, x, 1058 - (f.notes.length - 1 - i) * step);
   });
 
   if (f.rivals) rivals(g, f.rivals);

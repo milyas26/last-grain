@@ -3,6 +3,7 @@ import { compare, dailyNumber, dailyRound, fullOf, toScore, type Challenge, type
 import { PLAYER, roundOf } from '@ayam/game/config';
 import { Print } from './print';
 import { line, type Moment } from './lines';
+import { daysBefore } from '../platform/share';
 import { NAMES, Picker } from './picker';
 import { SKILL_CARDS } from './skills';
 import { forecastOf } from './forecast';
@@ -361,19 +362,24 @@ export class Ui {
     const best = this.store.best(relaxed ? 'relaxed' : 'normal');
     const tried = daily ? this.store.daily(daily) : null;
     const record = fresh ? 'Rekor baru!' : `Rekor ${best.wins ? `lolos hari ${best.day}` : seconds(best.time)}`;
+    const days = daysBefore(round, !!challenge);
     const facts = {
       title: this.el('result-title').textContent!,
       cause: this.el('result-cause').textContent!,
+      days,
       seconds: Math.floor(r.time),
       won: r.won,
       notes: [
-        `${daily ? `Tantangan #${daily}` : `Hari ${r.day}`}${relaxed ? ' santai' : ''} di ${AT[round.place]}, jadi ${NAMES[this.voice()]}`,
+        // Harinya sudah tertulis besar, jadi tempat dan karakternya cukup dua baris pendek.
+        ...(days
+          ? [`${relaxed ? 'Santai di' : 'Di'} ${AT[round.place]}`, `Jadi ${NAMES[this.voice()]}`]
+          : [`${daily ? `Tantangan #${daily}` : `Hari ${r.day}`}${relaxed ? ' santai' : ''} di ${AT[round.place]}, jadi ${NAMES[this.voice()]}`]),
         `Ketahuan ${r.spotted} kali`,
         r.friends ? `Bareng ${r.friends} teman` : daily ? `Percobaan ke-${tried?.tries ?? 1}` : challenge ? 'Tantangan teman' : record,
       ],
       trail: r.trail,
     };
-    this.print.load(facts, `Kartu hasil. ${facts.won ? 'Selamat sampai magrib' : 'Bertahan'}, ${facts.seconds} detik. ${facts.notes.join('. ')}. Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}.`);
+    this.print.load(facts, `Kartu hasil. ${facts.won ? 'Selamat sampai magrib' : 'Bertahan'}, ${days ? `${days} hari ` : ''}${facts.seconds} detik. ${facts.notes.join('. ')}. Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}.`);
   }
 
   /** Kata besar di adegan akhir. Teks kosong menghapusnya. */

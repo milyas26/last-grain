@@ -11,7 +11,7 @@ import { Flock } from './platform/flock';
 import { Music, type Mood } from './platform/music';
 import { Score } from './platform/score';
 import { Input } from './platform/input';
-import { shareText } from './platform/share';
+import { daysBefore, shareText } from './platform/share';
 import { Store } from './platform/storage';
 import { Tally, type Kind } from './platform/tally';
 import { PHOTO } from './view/card';
@@ -83,7 +83,7 @@ const ui = new Ui(stage, store, {
     begin(dailyRound(today()));
   },
   again,
-  text: () => shareText(sim.result!, round, round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1, store.food, location.origin + location.pathname),
+  text: () => shareText(sim.result!, round, round.daily ? (store.daily(round.daily)?.tries ?? 1) : 1, store.food, location.origin + location.pathname, daysBefore(round, !!challenge)),
   shared: () => tally.add('bagikan', kind()),
   menu() {
     leaveChallenge();

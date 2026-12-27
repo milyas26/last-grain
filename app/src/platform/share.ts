@@ -6,10 +6,13 @@ import { isIos } from './install';
 
 const BOX: Record<Mark, string> = { safe: '🟩', open: '🟨', chase: '🟧', hurt: '🟥', eaten: '🐔', none: '⬜' };
 
-export function shareText(r: Result, round: Round, tries: number, food: FoodName, base: string): string {
+/** Hari yang sudah dilewati sebelum ronde ini. Tantangan cuma satu ronde, jadi tidak punya hari sebelumnya. */
+export const daysBefore = (round: Round, dared: boolean): number => (round.daily || dared ? 0 : round.day - 1);
+
+export function shareText(r: Result, round: Round, tries: number, food: FoodName, base: string, days = 0): string {
   const name = round.daily ? `Tantangan #${round.daily}` : `Hari ${round.day}${round.relaxed ? ' (santai)' : ''}`;
   const friends = r.friends ? ` bareng ${r.friends} teman` : '';
-  const story = r.won ? `Aku selamat sampai magrib${friends}!` : `Aku bertahan ${Math.floor(r.time)} detik, terus ditelan ${r.hen?.rooster ? 'jago' : 'ayam'}.`;
+  const story = r.won ? `Aku selamat sampai magrib${friends}!` : `Aku bertahan ${days ? `${days} hari ` : ''}${Math.floor(r.time)} detik, terus ditelan ${r.hen?.rooster ? 'jago' : 'ayam'}.`;
   return [
     `Awas Ayam! · ${name}`,
     story + (tries > 1 ? ` Percobaan ke-${tries}.` : ''),
