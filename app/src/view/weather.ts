@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { cutaway, seeThrough } from './cutaway';
 import type { Air } from './forecast';
 import { light } from './glow';
 import { veins } from './surfaces';
@@ -17,9 +16,8 @@ const NOISE = `float patchy(vec2 p) {
 
 function soak(shader: THREE.WebGLProgramParametersWithUniforms): void {
   Object.assign(shader.uniforms, { uWet: shared.wet, uWhite: shared.white, uLamp: light.lamp });
-  cutaway(shader);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying float vUp;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSpot;\nvarying float vUp;')
     .replace('#include <fog_vertex>', `#include <fog_vertex>
       // Tiap papan mengambil potongan tekstur yang berbeda, supaya mata kayunya tidak berbaris.
       #if defined(ROAM) && defined(USE_INSTANCING)
@@ -31,13 +29,16 @@ function soak(shader: THREE.WebGLProgramParametersWithUniforms): void {
           vAoMapUv += roam;
         #endif
       #endif
+      vec4 spot = vec4(transformed, 1.0);
       vec3 up = objectNormal;
       #ifdef USE_INSTANCING
+        spot = instanceMatrix * spot;
         up = mat3(instanceMatrix) * up;
       #endif
+      vSpot = (modelMatrix * spot).xyz;
       vUp = normalize(mat3(modelMatrix) * up).y;`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nuniform float uWet;\nuniform float uWhite;\nuniform float uLamp;\nvarying float vUp;\n${NOISE}`)
+    .replace('#include <common>', `#include <common>\nuniform float uWet;\nuniform float uWhite;\nuniform float uLamp;\nvarying vec3 vSpot;\nvarying float vUp;\n${NOISE}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       float top = smoothstep(0.25, 0.75, vUp);
       float rough = patchy(vSpot.xz) * 0.6 + patchy(vSpot.xz * 3.7) * 0.4;
@@ -72,11 +73,10 @@ export function outdoor<T extends THREE.Object3D>(root: T): T {
     const lamp = mat.emissive.getHex() > 0;
     if (mat.roughness <= 0.3 && !lamp) return;
     if (lamp) mat.defines = { ...mat.defines, LAMP: '' };
-    if (mat.userData.floor) mat.defines = { ...mat.defines, FLOOR: '' };
     if (mat.userData.thin || mat.map === veins.map) mat.defines = { ...mat.defines, THIN: '' };
     mat.onBeforeCompile = soak;
   });
-  return seeThrough(root);
+  return root;
 }
 
 const seeds = (n: number) => new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 3 }, Math.random), 3);

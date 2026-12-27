@@ -44,7 +44,7 @@ export function bake(root: THREE.Group): THREE.Group {
     }
     const mat = o.material as THREE.MeshStandardMaterial;
     const rough = Math.round(mat.roughness * 10) / 10;
-    const key = [rough, mat.metalness, mat.side, mat.map?.uuid, mat.emissive.getHex(), mat.userData.thin, mat.userData.floor, o.castShadow, o.receiveShadow].join();
+    const key = [rough, mat.metalness, mat.side, mat.map?.uuid, mat.emissive.getHex(), mat.userData.thin, o.castShadow, o.receiveShadow].join();
     let lot = lots.get(key);
     if (!lot) {
       const plain = mat.clone();

@@ -256,21 +256,8 @@ const claw = std(0x6b5237, 0.5);
 const iris = std(0xd97a1c, 0.25);
 const pupil = std(0x0c0b0b, 0.08);
 
-/**
- * Tembus pandang dengan menyaring piksel, bukan mencampur warna: bulu yang bertumpuk memakai saringan
- * yang sama, jadi badan setebal apa pun tetap tembus.
- */
-function sift(m: THREE.Material, left: { value: number }): void {
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.sieve = left;
-    edge(shader);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `uniform float sieve;
-float sift2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
-void main() {
-  if (sift2(0.5 * gl_FragCoord.xy) * 0.25 + sift2(gl_FragCoord.xy) >= sieve) discard;`);
-  };
-}
+/** Bahan ayam dengan garis cahaya di tepinya, dipakai bersama semua ayam. */
+const rimmed = new Map<THREE.Material, THREE.Material>();
 
 const RINGS = 12;
 const SIDES = 14;
@@ -295,8 +282,6 @@ export class Chicken {
   private readonly wings: THREE.Group[] = [];
   private readonly lids: THREE.Mesh[] = [];
   private readonly jaw: THREE.Group;
-  /** Bagian badan yang terlihat, 0 sampai 1. */
-  private readonly left = { value: 1 };
   private stride = 0;
   private down = 0;
   private flap = 0;
@@ -362,17 +347,15 @@ export class Chicken {
     for (const s of [-1, 1]) this.buildLeg(s, c, rng, soft, skin);
     this.slim(this.head);
     this.root.add(this.body, this.neck, this.hackles, this.head);
-    // Kaki tetap utuh supaya pemain tahu ayamnya berdiri di mana.
-    const own = new Map<THREE.Material, THREE.Material>();
     this.root.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || o.material === claw || o.material.map === scales) return;
       const shared: THREE.Material = o.material;
-      if (!own.has(shared)) {
+      if (!rimmed.has(shared)) {
         const mine = shared.clone();
-        sift(mine, this.left);
-        own.set(shared, mine);
+        mine.onBeforeCompile = edge;
+        rimmed.set(shared, mine);
       }
-      o.material = own.get(shared)!;
+      o.material = rimmed.get(shared)!;
     });
   }
 
@@ -671,11 +654,6 @@ export class Chicken {
     tibia.add(shank);
     this.root.add(tibia);
     this.legs.push({ tibia, shank, foot, toes, side: s });
-  }
-
-  /** Menerawang kalau badannya menutupi kamera. */
-  fade(k: number): void {
-    this.left.value = k;
   }
 
   cheer(): void {

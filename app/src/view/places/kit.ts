@@ -80,14 +80,14 @@ export function ground(skin: Surface, tint: (x: number, z: number, c: THREE.Colo
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, std(0xffffff, 1, { ...skin, vertexColors: true, userData: { ...skin.userData, floor: true } }));
+  const m = new THREE.Mesh(geo, std(0xffffff, 1, { ...skin, vertexColors: true }));
   m.receiveShadow = true;
   return m;
 }
 
 /** Tanah luas di kejauhan, supaya cakrawalanya tidak terpotong. */
 export function beyond(color: number, y: number, rough = 1): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(88, 48).rotateX(-Math.PI / 2), std(color, rough, { userData: { floor: true } }));
+  const m = new THREE.Mesh(new THREE.CircleGeometry(88, 48).rotateX(-Math.PI / 2), std(color, rough));
   m.position.y = y;
   return m;
 }

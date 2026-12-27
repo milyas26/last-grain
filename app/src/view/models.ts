@@ -452,9 +452,14 @@ export function sprout(): THREE.Group {
 export function marker(): THREE.Group {
   const g = new THREE.Group();
   const cone = new THREE.ConeGeometry(0.1, 0.16, 4).rotateX(Math.PI);
-  const line = new THREE.Mesh(cone, outlineMat);
+  // Digambar paling akhir di atas semuanya, supaya letak pemain ketahuan walau tertutup ayam.
+  const top = { depthTest: false, depthWrite: false, transparent: true };
+  const line = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, ...top }));
+  const fill = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: 0xffa81f, ...top }));
   line.scale.setScalar(1.35);
-  g.add(new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: 0xffa81f })), line);
+  line.renderOrder = 10;
+  fill.renderOrder = 11;
+  g.add(line, fill);
   return g;
 }
 

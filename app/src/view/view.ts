@@ -20,7 +20,7 @@ import { bake } from './places/bake';
 import { type Air, forecastOf } from './forecast';
 import { halos, light, Soles } from './glow';
 import { relief } from './surfaces';
-import { clearView, seeThrough } from './cutaway';
+import { room, vantage } from './vantage';
 import { outdoor, Weather } from './weather';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
@@ -56,7 +56,6 @@ interface HenView {
   closing: THREE.Mesh;
   ask: THREE.Sprite;
   shout: THREE.Sprite;
-  fade: number;
 }
 
 /** Pemain di ronde bersama. */
@@ -76,6 +75,11 @@ export class View {
   /** 0 berarti kamera menghadap ke kandang di belakang halaman. */
   yaw = 0;
   private pitch = 0;
+  /** Kemiringan pandangan ke pemain: 0 mendatar, 1,57 tegak lurus ke bawah. */
+  private steep = 0.87;
+  /** Jarak mendatar dan tinggi kamera dari pemain, sudah dihaluskan. */
+  private back = 7;
+  private high = 8.6;
   private lastDrag = -9;
   private readonly gl: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -214,7 +218,7 @@ export class View {
       );
       const ask = emote('?', '#ffb01f');
       const shout = emote('!', '#ff4a30');
-      const add = { bird: this.star, fan, ring, closing, ask, shout, fade: 1 };
+      const add = { bird: this.star, fan, ring, closing, ask, shout };
       for (const o of [fan, ring, ask, shout]) {
         o.visible = false;
         this.scene.add(o);
@@ -337,7 +341,7 @@ export class View {
     return sim.survivors.filter((w) => w !== sim.me && w.alive && this.crew.has(w.id)).map((w) => ({ id: w.id, at: this.project(this.v.copy(this.crew.get(w.id)!.root.position).setY(0.55)) }));
   }
 
-  /** Arah ayam berbahaya terdekat yang di luar layar atau sedang tembus pandang, sebagai sudut layar. */
+  /** Arah ayam berbahaya terdekat yang di luar layar, sebagai sudut layar. */
   threat(sim: Simulation): number | null {
     if (sim.result) return null;
     let near: Hen | null = null;
@@ -350,7 +354,7 @@ export class View {
         near = h;
       }
     }
-    if (!near || (this.hens[near.id].fade > 0.5 && this.project(this.v.set(near.x, 2.2 * SIZE.hen, near.y)).visible)) return null;
+    if (!near || this.project(this.v.set(near.x, 2.2 * SIZE.hen, near.y)).visible) return null;
     const dx = near.x - this.heroAt.x;
     const dz = near.y - this.heroAt.z;
     const right = dx * Math.cos(this.yaw) + dz * Math.sin(this.yaw);
@@ -389,7 +393,6 @@ export class View {
     if (!this.calm.matches) this.live?.move(clock);
     this.air = this.breathe(sim, since, won);
     this.drawSky(menu ? 0 : sim.time / sim.round, since, lost, won);
-    clearView(!menu && !this.loss && !this.stage, this.camera.position, this.heroAt);
     this.weather.draw(this.air, clock, this.camera, this.canvas.height, this.lowQuality || this.calm.matches, menu || this.loss || this.stage ? this.camera.position : this.heroAt);
     if (fresh && menu) this.warm();
     if (!this.blind && !(menu && this.warming)) this.gl.render(this.scene, this.camera);
@@ -440,7 +443,6 @@ export class View {
     if (!set) {
       const raw = look.build(createRng(77), solids, coop.x);
       set = { still: outdoor(bake(raw)), live: look.live(createRng(78)) };
-      seeThrough(set.live.root);
       const shine = halos(raw);
       if (shine) set.still.add(shine);
       relief(set.still, !this.lowQuality);
@@ -584,7 +586,9 @@ export class View {
     this.heroAt.copy(h.root.position);
     this.heroAt.y += h.height;
     this.pointer.visible = !lost && !menu && !won;
-    this.pointer.position.set(this.heroAt.x, this.heroAt.y + 0.42 * SMALL + Math.sin(clock * 5) * 0.025, this.heroAt.z);
+    // Selalu di atas butirnya menurut layar, supaya tidak menutupinya saat dilihat dari atas.
+    this.pointer.quaternion.copy(this.camera.quaternion);
+    this.pointer.position.set(0, 0.24 + Math.sin(clock * 5) * 0.02, 0).applyQuaternion(this.camera.quaternion).add(this.heroAt);
   }
 
   /** Lompatan besar saat pesta mulai, lalu lompatan kecil yang mendarat di awal tiap birama. */
@@ -710,7 +714,7 @@ export class View {
 
   /** Kameranya dari atas selama main, jadi wajahnya ikut mendongak. */
   private get tilt(): number {
-    return this.loss || this.stage ? 0.5 : 0.9;
+    return this.loss || this.stage ? 0.5 : clamp(this.steep, 0.5, 1.4);
   }
 
   private crewAt(id: number): Buddy {
@@ -802,12 +806,6 @@ export class View {
       bird.root.rotation.y = Math.PI / 2 - dir;
       bird.update(dt, clock, p);
 
-      const close = Math.min(this.camera.position.distanceTo(this.v.set(x, 2.3 * size, z)), 9);
-      // Ayam yang menempel ke kamera atau berdiri di antara kamera dan pemain jadi tembus pandang.
-      const clear = Math.min((close - 1.6) / 1.5, Math.max((offLine(x, z, this.camera.position, this.heroAt) - 0.7 * size) / 0.6, this.sightAt(x, z) - 4.8 * size));
-      view.fade += ((sim.result ? 1 : clamp(clear, 0.12, 1)) - view.fade) * damp(12, dt);
-      bird.fade(view.fade);
-
       const sight = sim.hens.view(h);
       const live = !sim.result;
       view.fan.visible = live && sight.range > 0 && h.state !== 'aim' && h.state !== 'chase';
@@ -834,14 +832,6 @@ export class View {
         s.scale.setScalar(clamp(s.position.distanceTo(this.camera.position) * 0.095, 0.5, 1.5));
       }
     }
-  }
-
-  /** Tinggi garis pandang dari pemain ke kamera di atas titik ini. Kalau lebih tinggi dari ayam, ayamnya tidak menghalangi. */
-  private sightAt(x: number, z: number): number {
-    const { position: eye } = this.camera;
-    const dx = eye.x - this.heroAt.x;
-    const dz = eye.z - this.heroAt.z;
-    return lerp(this.heroAt.y, eye.y, ((x - this.heroAt.x) * dx + (z - this.heroAt.z) * dz) / (dx * dx + dz * dz || 1));
   }
 
   /** Gerak kepala ayam selama menelan. */
@@ -975,7 +965,6 @@ export class View {
     p.head.set(0, dip ? 1.3 + Math.sin(clock * 9) * 0.35 : 4.1, dip ? 1.8 : 1.35);
     this.star.root.position.set(PLAYER.startX + 1.1, 0, PLAYER.startY - 9.6);
     this.star.root.rotation.y = -0.25;
-    this.star.fade(1);
     this.star.update(dt, clock, p);
   }
 
@@ -1081,9 +1070,19 @@ export class View {
     // Dari atas miring, dengan lensa sempit supaya benda dekat dan jauh besarnya mirip.
     const far = (narrow ? 11 : 9.4) + this.lift * 0.9;
     const angle = (narrow ? 0.86 : 0.8) - this.lift * 0.08 + this.pitch;
-    const goal = this.v.set(at.x - Math.sin(turn) * far * Math.cos(angle), 0.3 + far * Math.sin(angle), at.z + Math.cos(turn) * far * Math.cos(angle));
-    this.eye.lerp(goal, this.intro > 0 ? 1 : damp(11, dt));
-    const ahead = narrow ? 2.2 : 3;
+    const goal = vantage(at, turn, far, Math.min(angle, 1.35), sim.place.solids);
+    // Maju mundurnya dihaluskan lebih pelan daripada mengikuti pemain, supaya tidak menyentak saat melewati benda.
+    const calm = this.intro > 0 ? 1 : damp(4, dt);
+    const inside = room(at, turn);
+    this.back = Math.min(inside, this.back + (Math.hypot(goal.x - at.x, goal.z - at.z) - this.back) * calm);
+    this.high += (goal.y - this.high) * calm;
+    this.eye.lerp(this.v.set(at.x - Math.sin(turn) * this.back, this.high, at.z + Math.cos(turn) * this.back), this.intro > 0 ? 1 : damp(11, dt));
+    // Titik tatapnya sejauh sudut yang sama dari pemain, jadi letaknya di layar tetap walau kameranya naik.
+    const { x, y, z } = this.eye;
+    const reach = Math.hypot(x - at.x, z - at.z);
+    const down = Math.atan2(y - 0.3, reach);
+    const ahead = Math.max(0.6, (y - 0.4) / Math.tan(down - (narrow ? 0.14 : 0.16)) - reach);
+    this.steep += (down - this.steep) * damp(8, dt);
     this.look.lerp(this.s.set(at.x + Math.sin(turn) * ahead, 0.4 + this.lift * 0.5, at.z - Math.cos(turn) * ahead), this.intro > 0 ? 1 : damp(14, dt));
     const fov = narrow ? 54 : 44;
     if (this.camera.fov !== fov) this.lens(fov);

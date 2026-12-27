@@ -41,7 +41,7 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 
 ## Kamera
 
-Selama main kameranya dari atas miring dan boleh keluar pagar. Pagar di sisi kamera, benda di antara kamera dan pemain, dan yang tergantung di atas kepala dibuat tembus pandang oleh `app/src/view/cutaway.ts`.
+Selama main kameranya dari atas miring dan selalu di dalam pagar. Kalau di belakang pemain ada pagar, kandang, atau benda, kameranya mendekat dan naik sampai melihat dari atas (`app/src/view/vantage.ts`), jadi tidak ada yang dibuat tembus pandang. Di bawah pohon dan payung kameranya turun ke bawah tajuk. Benda baru yang tinggi perlu ditambahkan ke `TALL` atau `CROWN` di berkas itu. Kalau ayam menutupi pemain, penanda oranyenya tetap kelihatan.
 
 ## Ukuran aset
 

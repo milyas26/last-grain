@@ -249,7 +249,7 @@ export const sawah: Scenery = {
   live: (rng) => together(
     clouds(rng, [[-24, 20, -34], [4, 23, -40], [28, 19, -30], [-34, 18, 10], [10, 19, 38]]),
     // Tali pengusir burung dari orang-orangan sawah.
-    strung([[-13.4, -10.4], [13.4, -10.4], [13.4, 2], [2.8, -10.5]].map(([x, z]) => [[2.8, 5, -5.8], [x, 3.4, z], 0.5] as const), new THREE.PlaneGeometry(0.34, 0.6, 1, 3).translate(0, -0.3, 0), [0xe4533b, 0xf5c23a, 0x3f8fb0, 0xfff6e2], 1.3),
+    strung([[[-13.6, 2.9, -10.6], [-8.4, 2.9, -10.6], 0.4], [[-2.8, 2.9, -10.6], [13.6, 2.9, -10.6], 0.8], [[13.6, 2.9, -10.6], [13.6, 2.9, 0], 0.6]], new THREE.PlaneGeometry(0.34, 0.6, 1, 3).translate(0, -0.3, 0), [0xe4533b, 0xf5c23a, 0x3f8fb0, 0xfff6e2], 1.3),
     // Anak bebek berenang bolak-balik di saluran air.
     parade(duckling(), paint(0.8), 4, (i, t) => {
       const a = t * 0.13 - i * 0.1;

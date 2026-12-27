@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { CUT } from './cutaway';
 
 /** Nilai cahaya yang dipakai bersama. `lamp` 0 siang, 1 magrib. `rim` warna cahaya di tepi karakter dan ayam. */
 export const light = { lamp: { value: 0 }, rim: { value: new THREE.Color(0.5, 0.48, 0.42) } };
@@ -50,22 +49,21 @@ export function halos(root: THREE.Object3D): THREE.Mesh | null {
   geo.setAttribute('lies', new THREE.InstancedBufferAttribute(new Float32Array(lies), 1));
   geo.instanceCount = lies.length;
   const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-    uniforms: { uLamp: light.lamp, ...CUT.uniforms },
+    uniforms: { uLamp: light.lamp },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 spot; attribute float lies; varying vec2 vAt; varying float vLies; varying float vShow;
-      ${CUT.glsl}
+    vertexShader: `attribute vec4 spot; attribute float lies; varying vec2 vAt; varying float vLies;
       void main() {
-        vAt = position.xy; vLies = lies; vShow = 1.0 - goneAt(spot.xyz);
+        vAt = position.xy; vLies = lies;
         vec4 p = viewMatrix * vec4(spot.xyz + lies * vec3(position.x, 0.0, position.y) * spot.w, 1.0);
         // Yang tegak menghadap kamera dan maju sedikit, supaya tidak terpotong dinding di belakangnya.
         if (lies < 0.5) { p.xyz *= 1.0 - 0.6 / max(length(p.xyz), 1.2); p.xy += position.xy * spot.w; }
         gl_Position = projectionMatrix * p;
       }`,
-    fragmentShader: `uniform float uLamp; varying vec2 vAt; varying float vLies; varying float vShow;
+    fragmentShader: `uniform float uLamp; varying vec2 vAt; varying float vLies;
       void main() {
         float k = max(0.0, 1.0 - length(vAt));
         float a = vLies > 0.5 ? k * k * 0.5 : k * k * k * 0.75;
-        gl_FragColor = vec4(vec3(1.0, 0.7, 0.32) * a * uLamp * vShow, 1.0);
+        gl_FragColor = vec4(vec3(1.0, 0.7, 0.32) * a * uLamp, 1.0);
       }`,
   }));
   m.frustumCulled = false;

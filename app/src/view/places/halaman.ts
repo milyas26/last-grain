@@ -43,7 +43,7 @@ function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
     const o = new THREE.Group();
     o.position.set(s.x, 0, s.y);
     if (s.kind === 'tree') {
-      const trunk = mesh(new THREE.CylinderGeometry(0.95, 1.3, 14, 18, 6), bark, 0, 7, 0);
+      const trunk = mesh(new THREE.CylinderGeometry(0.95, 1.3, 18, 18, 6), bark, 0, 9, 0);
       const p = trunk.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const a = Math.atan2(p.getZ(i), p.getX(i));
@@ -60,7 +60,7 @@ function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
       // Lubang di batang, dahan, dan rumah burung.
       const hole = mesh(new THREE.SphereGeometry(0.34, 16, 12).scale(0.8, 1.15, 0.3), std(0x2f1c12, 1), 0.42, 3.4, 1.08, false);
       const ring = mesh(new THREE.TorusGeometry(0.34, 0.09, 8, 20).scale(0.85, 1.2, 1), bark, 0.42, 3.4, 1.12);
-      o.add(hole, ring, tube([[0.5, 7, 0.3], [2.4, 8.6, 1], [3.4, 11, 1.4]], 0.32, bark), tube([[-0.5, 7.6, 0], [-2, 9.4, -0.4], [-2.8, 12, -0.9]], 0.3, bark));
+      o.add(hole, ring, tube([[0.5, 11, 0.3], [2.4, 12.6, 1], [3.4, 15, 1.4]], 0.32, bark), tube([[-0.5, 11.6, 0], [-2, 13.4, -0.4], [-2.8, 16, -0.9]], 0.3, bark));
       const home = new THREE.Group();
       const paintwork = std(0xf5aa24, 0.7, { ...grainUp });
       home.add(mesh(new THREE.BoxGeometry(0.85, 0.95, 0.7), paintwork, 0, 0, 0), mesh(new THREE.CircleGeometry(0.17, 18), std(0x2f1c12, 1), 0, 0.06, 0.36, false), mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 6).rotateX(Math.PI / 2), bark, 0, -0.25, 0.45));
@@ -71,8 +71,8 @@ function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
       }
       home.position.set(0.95, 5, 0.95);
       home.rotation.y = 0.75;
-      o.add(home, bushes(rng, [[0, 14, 0, 4.2], [3, 12.6, 1.5, 2.8], [-2.8, 13, -1, 3], [1, 12.4, -3, 2.6]].map(([x, y, z, r]) => ({ at: [x, y, z] as const, size: r, tint: 0x5c8a34 })), 0.95));
-      for (const [x, y, z] of [[3.6, 9.9, 2.6], [2.2, 9.7, 3], [-2.4, 9.9, 1.2], [0.6, 9.8, 2.9]]) o.add(mesh(new THREE.SphereGeometry(0.32, 14, 12).scale(0.85, 1.15, 0.8), std(0xe9a63a, 0.5), x, y, z));
+      o.add(home, bushes(rng, [[0, 18, 0, 4.2], [3, 16.6, 1.5, 2.8], [-2.8, 17, -1, 3], [1, 16.4, -3, 2.6]].map(([x, y, z, r]) => ({ at: [x, y, z] as const, size: r, tint: 0x5c8a34 })), 0.95));
+      for (const [x, y, z] of [[3.6, 13.9, 2.6], [2.2, 13.7, 3], [-2.4, 13.9, 1.2], [0.6, 13.8, 2.9]]) o.add(mesh(new THREE.SphereGeometry(0.32, 14, 12).scale(0.85, 1.15, 0.8), std(0xe9a63a, 0.5), x, y, z));
     } else if (s.kind === 'pot') {
       const clay = std(0xd8754a, 0.9, { ...stone });
       o.add(mesh(new THREE.CylinderGeometry(1.1, 0.8, 1.7, 28), clay, 0, 0.85, 0), mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.36, 28), clay, 0, 1.75, 0));

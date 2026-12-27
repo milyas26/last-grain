@@ -342,7 +342,7 @@ function cat(): THREE.Group {
   return g;
 }
 
-/** Lampu bohlam yang digantung di atas lapak. */
+/** Lampu bohlam di atas lorong, lebih tinggi dari kamera supaya tidak lewat di depannya. */
 function lights(): THREE.Group {
   const g = new THREE.Group();
   const cord = std(0x3a3330, 0.9);
@@ -350,7 +350,7 @@ function lights(): THREE.Group {
   for (const z of [-7, 0, 7]) {
     const points = Array.from({ length: 13 }, (_, i) => {
       const u = i / 12;
-      return [-RIM.w + u * RIM.w * 2, 8.2 - Math.sin(u * Math.PI * 3) ** 2 * 1.1, z + Math.sin(u * 4) * 0.6] as const;
+      return [-RIM.w + u * RIM.w * 2, 13.8 - Math.sin(u * Math.PI * 3) ** 2 * 1.1, z + Math.sin(u * 4) * 0.6] as const;
     });
     g.add(tube(points, 0.035, cord));
     points.forEach(([x, y, at]) => bulbs.push({ at: [x, y - 0.22, at] }));
@@ -418,7 +418,7 @@ export const pasar: Scenery = {
     sleeper.rotation.y = 1.2;
     return together(
       clouds(rng, [[-22, 24, -44], [16, 26, -46], [40, 22, -8], [-40, 22, 10]]),
-      strung([[[-13.6, 9.2, -3.6], [13.6, 9.2, -3.6], 1.2], [[-13.6, 9.2, 3.6], [13.6, 9.2, 3.6], 1.2]], new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.26, 0), new THREE.Vector2(0.26, 0), new THREE.Vector2(0, -0.6)])), [0xe4533b, 0xfff6e2, 0x2f8f94, 0xf5c23a], 1),
+      strung([[[-13.6, 14.4, -3.6], [13.6, 14.4, -3.6], 1.2], [[-13.6, 14.4, 3.6], [13.6, 14.4, 3.6], 1.2]], new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.26, 0), new THREE.Vector2(0.26, 0), new THREE.Vector2(0, -0.6)])), [0xe4533b, 0xfff6e2, 0x2f8f94, 0xf5c23a], 1),
       // Kucing tidur: badannya naik turun, ujung ekornya bergerak.
       moving(sleeper, (t, o) => {
         o.scale.y = 1 + Math.sin(t * 1.5) * 0.025;

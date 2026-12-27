@@ -58,18 +58,18 @@ function umbrella(): THREE.Group {
   const g = new THREE.Group();
   const top = new THREE.Group();
   top.add(
-    mesh(new THREE.SphereGeometry(3.6, 32, 10, 0, Math.PI * 2, 0, 0.95), std(0xffffff, 0.8, { map: stripes('#e4533b', '#fff6e2', 12), ...two }), 0, 3.9, 0),
-    mesh(new THREE.SphereGeometry(0.2, 12, 8), std(0xf5aa24, 0.5), 0, 7.6, 0),
-    mesh(new THREE.CylinderGeometry(0.17, 0.17, 7.6, 10), std(0xf4ecdc, 0.5), 0, 3.8, 0),
+    mesh(new THREE.SphereGeometry(3.6, 32, 10, 0, Math.PI * 2, 0, 0.95), std(0xffffff, 0.8, { map: stripes('#e4533b', '#fff6e2', 12), ...two }), 0, 6.9, 0),
+    mesh(new THREE.SphereGeometry(0.2, 12, 8), std(0xf5aa24, 0.5), 0, 10.6, 0),
+    mesh(new THREE.CylinderGeometry(0.17, 0.17, 10.6, 10), std(0xf4ecdc, 0.5), 0, 5.3, 0),
   );
   // Rumbai di pinggir dan rusuk di bawah kain.
-  const edge = [3.6 * Math.sin(0.95), 3.9 + 3.6 * Math.cos(0.95)];
+  const edge = [3.6 * Math.sin(0.95), 6.9 + 3.6 * Math.cos(0.95)];
   for (let i = 0; i < 24; i++) {
     const a = ((i + 0.5) / 24) * Math.PI * 2;
     const flap = mesh(new THREE.CircleGeometry(0.39, 10, Math.PI, Math.PI), std(i % 4 < 2 ? 0xe4533b : 0xfff6e2, 0.8, two), Math.cos(a) * edge[0], edge[1], Math.sin(a) * edge[0]);
     flap.rotation.y = Math.PI / 2 - a;
     top.add(flap);
-    if (i % 3 === 0) top.add(tube([[0, 7.3, 0], [Math.cos(a) * 1.7, 6.95, Math.sin(a) * 1.7], [Math.cos(a) * edge[0], edge[1], Math.sin(a) * edge[0]]], 0.03, std(0xd8cdb8, 0.6)));
+    if (i % 3 === 0) top.add(tube([[0, 10.3, 0], [Math.cos(a) * 1.7, 9.95, Math.sin(a) * 1.7], [Math.cos(a) * edge[0], edge[1], Math.sin(a) * edge[0]]], 0.03, std(0xd8cdb8, 0.6)));
   }
   top.rotation.z = 0.16;
   // Handuk, sandal, dan gundukan pasir di kaki payung. Handuknya rata dengan pasir.
@@ -165,7 +165,7 @@ function castle(r: number): THREE.Group {
 function solids(rng: Rng, list: readonly Solid[]): THREE.Group {
   const g = new THREE.Group();
   for (const { size, ...s } of modelled(list)) {
-    const o = s.kind === 'palm' ? palm(9.5, s.x < 0 ? -2 : 2, rng, s.r / 0.72) : s.kind === 'boat' ? boat(s.r) : s.kind === 'umbrella' ? umbrella() : s.kind === 'ball' ? new THREE.Group().add(ball(s.r)) : s.kind === 'castle' ? castle(s.r) : new THREE.Group().add(boulder(s, 0x8d8f92));
+    const o = s.kind === 'palm' ? palm(15, s.x < 0 ? -2 : 2, rng, s.r / 0.72) : s.kind === 'boat' ? boat(s.r) : s.kind === 'umbrella' ? umbrella() : s.kind === 'ball' ? new THREE.Group().add(ball(s.r)) : s.kind === 'castle' ? castle(s.r) : new THREE.Group().add(boulder(s, 0x8d8f92));
     o.position.set(s.x, 0, s.y);
     o.scale.setScalar(size);
     g.add(o);
