@@ -2,8 +2,9 @@ import { PLAYER } from '@ayam/game/config';
 import { NET, type Refusal, type ServerMessage } from '@ayam/game/protocol';
 import type { Simulation } from '@ayam/game/simulation';
 import type { Speaker, Talk, TalkTrouble } from '../platform/talk';
-import { NAMES, type Picker } from './picker';
-import { AT, type PlaceSwitch } from './place-switch';
+import type { Picker } from './picker';
+import type { PlaceSwitch } from './place-switch';
+import { describe, drawPodium, heading, lasted, type Step } from './podium';
 import { Print } from './print';
 import type { ScreenPoint } from './view';
 
@@ -24,7 +25,7 @@ export interface PartyActions {
   mic(): void;
   ears(): void;
   hush(id: number): void;
-  /** Tulisan yang ikut dibagikan bersama kartu juara. */
+  /** Tulisan yang ikut dibagikan bersama kartu podium. */
   text(): string;
   shared(): void;
 }
@@ -57,8 +58,6 @@ function crown(): HTMLElement {
   return span;
 }
 
-const lasted = (time: number) => (time < 60 ? `${Math.floor(time)} dtk` : `${Math.floor(time / 60)} mnt ${Math.floor(time % 60)} dtk`);
-
 /** Semua yang hanya muncul saat main bareng. */
 export class PartyUi {
   readonly dialog = document.querySelector<HTMLDialogElement>('#leave')!;
@@ -72,6 +71,8 @@ export class PartyUi {
   private you = 0;
   private voiceOn = false;
   private micOpen = false;
+  /** Letak undakan podium di foto yang terakhir diambil. */
+  private steps: Step[] = [];
   canTalk = false;
 
   constructor(private readonly stage: HTMLElement, private readonly picker: Picker, private readonly places: PlaceSwitch, private readonly actions: PartyActions) {
@@ -169,15 +170,20 @@ export class PartyUi {
     again.hidden = !mine;
     again.disabled = !ready;
 
-    const first = r.standings.filter((s) => s.place === 1);
-    this.el('board-title').textContent = first.length > 2 ? `${first.length} orang juara bareng!` : first.some((s) => s.id === you) ? (first.length > 1 ? 'Kamu juara bareng!' : 'Kamu juara!') : `${first.map((s) => s.name).join(' dan ')} juara!`;
-    this.el('board-note').textContent = !ready ? 'Tinggal kamu di ruangan ini.' : mine ? 'Main lagi di ruangan yang sama?' : `Nunggu ${host?.name} mulai lagi.`;
+    const first = r.standings[0];
+    this.el('board-title').textContent = !first ? '' : first.id === you ? 'Kamu juara!' : heading(r.standings);
+    // Kartunya cuma sampai juara tiga, jadi yang lain diberi tahu di sini.
+    const place = r.standings.find((s) => s.id === you)?.place ?? 0;
+    const next = !ready ? 'Tinggal kamu di ruangan ini.' : mine ? 'Main lagi di ruangan yang sama?' : `Nunggu ${host?.name} mulai lagi.`;
+    this.el('board-note').textContent = place > 3 ? `Kamu peringkat ${place}. ${next}` : next;
     this.el('ranks').replaceChildren(...r.standings.map((s) => {
       const li = document.createElement('li');
       li.classList.toggle('me', s.id === you);
       li.classList.toggle('top', s.place === 1);
       const cell = (text: string, tag = 'span') => Object.assign(document.createElement(tag), { textContent: text });
-      li.append(cell(`${s.place}.`), cell(s.name), cell(`hari ${s.day}, ${lasted(s.time)}`, 'small'));
+      li.append(cell(`${s.place}.`), cell(s.id === you ? `${s.name} (kamu)` : s.name));
+      // Juaranya masih bertahan saat permainan selesai, jadi waktunya tidak perlu ditulis.
+      if (s.place > 1) li.append(cell(lasted(s.time), 'small'));
       return li;
     }));
   }
@@ -287,22 +293,18 @@ export class PartyUi {
     b.addEventListener('click', () => this.voiceOn || actions.voice());
   }
 
-  /** Layar juara berisi kartu foto. Null mengembalikannya jadi papan urutan biasa. */
-  crown(standings: RoomState['standings'] | null, sim?: Simulation): void {
+  /** Papan juara berisi kartu podium. Null mengembalikannya jadi daftar urutan biasa. */
+  crown(standings: RoomState['standings'] | null): void {
     this.el('board').classList.toggle('framed', !!standings);
-    if (!standings || !sim) return this.print.load(null);
-    const [me, ...rest] = standings;
-    const rivals = rest.map((s) => s.name);
-    const facts = {
-      title: `${me.name} juara!`,
-      cause: `Terakhir bertahan dari ${standings.length} pemain`,
-      seconds: Math.floor(me.time),
-      won: true,
-      notes: [`Sampai hari ${me.day} di ${AT[sim.place.name]}`, `Jadi ${NAMES[me.food].toLowerCase()}`, `Ketahuan ${sim.me.spotted} kali`],
-      trail: [],
-      rivals,
-    };
-    this.print.load(facts, `Kartu juara. ${facts.title} ${facts.cause}, ${facts.seconds} detik. ${facts.notes.join('. ')}. Ngalahin ${rivals.join(', ')}.`);
+    this.print.load(null);
+    this.steps = [];
+    if (!standings) return;
+    this.print.load({ file: 'podium', paint: (photo) => drawPodium(photo, this.steps, standings, this.you) }, describe(standings, this.you));
+  }
+
+  picture(photo: HTMLCanvasElement, steps: Step[]): void {
+    this.steps = steps;
+    this.print.picture(photo);
   }
 
   invited(copied: boolean): void {

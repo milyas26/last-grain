@@ -3,7 +3,7 @@ import { Simulation } from '@ayam/game/simulation';
 import { MARKS } from '@ayam/game/trail';
 import { expect, it } from 'vitest';
 import { roamer, run } from '../../game/tests/bots.ts';
-import { crownText, daysBefore, shareText } from '../src/platform/share';
+import { daysBefore, podiumText, shareText } from '../src/platform/share';
 
 it('teks bagikan memuat jejak dan tautan yang bisa dibaca lagi', () => {
   const s = new Simulation(dailyRound(1));
@@ -16,9 +16,10 @@ it('teks bagikan memuat jejak dan tautan yang bisa dibaca lagi', () => {
   expect(decode(code, 1)!.score).toEqual(toScore(s.result!));
 });
 
-it('teks juara menyebut lama bertahan, jumlah lawan, dan tautannya', () => {
-  const text = crownText(83, 4, 'https://contoh.test/');
-  expect(text).toContain('83 detik, ngalahin 4 pemain');
+it('teks podium menyebut peringkat, jumlah pemain, dan tautannya', () => {
+  expect(podiumText(2, 5, 'Ani', 'https://contoh.test/')).toContain('Aku peringkat 2 dari 5 pemain. Juaranya Ani.');
+  const text = podiumText(1, 5, 'Ani', 'https://contoh.test/');
+  expect(text).toContain('Aku juara dari 5 pemain!');
   expect(text.endsWith('https://contoh.test/')).toBe(true);
 });
 

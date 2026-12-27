@@ -61,7 +61,8 @@ export async function share(text: string, card: File | null = null): Promise<Sha
   return copied ? 'copied' : 'failed';
 }
 
-/** Teks untuk juara main bareng. */
-export function crownText(seconds: number, rivals: number, base: string): string {
-  return [`Awas Ayam! · Main bareng`, `Aku juara! Bertahan ${seconds} detik, ngalahin ${rivals} pemain.`, `Berani lawan aku? ${base}`].join('\n');
+/** Teks kartu podium main bareng, dari sisi pemain yang membagikan. */
+export function podiumText(place: number, players: number, winner: string, base: string): string {
+  const story = place === 1 ? `Aku juara dari ${players} pemain!` : `Aku peringkat ${place} dari ${players} pemain. Juaranya ${winner}.`;
+  return ['Awas Ayam! · Main bareng', story, `Berani lawan ${place === 1 ? 'aku' : 'kami'}? ${base}`].join('\n');
 }

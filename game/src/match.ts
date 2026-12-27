@@ -14,7 +14,7 @@ export interface Standing {
   day: number;
   /** Total detik bertahan dari semua hari. */
   time: number;
-  /** Mulai dari 1. Yang bertahan sama lama mendapat tempat yang sama. */
+  /** Mulai dari 1. Yang masih bertahan berbagi tempat pertama, sampai tinggal satu juaranya. */
   place: number;
 }
 
@@ -75,7 +75,7 @@ export class Match {
     list.sort((a, b) => Number(b.alive) - Number(a.alive) || b.time - a.time);
     list.forEach((s, i) => {
       const above = list[i - 1];
-      s.place = above && above.alive === s.alive && above.time === s.time ? above.place : i + 1;
+      s.place = above?.alive && s.alive ? above.place : i + 1;
     });
     return list;
   }

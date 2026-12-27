@@ -11,10 +11,10 @@ import type { Input } from './platform/input';
 import type { Mood } from './platform/music';
 import { Link, savedSeat } from './platform/link';
 import type { Score } from './platform/score';
-import { crownText, share } from './platform/share';
+import { podiumText, share } from './platform/share';
 import type { Store } from './platform/storage';
 import { Talk } from './platform/talk';
-import { PHOTO } from './view/card';
+import { CARD, FOOTER } from './view/card';
 import { CHAMPION, endOf, LOST, POSE, WON } from './view/cinema';
 import { PartyUi, type RoomState } from './view/party-ui';
 import type { Ui } from './view/ui';
@@ -37,9 +37,9 @@ export interface PartyParts {
   scene(place: PlaceChoice): void;
   /** Simpul terakhir suara game sebelum speaker. */
   speaker(): AudioNode | null;
-  /** Bunyi cekrek saat kartu juara keluar. */
+  /** Bunyi cekrek saat kartu podium keluar. */
   shutter(): void;
-  /** Kartu juara sudah dibagikan. */
+  /** Kartu podium sudah dibagikan. */
   shared(): void;
   /** Masuk dan keluar dari mode main bareng. */
   enter(): void;
@@ -68,7 +68,7 @@ export class Party {
   private alpha = 1;
   /** Halaman beku tempat adegan ditelan diputar, sementara permainan aslinya jalan terus. */
   private still: Simulation | null = null;
-  /** Kartu juara menunggu difoto. Hanya untuk pemain yang juara. */
+  /** Kartu podium menunggu difoto. */
   private posing = false;
 
   constructor(private readonly p: PartyParts) {
@@ -87,8 +87,8 @@ export class Party {
       ears: () => this.ears(),
       hush: (id) => this.talk.hush(id),
       text: () => {
-        const [me, ...rivals] = this.room!.standings;
-        return crownText(Math.floor(me.time), rivals.length, location.origin + location.pathname);
+        const { standings } = this.room!;
+        return podiumText(standings.find((s) => s.id === this.replica.you)!.place, standings.length, standings[0].name, location.origin + location.pathname);
       },
       shared: () => p.shared(),
     });
@@ -138,6 +138,7 @@ export class Party {
   frame(dt: number, clock: number): boolean {
     const { sim } = this.replica;
     if (!sim || !this.room || this.stage === 'form' || this.stage === 'lobby') return false;
+    if (this.stage === 'board' && this.ui.print.develop()) this.p.shutter();
     // Datang setelah perayaan: halaman menu lebih enak dilihat daripada halaman yang sudah bubar.
     if (this.stage === 'board' && !this.still && !this.p.view.champion) return false;
     const { view, ui, score, flock } = this.p;
@@ -167,7 +168,6 @@ export class Party {
     }
 
     if (this.posing && this.since >= POSE.won.at) this.pose(sim);
-    if (this.stage === 'board' && this.ui.print.develop()) this.p.shutter();
 
     const scene = this.still ?? sim;
     view.draw(scene, scene.result ? 1 : this.alpha, dt, clock, this.since, false);
@@ -347,8 +347,8 @@ export class Party {
   private finale(sim: Simulation): void {
     const alive = this.room!.standings.filter((s) => s.alive);
     const winner = alive.length === 1 && sim.survivors.find((w) => w.id === alive[0].id);
-    // Yang terakhir ditelan berbarengan: tidak ada yang bisa dirayakan sendirian.
     if (!winner) return this.board();
+    this.ui.crown(this.room!.standings);
     for (const w of sim.survivors) if (w !== winner) w.lives = 0;
     sim.me = winner;
     sim.result = { won: true, day: sim.day, time: sim.time, friends: 0, spotted: winner.spotted, hen: null, trail: [] };
@@ -356,20 +356,18 @@ export class Party {
     this.p.view.champion = true;
     this.p.view.aside = false;
     const own = winner.id === this.replica.you;
-    this.posing = own;
-    if (own) this.ui.crown(this.room!.standings, sim);
+    this.posing = true;
     this.film('crown', CHAMPION.from);
     this.ui.sign(own ? 'Kamu yang terakhir bertahan!' : `Juaranya ${this.nameOf(winner.id)}!`, true);
     this.p.score.champion(own);
   }
 
-  /** Foto juaranya dari tengah layar, walau papannya sudah keburu dibuka. */
+  /** Foto tiga teratas di podium, untuk kartu di papan juara. */
   private pose(sim: Simulation): void {
-    const { view } = this.p;
-    const { aside } = view;
-    this.posing = view.aside = false;
-    this.ui.print.picture(view.photo(sim, POSE.won.pose, PHOTO.w, PHOTO.h));
-    view.aside = aside;
+    this.posing = false;
+    const { standings } = this.room!;
+    const { photo, steps } = this.p.view.ceremony(sim, POSE.won.pose, standings.slice(0, 3), CARD.w, FOOTER);
+    this.ui.picture(photo, steps);
   }
 
   private uncrown(): void {

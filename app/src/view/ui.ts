@@ -1,6 +1,7 @@
 import type { PlaceChoice } from '@ayam/game/places';
 import { compare, dailyNumber, dailyRound, fullOf, toScore, type Challenge, type Round } from '@ayam/game/challenge';
 import { DUSK, PLAYER, roundOf } from '@ayam/game/config';
+import { drawCard } from './card';
 import { Print } from './print';
 import { line, type Moment } from './lines';
 import { daysBefore } from '../platform/share';
@@ -420,7 +421,7 @@ export class Ui {
       ],
       trail: r.trail,
     };
-    this.print.load(facts, `Kartu hasil. ${facts.won ? 'Selamat sampai magrib' : 'Bertahan'}, ${days ? `${days} hari ` : ''}${facts.seconds} detik. ${facts.notes.join('. ')}. Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}.`);
+    this.print.load({ file: `${facts.seconds}-detik`, paint: (photo) => drawCard(photo, facts) }, `Kartu hasil. ${facts.won ? 'Selamat sampai magrib' : 'Bertahan'}, ${days ? `${days} hari ` : ''}${facts.seconds} detik. ${facts.notes.join('. ')}. Jejak ronde: ${r.trail.map((m) => MARK[m]).join(', ')}.`);
   }
 
   /** Kata besar di adegan akhir. Teks kosong menghapusnya. */

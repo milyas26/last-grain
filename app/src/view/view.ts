@@ -16,6 +16,7 @@ import { CHAMPION, Dusk, Flakes, fromHen, LOST, lossShot, type LossPlan, offLine
 import { Buddy, decoyModel, emote, fanGeometry, gate, GRAIN, marker, riceGeometry, SMALL, sprout } from './models';
 import { crown, DOOR, fury, MISS, nearest, SLAM, type Spot, swing } from './tantrum';
 import { SCENERY } from './places';
+import { Podium, type Ranked, type Step } from './podium';
 import { CLOUDS, type Live } from './places/decor';
 import { bake } from './places/bake';
 import { type Air, forecastOf } from './forecast';
@@ -171,6 +172,7 @@ export class View {
   /** Balon katanya milik ayam, bukan pemain. */
   private henTalks = false;
   private slammed = false;
+  private readonly podium = new Podium();
   private feathers = false;
   private tossing = false;
   private snapped = false;
@@ -193,7 +195,7 @@ export class View {
 
     this.leftover.scale.setScalar(0.85);
     this.leftover.visible = false;
-    this.scene.add(this.skylight, this.flakes.mesh, this.dusk.root, this.leftover, this.gate, this.weather.root, this.soles.mesh);
+    this.scene.add(this.skylight, this.flakes.mesh, this.dusk.root, this.leftover, this.gate, this.podium.root, this.weather.root, this.soles.mesh);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
@@ -430,8 +432,6 @@ export class View {
     this.gl.setPixelRatio(1);
     this.gl.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // Juaranya sendirian di foto, jadi boleh lebih dekat.
-    this.camera.zoom = this.champion ? 1.4 : 1;
     this.camera.updateProjectionMatrix();
     // Detik saat ayamnya tidak berkedip.
     const clock = 1.9;
@@ -443,9 +443,32 @@ export class View {
     this.posing = this.hero.awake = false;
     const copy = Object.assign(document.createElement('canvas'), { width: w, height: h });
     copy.getContext('2d')!.drawImage(this.canvas, 0, 0);
-    this.camera.zoom = 1;
     this.resize();
     return copy;
+  }
+
+  /** Foto tiga teratas di podium. Seperti `photo`, harus disusul `draw` di frame yang sama. */
+  ceremony(sim: Simulation, since: number, top: readonly Ranked[], w: number, h: number): { photo: HTMLCanvasElement; steps: Step[] } {
+    const { podium } = this;
+    const clock = 1.9;
+    this.blind = true;
+    // Halamannya disiapkan dulu tanpa digambar, lalu semua yang bergerak disingkirkan dari foto.
+    this.draw(sim, 1, 0, clock, since, false);
+    this.blind = false;
+    const away = [this.hero, ...this.crew.values(), ...this.friends].map((b) => b.root).concat(this.hens.map((o) => o.bird.root), this.covers);
+    const seen = away.map((o) => o.visible);
+    for (const o of away) o.visible = false;
+    const steps = podium.arrange(top, this.stage!, clock, w, h);
+    podium.root.visible = true;
+    this.gl.setPixelRatio(1);
+    this.gl.setSize(w, h, false);
+    this.gl.render(this.scene, podium.camera);
+    const photo = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    photo.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    podium.root.visible = false;
+    away.forEach((o, i) => (o.visible = seen[i]));
+    this.resize();
+    return { photo, steps };
   }
 
   private project(v: THREE.Vector3): ScreenPoint {

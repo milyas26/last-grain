@@ -3,7 +3,7 @@ import type { Mark } from '@ayam/game/trail';
 export const CARD = { w: 1080, h: 1350 };
 /** Bagian atas kartu, tempat foto adegannya. */
 export const PHOTO = { w: 1080, h: 744 };
-const FOOTER = 1222;
+export const FOOTER = 1222;
 const EDGE = 60;
 
 export const SITE = 'ayam.hubbit.city';
@@ -18,36 +18,34 @@ export interface Facts {
   won: boolean;
   notes: string[];
   trail: readonly Mark[];
-  /** Pemain lain yang dikalahkan, dari yang bertahan paling lama. Kalau ada, menggantikan jejak ronde. */
-  rivals?: readonly string[];
 }
 
-const INK = '#173b36';
-const PLATE = '#f5ead2';
-const YOLK = '#f5aa24';
-const SIGN = "'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif";
-const PLAIN = 'system-ui, sans-serif';
+export const INK = '#173b36';
+export const PLATE = '#f5ead2';
+export const YOLK = '#f5aa24';
+export const SIGN = "'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif";
+export const PLAIN = 'system-ui, sans-serif';
 const TINT: Record<Mark, string | null> = { safe: '#27695b', open: '#ffdf7e', chase: '#e07a1f', hurt: '#b93224', eaten: INK, none: null };
 
-type Pen = CanvasRenderingContext2D;
+export type Pen = CanvasRenderingContext2D;
 
 /** Kecilkan huruf sampai muat satu baris. */
-function fit(g: Pen, text: string, width: number, size: number, font: (size: number) => string): void {
+export function fit(g: Pen, text: string, width: number, size: number, font: (size: number) => string): void {
   g.font = font(size);
   const wide = g.measureText(text).width;
   if (wide > width) g.font = font(Math.floor((size * width) / wide));
 }
 
 /** Judul di batas foto dan panel, supaya muka ayam dan pemainnya tidak tertutup. */
-function title(g: Pen, text: string): void {
+export function title(g: Pen, text: string, y = PHOTO.h + 34): void {
   fit(g, text, CARD.w - EDGE * 2, 124, (size) => `800 ${size}px/1 ${SIGN}`);
   g.textAlign = 'center';
   g.lineJoin = 'round';
   g.lineWidth = 28;
   g.strokeStyle = INK;
   g.fillStyle = PLATE;
-  g.strokeText(text, CARD.w / 2, PHOTO.h + 34);
-  g.fillText(text, CARD.w / 2, PHOTO.h + 34);
+  g.strokeText(text, CARD.w / 2, y);
+  g.fillText(text, CARD.w / 2, y);
 }
 
 function trail(g: Pen, marks: readonly Mark[], y: number): void {
@@ -82,28 +80,6 @@ function trail(g: Pen, marks: readonly Mark[], y: number): void {
   });
 }
 
-/** Nama-nama yang dikalahkan, paling banyak dua baris. Hurufnya mengecil kalau pemainnya banyak. */
-function rivals(g: Pen, names: readonly string[]): void {
-  g.fillStyle = INK;
-  g.font = `600 40px ${PLAIN}`;
-  g.fillText('Ngalahin', EDGE, 1108);
-  const width = CARD.w - EDGE * 2;
-  let size = 72;
-  let lines: string[];
-  do {
-    size -= 2;
-    g.font = `800 ${size}px ${SIGN}`;
-    lines = [];
-    names.forEach((name, i) => {
-      const word = name + (i < names.length - 1 ? ',' : '');
-      const joined = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
-      if (lines.length && g.measureText(joined).width <= width) lines[lines.length - 1] = joined;
-      else lines.push(word);
-    });
-  } while (size > 20 && (lines.length > 2 || (lines.length > 1 && size > 44)));
-  lines.forEach((line, i) => g.fillText(line, EDGE, lines.length > 1 ? 1150 + i * 46 : 1180));
-}
-
 /** Angka besar lama bertahan, misalnya "5 hari 77 detik". Mengembalikan tepi kanannya. */
 function tally(g: Pen, f: Facts): number {
   const parts: [number, string][] = [[f.seconds, 'detik']];
@@ -131,6 +107,19 @@ function tally(g: Pen, f: Facts): number {
   return write(176 * Math.min(1, 640 / wide));
 }
 
+/** Nama game dan alamatnya di kaki kartu. */
+export function footer(g: Pen): void {
+  g.textAlign = 'right';
+  g.fillStyle = INK;
+  g.fillRect(0, FOOTER, CARD.w, CARD.h - FOOTER);
+  g.fillStyle = YOLK;
+  g.font = `800 68px ${SIGN}`;
+  g.fillText(SITE, CARD.w - EDGE, FOOTER + 87);
+  g.textAlign = 'left';
+  g.fillStyle = PLATE;
+  g.fillText('Awas Ayam!', EDGE, FOOTER + 87);
+}
+
 export function drawCard(photo: CanvasImageSource, f: Facts): HTMLCanvasElement {
   const canvas = Object.assign(document.createElement('canvas'), { width: CARD.w, height: CARD.h });
   const g = canvas.getContext('2d')!;
@@ -153,24 +142,13 @@ export function drawCard(photo: CanvasImageSource, f: Facts): HTMLCanvasElement 
     g.fillText(note, x, 1058 - (f.notes.length - 1 - i) * step);
   });
 
-  if (f.rivals) rivals(g, f.rivals);
-  else {
-    trail(g, f.trail, 1096);
-    g.fillStyle = INK;
-    g.font = `600 40px ${PLAIN}`;
-    g.fillText('Pagi', EDGE, 1203);
-    g.textAlign = 'right';
-    g.fillText('Magrib', CARD.w - EDGE, 1203);
-  }
-
-  g.textAlign = 'right';
+  trail(g, f.trail, 1096);
   g.fillStyle = INK;
-  g.fillRect(0, FOOTER, CARD.w, CARD.h - FOOTER);
-  g.fillStyle = YOLK;
-  g.font = `800 68px ${SIGN}`;
-  g.fillText(SITE, CARD.w - EDGE, FOOTER + 87);
-  g.textAlign = 'left';
-  g.fillStyle = PLATE;
-  g.fillText('Awas Ayam!', EDGE, FOOTER + 87);
+  g.font = `600 40px ${PLAIN}`;
+  g.fillText('Pagi', EDGE, 1203);
+  g.textAlign = 'right';
+  g.fillText('Magrib', CARD.w - EDGE, 1203);
+
+  footer(g);
   return canvas;
 }

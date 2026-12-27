@@ -92,12 +92,27 @@ describe('permainan bersama', () => {
     expect(m.sim.survivors.map((w) => [w.id, w.lives])).toEqual([[2, PLAYER.lives], [3, PLAYER.lives]]);
   });
 
-  it('urutan dihitung dari lamanya bertahan, dan yang pergi bersamaan berbagi tempat', () => {
+  it('urutan dihitung dari lamanya bertahan, dan yang pergi bersamaan tidak berbagi tempat', () => {
     const m = new Match(5, [1, 2, 3, 4]);
     for (let i = 0; i < 300; i++) m.advance(() => IDLE);
     m.leave(3);
     m.leave(1);
-    expect(m.standings().map((s) => [s.id, s.alive, s.place])).toEqual([[2, true, 1], [4, true, 1], [1, false, 3], [3, false, 3]]);
+    expect(m.standings().map((s) => [s.id, s.alive, s.place])).toEqual([[2, true, 1], [4, true, 1], [1, false, 3], [3, false, 4]]);
+  });
+
+  it('juaranya tetap satu walau dua pemain terakhir dipatuk di detik yang sama', () => {
+    const m = new Match(5, [1, 2]);
+    while (m.sim.hens.list.length < 2) m.advance(() => IDLE);
+    const { sim } = m;
+    sim.survivors.forEach((w, i) => {
+      w.lives = 1;
+      w.hurtUntil = -1;
+      w.body.x = i ? 6 : -6;
+      Object.assign(sim.hens.list[i], { x: w.body.x - 1.5, y: w.body.y, tx: w.body.x, ty: w.body.y, dir: 0, state: 'strike', since: sim.tick - 100, until: sim.tick });
+    });
+    m.advance(() => IDLE);
+    expect(m.phase).toBe('over');
+    expect(m.standings().map((s) => [s.alive, s.place])).toEqual([[true, 1], [false, 2]]);
   });
 
   it('begitu tinggal satu, permainan tamat dan dia juaranya', () => {

@@ -214,6 +214,8 @@ export class Simulation {
       this.events.push({ type: 'block', who, hen: h });
       return true;
     }
+    // Dua ayam bisa mematuk di detik yang sama. Yang terakhir tidak ikut ditelan, supaya juaranya selalu ada dan cuma satu.
+    if (who.lives === 1 && this.shared && this.survivors.length > 1 && !this.survivors.some((s) => s !== who && s.alive)) return false;
     who.lives--;
     who.trail.hit(this.tick / ticks(this.round), who.lives > 0 ? 'hurt' : 'eaten');
     if (who.lives <= 0) {
