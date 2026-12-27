@@ -384,7 +384,8 @@ export class PartyUi {
   mode(party: boolean): void {
     this.crewShown = '';
     this.el('crew').hidden = !party;
-    this.el('friends-label').textContent = party ? 'Hidup' : 'Teman';
+    // Siapa yang masih hidup sudah terlihat di daftar pemain.
+    this.el('flock').hidden = party;
     this.el('call').textContent = party ? 'Teriak' : 'Panggil';
     this.el('keys').textContent = party ? `Spasi lompat · E teriak · Q skill${this.canTalk ? ' · M mic' : ''} · Geser mouse putar kamera` : 'Spasi lompat · E panggil teman · Q skill · Geser mouse putar kamera';
     this.el('pause').setAttribute('aria-label', party ? 'Menu' : 'Jeda');

@@ -39,6 +39,10 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 - **Teman:** lima, ikut setelah disentuh atau dipanggil. Ayam dalam jarak 8,5 satuan ikut mendengar panggilan.
 - **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak. Mulai hari kedua ada jago yang lebih cepat.
 
+## Tulisan di layar
+
+Selama main hanya ada satu strip tipis: detik sampai magrib, nyawa, dan teman yang ikut (di main bareng teman diganti daftar pemain). Stripnya kuning di 15 detik terakhir. Pil status muncul saat ngumpet, mulai dicurigai, atau dikejar. Petunjuk cara main dan peringatan pertama tampil dua kali saja per perangkat, penjelasan skill sekali per karakter, dihitung `Store.teach`. Daftar tombol laptop pindah ke layar jeda.
+
 ## Aturan ronde bersama
 
 Dimainkan lewat tombol "Main bareng". `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.

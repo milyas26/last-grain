@@ -53,6 +53,8 @@ interface Saved {
   nudged: number;
   /** Mutu gambar yang sanggup dijalankan perangkat ini. */
   gear: Gear | null;
+  /** Berapa kali tiap petunjuk sudah ditampilkan. */
+  lessons: Record<string, number>;
 }
 
 /** Nama lama sengaja dipertahankan supaya rekor pemain tidak hilang. */
@@ -61,7 +63,7 @@ const KEY = 'last-grain';
 function defaults(): Saved {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const none = () => ({ time: 0, wins: 0, friends: 0, day: 0 });
-  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, levels: { voice: 100, back: 100 }, food: 'rice', place: 'halaman', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0, gear: null };
+  return { v: 1, settings: { sound: true, music: true, shake: !calm, lefty: false, relaxed: false }, levels: { voice: 100, back: 100 }, food: 'rice', place: 'halaman', yard: { normal: none(), relaxed: none() }, daily: { n: 0, tries: 0, time: 0, friends: 0 }, name: '', nudged: 0, gear: null, lessons: {} };
 }
 
 /** Kalau penyimpanan ditolak, data hanya hidup selama tab terbuka. */
@@ -87,6 +89,7 @@ export class Store {
       const { gear } = raw;
       const tier = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= LOWEST;
       if (gear && tier(gear.level) && tier(gear.best) && Number.isFinite(gear.at)) this.data.gear = { level: gear.level, best: gear.best, at: gear.at };
+      for (const [name, times] of Object.entries(raw.lessons ?? {})) if (Number.isInteger(times) && times > 0) this.data.lessons[name] = times;
       for (const mode of ['normal', 'relaxed'] as const) {
         for (const k of ['time', 'wins', 'friends', 'day'] as const) {
           const value = raw.yard?.[mode]?.[k];
@@ -159,6 +162,15 @@ export class Store {
   tune(gear: Gear): void {
     this.data.gear = gear;
     this.save();
+  }
+
+  /** Petunjuk cukup dibaca beberapa kali. True kalau masih perlu ditampilkan, sekaligus mencatatnya. */
+  teach(lesson: string, times: number): boolean {
+    const seen = this.data.lessons[lesson] ?? 0;
+    if (seen >= times) return false;
+    this.data.lessons[lesson] = seen + 1;
+    this.save();
+    return true;
   }
 
   best(mode: Mode): Best {

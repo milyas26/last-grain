@@ -77,9 +77,9 @@
 
       <section id="hud" class="screen" hidden aria-label="Permainan">
         <div class="zone-a">
-          <p class="count"><span>Magrib</span> <strong id="left">60</strong></p>
-          <div class="count"><span>Nyawa</span> <div id="lives" role="img"><i></i><i></i><i></i></div></div>
-          <p class="count"><span id="friends-label">Teman</span> <strong id="friends">0/5</strong></p>
+          <p class="count" id="clock"><span class="unseen">Detik sampai magrib</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 18h20M6 18a6 6 0 0 1 12 0M12 5v3M4 10l2 1.500M20 10l-2 1.500" /></svg><strong id="left">60</strong></p>
+          <div class="count" id="lives" role="img"><i></i><i></i><i></i></div>
+          <p class="count" id="flock"><span class="unseen">Teman ikut</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 11a3.500 3.500 0 1 0 0-7a3.500 3.500 0 0 0 0 7M2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6M18.500 14.500a6.500 6.500 0 0 1 3 5.500" /></svg><strong id="friends">0/5</strong></p>
         </div>
         <ul id="crew" aria-label="Pemain" hidden></ul>
         <div id="watch" hidden>
@@ -88,8 +88,8 @@
           <button id="watch-next" class="icon" aria-label="Pemain berikutnya"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
         </div>
         <div id="gaze">
-          <p id="gaze-text">Di tempat terbuka</p>
-          <p id="doubt"><span>Curiga</span><i></i></p>
+          <p id="gaze-text"></p>
+          <i id="doubt" aria-hidden="true"></i>
         </div>
         <p id="message" role="status"></p>
         <p id="entering" role="status"></p>
@@ -104,7 +104,7 @@
         <button id="call" tabindex="-1">Panggil</button>
         <button id="skill" tabindex="-1"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="" /></svg><kbd aria-hidden="true">Q</kbd></button>
         <button id="jump" tabindex="-1">Lompat</button>
-        <p id="keys" class="note small">Spasi lompat · E panggil teman · Q skill · Geser mouse putar kamera</p>
+        <p id="keys" class="keys note small">Spasi lompat · E panggil teman · Q skill · Geser mouse putar kamera</p>
       </section>
 
       <section id="ending" class="screen" hidden aria-label="Adegan akhir">
@@ -117,6 +117,7 @@
         <div class="zone-a">
           <h2 id="paused-title">Dijeda</h2>
           <p class="note">Ayamnya nunggu.</p>
+          <p class="keys note small">Spasi lompat · E panggil teman · Q skill · Geser mouse putar kamera</p>
         </div>
         <div class="zone-b">
           <button id="resume" class="primary">Lanjut</button>
