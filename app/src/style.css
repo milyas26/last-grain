@@ -175,6 +175,9 @@ svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: 
 @keyframes bar { from { transform: scaleY(0); } }
 #caption { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font: 800 clamp(72px, 15vw, 190px)/0.95 var(--sign); color: var(--plate); -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; white-space: nowrap; }
 #caption.long { font-size: clamp(46px, 10vw, 130px); -webkit-text-stroke-width: 9px; }
+/* Layar mendatar pendek: hurufnya ikut tinggi layar, supaya tidak menutupi kepala ayam. */
+.landscape #caption { top: 13%; font-size: min(15vw, 22vh, 190px); -webkit-text-stroke-width: clamp(8px, 2.4vh, 12px); }
+.landscape #caption.long { font-size: min(10vw, 17vh, 130px); }
 #caption:empty { display: none; }
 #caption.hit { animation: hit 0.28s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes hit { from { transform: translateX(-50%) scale(1.9); opacity: 0; } }

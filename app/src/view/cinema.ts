@@ -10,8 +10,8 @@ const { lerp, clamp, smoothstep } = THREE.MathUtils;
 
 /** Detik tiap babak setelah dimakan: terjepit, dilempar, dilihat dari atas, ditelan, lalu ayamnya joget sementara daunnya turun. */
 export const LOST = { cut: 0.22, dip: 1.65, toss: 2, over: 2.8, snap: 3.5, swallowed: 4.4, dance: 4.9, landed: 6.4, end: 10.4 };
-/** Detik tiap babak setelah selamat: matahari tenggelam, mengintip, lalu pesta. */
-export const WON = { peek: 2.9, sure: 3.6, party: 4, end: 8 };
+/** Detik tiap babak setelah selamat: patukan yang tertahan bedug, ayamnya mengamuk, pintu kandang dibanting, mengintip, lalu pesta. */
+export const WON = { stop: 0.4, rage: 1.6, door: 3.7, peek: 6, sure: 6.6, party: 7, end: 11 };
 
 /** Perayaan juara memakai babak pesta yang sama, mulai dari saat dia celingukan. */
 export const CHAMPION = { from: WON.peek, crowned: WON.party + 1.8, end: WON.party + 6, again: FEAST_BEAT * 8 };
@@ -162,12 +162,24 @@ export function lossShot(t: number, p: LossPlan, bite: THREE.Vector3, hero: THRE
 /** Tempat pemain dan kawan menonton matahari tenggelam. */
 export const SUNSET = { x: 2.4, z: 0.5 };
 
-export function winShot(t: number, stage: { x: number; z: number }, lift: number, narrow: boolean, out: Shot): void {
+export function winShot(t: number, stage: { x: number; z: number }, coopX: number, lift: number, narrow: boolean, out: Shot): void {
   const { eye, look } = out;
-  if (t < WON.peek) {
-    const k = smoothstep(t, 0, WON.peek);
-    eye.set(lerp(4.1, 4.9, k), lerp(0.5, 0.8, k), 1.2);
-    look.set(-12, lerp(1.7, 1.5, k), narrow ? -3.2 : -2);
+  if (t < WON.rage) {
+    // Dari tanah di belakang pemain: paruh menganga berhenti tepat di atasnya.
+    const near = lerp(1, 0.8, smoothstep(t, 0, WON.rage));
+    eye.set(SUNSET.x + 2.1 * near, 0.55, SUNSET.z + 2 * near);
+    look.set(SUNSET.x - 0.5, narrow ? 1.25 : 1.1, SUNSET.z - 0.2);
+    out.fov = 52;
+  } else if (t < WON.door) {
+    // Rendah dari depan, merapat pelan ke ayam yang mengentak-entak.
+    const near = lerp(1, 0.86, smoothstep(t, WON.rage, WON.door));
+    eye.set(SUNSET.x - 3.15 + (narrow ? 6.6 : 5.6) * near, 0.75, SUNSET.z + 2.6 * near);
+    look.set(SUNSET.x - 2.6, narrow ? 2.9 : 3.15, SUNSET.z - 0.25);
+    out.fov = narrow ? 54 : 66;
+  } else if (t < WON.peek) {
+    const k = smoothstep(t, WON.door, WON.peek);
+    eye.set(coopX + 0.9, 1.5, -YARD.h + lerp(5.1, 4.5, k) + (narrow ? 0.6 : 0));
+    look.set(coopX, 2.35, -YARD.h - 0.7);
     out.fov = 52;
   } else if (t < WON.party) {
     const near = lerp(1.35, 1.05, smoothstep(t, WON.peek, WON.party));
@@ -270,8 +282,8 @@ export class Dusk {
   }
 
   draw(t: number, stage: { x: number; z: number }): void {
-    this.sun.visible = t < WON.peek;
-    this.sun.position.set(-56, lerp(21, 9, smoothstep(t, 0, WON.peek + 0.4)), -6);
+    this.sun.visible = t < WON.door;
+    this.sun.position.set(-56, lerp(19, 8, smoothstep(t, 0, WON.door + 0.4)), -6);
     this.flies.visible = t > WON.party;
     (this.flies.material as THREE.PointsMaterial).opacity = smoothstep(t, WON.party + 0.6, WON.party + 3);
     const p = this.flies.geometry.attributes.position as THREE.BufferAttribute;

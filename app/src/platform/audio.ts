@@ -263,6 +263,21 @@ export class Sfx {
     this.hiss(420, 160, 0.09, 0.5, 0.8);
   }
 
+  /** Bedug: satu pukulan berat yang bergaung. */
+  bedug(): void {
+    this.tone('sine', 98, 41, 1.5, 1);
+    this.tone('triangle', 168, 62, 0.5, 0.5);
+    this.hiss(520, 140, 0.16, 0.8, 0.7);
+  }
+
+  /** Pintu kayu dibanting, lalu kaitnya bergemeretak. */
+  slam(): void {
+    this.tone('square', 150, 44, 0.16, 0.5);
+    this.tone('sine', 105, 34, 0.55, 1);
+    this.hiss(1900, 260, 0.2, 1.6, 0.7);
+    for (const at of [0.2, 0.31]) this.tone('square', 520, 260, 0.04, 0.16, at);
+  }
+
   pop(): void {
     this.tone('sine', 380, 1100, 0.09, 0.4);
     this.hiss(3000, 5200, 0.22, 0.3, 0.7);

@@ -495,3 +495,18 @@ export function emote(text: string, color: string): THREE.Sprite {
   });
   return new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }));
 }
+
+/** Daun pintu kandang dari papan, engselnya di kiri. */
+export function gate(w: number, h: number): THREE.Group {
+  const g = new THREE.Group();
+  const wood = std(0x9a6a3f, 0.9);
+  const dark = std(0x6b4527, 0.9);
+  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.BoxGeometry(w / 5 - 0.05, h, 0.14), wood, (w / 5) * (i + 0.5), h / 2, 0));
+  for (const y of [0.18, 0.82]) g.add(mesh(new THREE.BoxGeometry(w - 0.1, 0.3, 0.1), dark, w / 2, h * y, 0.11));
+  const brace = mesh(new THREE.BoxGeometry(Math.hypot(w, h * 0.58), 0.26, 0.09), dark, w / 2, h / 2, 0.1);
+  brace.rotation.z = Math.atan2(h * 0.58, w);
+  const knob = mesh(new THREE.SphereGeometry(0.12, 14, 10), std(0xf5aa24, 0.4), w * 0.88, h * 0.5, 0.2);
+  g.add(brace, knob);
+  g.visible = false;
+  return g;
+}

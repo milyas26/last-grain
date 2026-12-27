@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CREW, HEN, PLAYER, roundOf, ticks } from '../src/config.ts';
+import { CREW, HEN, HZ, PLAYER, roundOf, ticks } from '../src/config.ts';
 import type { Hen } from '../src/hens.ts';
 import { Match } from '../src/match.ts';
 import { Simulation } from '../src/simulation.ts';
@@ -75,14 +75,14 @@ describe('ronde bersama', () => {
 });
 
 describe('permainan bersama', () => {
-  it('setelah magrib menunggu sepuluh detik, lalu hari baru dengan nyawa penuh dan tanpa yang sudah ditelan', () => {
+  it('setelah magrib menunggu istirahatnya habis, lalu hari baru dengan nyawa penuh dan tanpa yang sudah ditelan', () => {
     const m = new Match(5, [1, 2, 3]);
     m.sim.survivors[1].lives = 2;
     m.leave(1);
     m.sim.tick = ticks(roundOf(1));
     m.advance(() => IDLE);
     expect(m.phase).toBe('rest');
-    expect(m.restLeft).toBe(10);
+    expect(m.restLeft).toBe(CREW.rest / HZ);
     const old = m.sim;
     for (let i = 0; i < CREW.rest; i++) m.advance(() => IDLE);
     expect(m).toMatchObject({ phase: 'day', day: 2 });

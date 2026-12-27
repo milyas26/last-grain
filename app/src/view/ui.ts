@@ -439,6 +439,11 @@ export class Ui {
     this.el('bubble').textContent = text;
   }
 
+  /** Tutup balon kata sebelum waktunya. */
+  hush(): void {
+    this.bubbleLeft = 0;
+  }
+
   /** Kalimat acak untuk karakter yang sedang tampil. */
   line(moment: Moment, fill: { nama?: string; n?: number } = {}): string {
     return line(moment, this.voice(), fill);

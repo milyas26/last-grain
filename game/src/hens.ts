@@ -1,4 +1,4 @@
-import { COVER, DT, HEN, RELAXED, ticks, YARD } from './config.ts';
+import { COVER, DT, HEN, RELAXED, TEMPER, temper, ticks, YARD } from './config.ts';
 import type { Place, Solid } from './places.ts';
 import { confine, type Player } from './player.ts';
 import type { Simulation } from './simulation.ts';
@@ -72,8 +72,18 @@ export class Hens {
   private readonly rng: Rng;
   private readonly place: Place;
   private readonly emit: (e: HenEvent) => void;
+  private readonly sight: number;
+  private readonly drift: number;
+  private readonly pry: number;
+  private readonly calm: number;
+  private readonly hunting: number;
 
-  constructor(rng: Rng, place: Place, emit: (e: HenEvent) => void) {
+  constructor(rng: Rng, place: Place, day: number, emit: (e: HenEvent) => void) {
+    this.sight = temper(day, TEMPER.sight);
+    this.drift = temper(day, TEMPER.drift);
+    this.pry = temper(day, TEMPER.pry);
+    this.calm = temper(day, TEMPER.calm);
+    this.hunting = temper(day, TEMPER.hunt);
     this.rng = rng;
     this.place = place;
     this.emit = emit;
@@ -91,8 +101,8 @@ export class Hens {
 
   /** Pandangan sekarang: jangkauan 0 berarti kepala sedang di bawah. */
   view(h: Hen): { range: number; half: number } {
-    if (h.state === 'chase' || h.state === 'aim') return { range: HEN.chaseView, half: HEN.chaseAngle };
-    if (h.state === 'walk' || h.state === 'look' || h.state === 'seek') return { range: HEN.view, half: HEN.viewAngle };
+    if (h.state === 'chase' || h.state === 'aim') return { range: HEN.chaseView * this.sight, half: HEN.chaseAngle };
+    if (h.state === 'walk' || h.state === 'look' || h.state === 'seek') return { range: HEN.view * this.sight, half: HEN.viewAngle };
     return { range: 0, half: 0 };
   }
 
@@ -190,7 +200,7 @@ export class Hens {
       const d = Math.hypot(who.body.x - h.x, who.body.y - h.y);
       const moving = who.moving(sim.tick);
       if (who.disguised && !moving && d > HEN.sniff) continue;
-      const near = 1.5 - (0.9 * d) / HEN.view;
+      const near = 1.5 - (0.9 * d) / (HEN.view * this.sight);
       const gain = (DT / (moving ? HEN.noticeMoving : HEN.noticeStill)) * near * (sim.relaxed ? RELAXED.notice : 1) * sim.fury;
       if (!best || gain > best.gain) best = { who, gain };
     }
@@ -223,7 +233,7 @@ export class Hens {
         h.tx = found.who.body.x;
         h.ty = found.who.body.y;
       }
-    } else h.alert = Math.max(0, h.alert - HEN.calm * DT);
+    } else h.alert = Math.max(0, h.alert - this.calm * DT);
     if (h.alert >= 1) {
       h.alert = 1;
       h.cover = null;
@@ -295,7 +305,7 @@ export class Hens {
         h.ty = prey.body.y;
         this.hunt(h, prey.body, sim);
       } else if (++h.lost > 14) {
-        this.enter(h, 'seek', t, 4);
+        this.enter(h, 'seek', t, this.hunting);
         this.emit({ type: 'lose', hen: h });
       } else this.go(h, h.tx, h.ty, HEN.chase * sim.fury, HEN.turnChase);
     } else if (h.state === 'seek') {
@@ -388,7 +398,7 @@ export class Hens {
     const crumbs = sim.decoys.find((d) => d.kind === 'crumbs' && sim.tick >= d.landAt && Math.hypot(d.x - h.x, d.y - h.y) < HEN.hear);
     if (crumbs) return this.goSee(h, crumbs.x, crumbs.y, sim.tick);
     const near = sim.covers.list.filter((c) => sim.tick >= c.landAt && Math.hypot(c.x - h.x, c.y - h.y) < 7);
-    if (near.length && this.rng() < 0.38) {
+    if (near.length && this.rng() < this.pry) {
       this.goScratch(h, near[Math.floor(this.rng() * near.length)], sim.tick);
       return;
     }
@@ -397,7 +407,7 @@ export class Hens {
     const s = spots[Math.floor(this.rng() * spots.length)];
     const alive = sim.survivors.filter((who) => who.alive);
     const drawn = alive.length > 1 ? alive[Math.floor(this.rng() * alive.length)] : alive[0];
-    const by = this.rng() < HEN.drift && drawn ? drawn.body : s;
+    const by = this.rng() < this.drift && drawn ? drawn.body : s;
     const wide = by === s ? 2 : 6;
     h.tx = Math.min(YARD.w - 1, Math.max(1 - YARD.w, by.x + (this.rng() - 0.5) * wide));
     h.ty = Math.min(YARD.h - 1, Math.max(1 - YARD.h, by.y + (this.rng() - 0.5) * wide));

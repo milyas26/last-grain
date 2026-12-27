@@ -37,7 +37,7 @@ Kode di `game/` dan `api/` dijalankan Node langsung tanpa build, jadi impornya m
 - **Nyawa:** tiga. Kepatuk membuatmu terpental dan kebal 2,2 detik.
 - **Suara:** ayam terdengar dari arahnya dan makin keras saat dekat. Nada naik berarti curiga, petokan keras berarti kamu ketahuan, dan "pok pok petok" berulang berarti ayamnya marah dan memburumu.
 - **Teman:** lima, ikut setelah disentuh atau dipanggil. Ayam dalam jarak 8,5 satuan ikut mendengar panggilan.
-- **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak. Mulai hari kedua ada jago yang lebih cepat.
+- **Hari:** tiap menang, hari berikutnya ayamnya lebih banyak dan lebih galak: larinya lebih kencang, pandangannya lebih jauh, lebih cepat curiga, patukannya lebih singkat ancang-ancangnya, lebih sering mendatangimu dan mengais tempat ngumpet, dan lebih lama mencari. Paling galak sekitar hari kesepuluh. Mulai hari kedua ada jago yang lebih cepat. Angkanya di `TEMPER`, `game/src/config.ts`.
 
 ## Kamera
 
@@ -55,10 +55,10 @@ Selama main hanya ada satu strip tipis: detik sampai magrib, nyawa, dan teman ya
 
 Dimainkan lewat tombol "Main bareng". `Match` di `game/src/match.ts` memegang permainan penuh, `Simulation` memegang satu hari.
 
-- Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 10 detik, lalu halaman baru dengan nyawa penuh. Tulisan "Hari 1 lolos!", hitung mundur, dan "Memasuki hari ke-2" sama dengan main sendiri.
+- Satu sampai sepuluh pemain. Tiap hari berakhir saat magrib, istirahat 13 detik (adegan magrib, pesta, lalu hitung mundur), lalu halaman baru dengan nyawa penuh. Tulisan "Hari 1 lolos!", hitung mundur, dan "Memasuki hari ke-2" sama dengan main sendiri.
 - Yang ditelan jadi penonton sampai selesai. Begitu tinggal satu yang hidup, permainan tamat dan dia dirayakan sebagai juara. Urutannya dari lamanya bertahan.
 - Ayam mengejar yang paling mencolok, dan berpaling ke pemain lain yang jauh lebih dekat. Satu patukan hanya mengenai satu pemain.
-- Ayam bertambah tiap hari sampai delapan. Kecepatan, kewaspadaan, dan patukannya naik 20% per hari sampai 2,5 kali. Angkanya ada di `CREW`, `game/src/config.ts`.
+- Ayam bertambah tiap hari sampai delapan. Kecepatan, kewaspadaan, dan patukannya naik 20% per hari sampai 2,5 kali. Sifat lainnya sama dengan main sendiri. Angkanya ada di `CREW` dan `TEMPER`, `game/src/config.ts`.
 
 ## Server multiplayer
 
@@ -213,6 +213,8 @@ Ukuran lapangan dan jumlah tempat ngumpet sama di semua tempat, jadi rekornya di
 - Tempat baru perlu server dan situs ditayangkan bersama, server lebih dulu. Bagian tengah kiri harus lapang, karena adegan magrib direkam di sana. `app/tests/cinema.test.ts` memeriksanya.
 
 ## Lanjut ke hari berikutnya
+
+Saat magrib ada adegan 6 detik: patukan terakhir ayam tertahan bunyi bedug, ayamnya mengamuk, lalu mengancam dari kandang dan membanting pintunya. Gerak ayamnya di `app/src/view/tantrum.ts`, kamera dan detik tiap babaknya di `WON` dalam `app/src/view/cinema.ts`. Di main sendiri bisa dilewati. Kalau adegannya dipanjangkan, `CREW.rest` ikut ditambah supaya hitung mundur main bareng tetap kebagian waktu.
 
 Di main sendiri, setelah selamat sampai magrib di tengah layar muncul "Hari 1 lolos!" dan hitung mundur 10 detik tanpa papan, di atas pestanya. Lalu hari berikutnya mulai sendiri, dibuka tulisan "Memasuki hari ke-2" selama 2 detik. Tidak ada kartu dan tombol di situ. Kartunya baru muncul setelah dimakan. Hitungannya berhenti selama membuka jendela lain. Tantangan harian dan kiriman teman tidak punya hari berikutnya, jadi langsung menampilkan kartu.
 

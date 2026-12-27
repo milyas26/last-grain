@@ -2,6 +2,7 @@ import type { Result, Simulation } from '@ayam/game/simulation';
 import type { Ui } from '../view/ui';
 import { CHAMPION, LOST, WON } from '../view/cinema';
 import type { Sfx } from './audio';
+import { nearest, SLAM } from '../view/tantrum';
 import type { Flock } from './flock';
 import type { Music } from './music';
 import { DANCE_BEAT, FEAST_BEAT } from './tunes';
@@ -80,13 +81,27 @@ export class Score {
 
   private won(sim: Simulation): Cue[] {
     const { sfx, ui } = this;
-    const hens = sim.hens.list;
+    const near = { gain: 1, pan: 0 };
+    const mad = nearest(sim);
+    const tone = mad ? this.flock.tone(mad) : 1;
+    const cry = (call: 'squawk' | 'angry' | 'petok' | 'croon', volume = 1, pitch = 1) => () => sfx.say(call, near, tone * pitch, volume);
+    const door = WON.door + SLAM;
+    // Geramnya harus sepanjang paruhnya tertahan. Rekaman yang pendek disambung satu lagi.
+    const growl = cry('angry', 1.4, 0.88);
+    let growled = 0;
     return [
-      [0, () => sfx.sunset()],
-      ...[0.15, 0.95, 1.55, 1.95, 2.2].map((t): Cue => [t, () => sfx.drum()]),
-      [0.35, () => ui.caption('Magrib!')],
-      ...hens.map((h, i): Cue => [0.5 + i * 0.5, () => this.flock.say('croon', h, sim, 0, 1.1)]),
-      [1.75, () => ui.caption('')],
+      [0.05, () => sfx.whistle(false)],
+      [WON.stop, () => { sfx.bedug(); ui.caption('Magrib!'); }],
+      [WON.stop + 0.12, () => { growled = growl(); }],
+      [WON.stop + 0.5, () => { sfx.bedug(); sfx.sunset(); }],
+      [WON.stop + 0.85, () => { if (growled < 0.75) growl(); }],
+      [WON.rage - 0.15, () => ui.caption('')],
+      [WON.rage + 0.3, () => { cry('squawk')(); sfx.flap(near); ui.utter('robbed'); }],
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((n): Cue => [WON.rage + 0.5 + n * 0.2, () => sfx.step(near)]),
+      [WON.rage + 1.1, () => { cry('angry')(); sfx.flap(near); }],
+      [WON.door + 0.35, () => { cry('angry')(); ui.utter('grudge'); }],
+      [door, () => { sfx.slam(); ui.hush(); ui.caption('Brak!'); }],
+      [WON.peek - 0.02, () => ui.caption('')],
       [WON.peek + 0.15, () => ui.utter('peek')],
       [WON.sure + 0.05, () => { sfx.squeak(); ui.utter('safe'); }],
       ...this.roll(),

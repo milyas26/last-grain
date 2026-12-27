@@ -1,4 +1,4 @@
-import { PREP, roundOf, ticks } from '@ayam/game/config';
+import { CREW, PREP, roundOf, ticks } from '@ayam/game/config';
 import { NET } from '@ayam/game/protocol';
 import { describe, expect, it } from 'vitest';
 import { parse } from '../src/messages.ts';
@@ -169,9 +169,9 @@ describe('ruangan', () => {
       const { room, seats } = playing(6);
       run(room, PREP + ticks(roundOf(1)) + 2, seats);
       if (room.phase !== 'rest') continue;
-      expect(seats[0].bot.room).toMatchObject({ phase: 'rest', rest: 600 });
+      expect(seats[0].bot.room).toMatchObject({ phase: 'rest', rest: CREW.rest });
       expect(seats[0].bot.events).toContain('dusk');
-      run(room, 601, seats);
+      run(room, CREW.rest + 1, seats);
       expect(seats[0].bot.room!.phase).toBe('day');
       expect(seats[0].bot.sim!.day).toBe(2);
       return;

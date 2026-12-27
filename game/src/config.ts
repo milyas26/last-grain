@@ -114,21 +114,46 @@ export const CREW = {
   /** Kecepatan, kewaspadaan, dan patukan ayam naik segini tiap hari. Disetel supaya permainan tamat sekitar hari kelima. */
   fury: 0.2,
   furyMax: 2.5,
-  rest: ticks(10),
+  rest: ticks(13),
 };
 
 /** Jadwal ayam. `crew` 0 berarti ronde sendirian. */
 export function flock(day: number, crew: number): Arrival[] {
   if (!crew) {
-    // Setelah hari terakhir di daftar, ayam datang makin cepat.
-    const rush = 1 + Math.max(0, day - DAYS.length) * 0.25;
-    return DAYS[Math.min(day, DAYS.length) - 1].map((h) => ({ ...h, at: h.at / rush }));
+    // Setelah hari terakhir di daftar, ayam datang makin cepat dan tiap dua hari tambah satu.
+    const extra = Math.max(0, day - DAYS.length);
+    const rush = 1 + extra * 0.25;
+    const list = DAYS[Math.min(day, DAYS.length) - 1].map((h) => ({ ...h, at: h.at / rush }));
+    const more = Math.min(CREW.hens - list.length, Math.floor(extra / 2));
+    return [...list, ...Array.from({ length: Math.max(0, more) }, (_, i) => ({ at: 24 + i * 12, rooster: i % 2 === 0 }))].sort((a, b) => a.at - b.at);
   }
   const n = Math.min(CREW.hens, 1 + day + Math.round(crew / 5));
   return Array.from({ length: n }, (_, i) => ({ at: ((CREW.lastArrival * roundOf(day)) / n) * i, rooster: day > 1 && i % 4 === 2 }));
 }
 
-export const fury = (day: number, shared: boolean): number => (shared ? Math.min(CREW.furyMax, 1 + (day - 1) * CREW.fury) : 1);
+/**
+ * Ayam makin galak tiap hari, di main sendiri maupun bareng. `fury` kecepatan, kewaspadaan, dan patukannya saat sendirian.
+ * Pasangan angka lainnya adalah sifatnya di hari pertama dan di hari `days`, saat sudah segalak-galaknya.
+ */
+export const TEMPER = {
+  fury: 0.05,
+  furyMax: 1.5,
+  days: 8,
+  /** Pandangan makin jauh. */
+  sight: [1, 1.2],
+  /** Peluang jalan ke sekitar pemain, dan peluang mengais tempat ngumpet di dekatnya. */
+  drift: [HEN.drift, 0.85],
+  pry: [0.38, 0.6],
+  /** Kecurigaan yang hilang tiap detik, dan detik mencari setelah kehilangan jejak. */
+  calm: [HEN.calm, 0.12],
+  hunt: [4, 7],
+} as const;
+
+export const fury = (day: number, shared: boolean): number =>
+  shared ? Math.min(CREW.furyMax, 1 + (day - 1) * CREW.fury) : Math.min(TEMPER.furyMax, 1 + (day - 1) * TEMPER.fury);
+
+/** Sifat ayam di hari `day`, di antara dua angka di `TEMPER`. */
+export const temper = (day: number, [from, to]: readonly [number, number]): number => from + (to - from) * Math.min(1, (day - 1) / (TEMPER.days - 1));
 
 export const FRIEND = { gap: 0.36, speed: 3.4, touch: 0.6, call: 3 };
 export const CALL_COOLDOWN = ticks(2.5);

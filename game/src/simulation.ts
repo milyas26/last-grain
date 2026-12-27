@@ -78,7 +78,7 @@ export class Simulation {
   /** Umpan dari skill roti dan kuaci. */
   decoys: Decoy[] = [];
   private lastDecoy = 0;
-  /** Pengali kecepatan ayam, kewaspadaannya, dan singkatnya ancang-ancang. Selalu 1 di ronde sendirian. */
+  /** Pengali kecepatan ayam, kewaspadaannya, dan singkatnya ancang-ancang. Naik tiap hari. */
   readonly fury: number;
   /** Negatif selama persiapan. */
   tick = -PREP;
@@ -106,7 +106,7 @@ export class Simulation {
     this.covers = new Covers(createRng(o.seed), this.place);
     this.crumbs = new Crumbs(createRng(o.seed ^ 0xbea4), this.place.solids);
     this.friends = new Friends(createRng(o.seed ^ 0x5eed), this.shared ? [] : this.covers.list, this.place.solids);
-    this.hens = new Hens(createRng(o.seed ^ 0x1539), this.place, (e) => {
+    this.hens = new Hens(createRng(o.seed ^ 0x1539), this.place, this.day, (e) => {
       if (e.type === 'spot' && e.hen.prey) e.hen.prey.spotted++;
       this.events.push(e);
     });

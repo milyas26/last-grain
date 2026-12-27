@@ -38,6 +38,9 @@ const LINES = {
   snap: ['Hap!', 'Nyam!', 'Caplok!', 'Lep!', 'Glek!', 'Am!', 'Kres!', 'Slurp!'],
   full: ['Kenyang!', 'Nyam nyam!', 'Tambah!', 'Kurang garam!', 'Lagi dong!', 'Sedap!', 'Mantap!', 'Nagih!', 'Ludes!', 'Lumayan!', 'Enak juga!', 'Maknyus!', 'Mana lagi?', 'Bungkus satu!', 'Sendawa dulu!'],
 
+  /** Adegan magrib: ayam ngamuk karena gagal makan, lalu mengancam dari pintu kandang. */
+  robbed: ['Dikit lagi, lho!', 'Nggak adil!', 'Belum kenyang!', 'Wasit, curang!', 'Lima menit lagi!', 'Itu makananku!', 'Udah kebuka paruhnya!', 'Kok udah magrib?!', 'Siapa yang pukul bedug?!', 'Aku belum makan!', 'Tinggal hap doang!', 'Mataharinya curang!'],
+  grudge: ['Awas kamu besok!', 'Besok kamu sarapanku!', 'Aku ingat mukamu!', 'Tunggu subuh, ya!', 'Urusan kita belum selesai!', 'Besok aku bawa teman!', 'Aku nggak akan tidur!', 'Kamu kutandai!', 'Besok nggak ada ampun!', 'Subuh aku balik!'],
   /** Adegan selamat: mengintip, lega, lalu pesta. */
   peek: ['Udah pergi?', 'Udah aman?', 'Ayamnya mana?', 'Halo? Yam?', 'Beneran pulang?', 'Boleh keluar?', 'Sepi, nih.', 'Jangan-jangan jebakan?'],
   safe: ['Selamat!', 'Aman!', 'Fiuh!', 'Masih hidup!', 'Aku utuh!', 'Lega!', 'Yes, pulang dia!', 'Nggak nyangka!', 'Napas dulu!', 'Lolos!'],
